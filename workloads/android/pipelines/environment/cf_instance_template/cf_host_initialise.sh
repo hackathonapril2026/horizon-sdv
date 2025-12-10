@@ -230,7 +230,6 @@ function cuttlefish_jenkins_user() {
     sudo useradd -u 1000 -ms /bin/bash ${JENKINS_USER} > /dev/null 2>&1
     sudo passwd -d ${JENKINS_USER} > /dev/null 2>&1
     update_sudoers ${JENKINS_USER}
-    cuttlefish_user_groups ${JENKINS_USER}
 }
 
 function cuttlefish_cleanup() {
@@ -313,12 +312,16 @@ function cuttlefish_install() {
         echo -e "${GREEN}Cuttlefish Build process complete.${NC}"
     fi
 
-    # Add groups to the user and also root.
-    cuttlefish_user_groups "$(whoami)"
     cuttlefish_user_groups root
 
     # Add jenkins user
     cuttlefish_jenkins_user
+
+    # Add groups to the user and also root.
+    declare -a cf_ids=("$(whoami)" "${JENKINS_USER}" "root")
+    for username in "${cf_ids[@]}"; do
+        cuttlefish_user_groups "${username}"
+    done
 
     # Install CTS
     if [ "$(uname -s)" = "Darwin" ]; then
