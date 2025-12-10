@@ -15,13 +15,21 @@
 config:
   gitops:
     mtkconnect:
-      router: harbor.scpmtk.com/mtk-connect/mtk-connect-router:v2.2.10
-      authenticator: harbor.scpmtk.com/mtk-connect/mtk-connect-authenticator:v3.6.0
-      wamprouter: harbor.scpmtk.com/mtk-connect/mtk-connect-wamprouter:v3.0.28
-      devices: harbor.scpmtk.com/mtk-connect/mtk-connect-devices:v7.9.1
-      portal: harbor.scpmtk.com/mtk-connect/mtk-connect-portal:v5.9.1
-      installers: harbor.scpmtk.com/mtk-connect/mtk-connect-installers:v1.9.1
-      docs: harbor.scpmtk.com/mtk-connect/mtk-connect-docs:v2.0.15
+      # v2.2.10 -> v2.3.0
+      router: harbor.scpmtk.com/mtk-connect/mtk-connect-router:v2.3.0
+      # v3.6.0 -> v4.0.0 (NOK) -> v3.6.0 (OK)
+      authenticator: harbor.scpmtk.com/mtk-connect/mtk-connect-authenticator:v4.0.0
+      # v3.0.28 -> v3.0.29
+      wamprouter: harbor.scpmtk.com/mtk-connect/mtk-connect-wamprouter:v3.0.29
+      # v7.9.1 -> v7.9.0-ce13544
+      devices: harbor.scpmtk.com/mtk-connect/mtk-connect-devices:v7.9.0-ce13544
+      # v5.9.1 -> v5.9.1-2d48bf1a
+      portal: harbor.scpmtk.com/mtk-connect/mtk-connect-portal:v5.9.1-2d48bf1a
+      # v1.9.1 -> v1.9.4-3ad8757
+      installers: harbor.scpmtk.com/mtk-connect/mtk-connect-installers:v1.9.4-3ad8757
+      # v2.0.15 -> v2.0.15-8bd4494 (NOK) -> v2.0.15-de7c5ce
+      docs: harbor.scpmtk.com/mtk-connect/mtk-connect-docs:v2.0.15-de7c5ce
+      dbupdater: harbor.scpmtk.com/mtk-connect/mtk-connect-mongodb-updater:276bb89
 spec:
   destination:
     server: https://kubernetes.default.svc
