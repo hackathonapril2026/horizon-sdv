@@ -192,7 +192,8 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
       defaultValue('')
       description('''<p>Optional: Append additional optional flags to <code>cvd</code> command, e.g.
         <ul><li><code>--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader</code></li>
-            <li><code>--display0=width=1920,height=1080,dpi=160</code></p>''')
+            <li><code>--display0=width=1920,height=1080,dpi=160</code></li>
+            <li><code>--verbosity=DEBUG</code></li></ul></p>''')
       trim(true)
     }
   }
