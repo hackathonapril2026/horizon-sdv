@@ -313,8 +313,9 @@ function cuttlefish_install() {
         echo -e "${GREEN}Cuttlefish Build process complete.${NC}"
     fi
 
-    # Add groups to the user.
+    # Add groups to the user and also root.
     cuttlefish_user_groups "$(whoami)"
+    cuttlefish_user_groups root
 
     # Add jenkins user
     cuttlefish_jenkins_user

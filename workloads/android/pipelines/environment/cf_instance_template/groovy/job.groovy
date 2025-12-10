@@ -54,8 +54,7 @@ pipelineJob('Android/Environment/CF Instance Template') {
       defaultValue('')
       description('''<p>Command to run in <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a>,  e.g.
         <ul><li>Cherry pick: <code>git cherry-pick 655de58f</code></li>
-            <li>Checkout commit: <code>git checkout 655de58f</code></li>
-            <li>Revert commit: <code>git revert 2a786b0a</code></li></ul></p>''')
+            <li>Checkout commit: <code>git checkout 655de58f</code></li></ul></p>''')
       trim(true)
    }
 
