@@ -56,8 +56,8 @@ controller:
     - checks-api:373.vfe7645102093
     - cloudbees-folder:6.1073.va_7888eb_dd514
     - command-launcher:123.v37cfdc92ef67
-    - commons-lang3-api:3.19.0-104.v12125f33a_255
-    - commons-text-api:1.14.0-194.v804a_dc3a_1b_d8
+    - commons-lang3-api:3.20.0-109.ve43756e2d2b_4
+    - commons-text-api:1.15.0-210.v7480a_da_70b_9e
     - configuration-as-code:2006.v001a_2ca_6b_574
     - credentials-binding:702.vfe613e537e88
     - credentials:1453.v9b_a_29777a_b_fd
@@ -66,7 +66,7 @@ controller:
     - echarts-api:6.0.0-1165.vd1283a_3e37d4
     - eddsa-api:0.3.0.1-19.vc432d923e5ee
     - font-awesome-api:7.1.0-882.v1dfb_771e3278
-    - git-client:6.4.0
+    - git-client:6.4.1
     - git:5.8.1
     - github-api:1.330-492.v3941a_032db_2a_
     - github:1.45.0
