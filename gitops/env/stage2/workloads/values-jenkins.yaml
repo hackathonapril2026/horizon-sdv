@@ -2,7 +2,7 @@ config:
   workloads:
     android:
       cuttlefish:
-        tag: "v1311"
+        tag: "v1350"
       aospMirror:
         workloadEnv:
           image: "horizon-sdv/aosp-mirror-workloads/env"
