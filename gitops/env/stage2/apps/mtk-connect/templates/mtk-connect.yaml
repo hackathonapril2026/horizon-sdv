@@ -131,7 +131,7 @@ spec:
     spec:
       containers:
         - name: mongodb
-          image: mongo:8.2.1-noble
+          image: mongo:5.0.30-focal
           resources:
             requests:
               cpu: 50m
@@ -142,14 +142,7 @@ spec:
           volumeMounts:
             - mountPath: /data/db
               name: mtk-connect-mongodb
-              subPath: data/mongodb-v8.2
-      initContainers:
-        - name: mongodb-updater
-          image: {{ .Values.config.gitops.mtkconnect.dbupdater }}
-          volumeMounts:
-            - mountPath: /data
-              name: mtk-connect-mongodb
-              subPath: data
+              subPath: data/mongodb-v5.0
       restartPolicy: Always
       terminationGracePeriodSeconds: 30
       volumes:
@@ -243,7 +236,7 @@ spec:
               memory: 400Mi
           env:
             - name: devices__version
-              value: "v1.9.4-3ad8757"
+              value: "v1.9.1"
           volumeMounts:
             - mountPath: /usr/src/config/config.json
               name: mtk-connect-config
