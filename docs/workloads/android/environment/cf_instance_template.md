@@ -71,9 +71,12 @@ Note: this is only applicable to `ANDROID_CUTTLEFISH_REVISION` `main` branch cur
 
 ### `ANDROID_CUTTLEFISH_POST_COMMAND`
 
-Command to run in the [android-cuttlefish.git](https://github.com/google/android-cuttlefish.git) repo.
-e.g. To fix the netsimd build issues with cxxbridge:<br/>
-    `git cherry-pick 78b66377`
+Command to run in the [android-cuttlefish.git](https://github.com/google/android-cuttlefish.git) repo. e.g.
+- To fix the netsimd build issues with cxxbridge:
+  - `git cherry-pick 78b66377`
+- Replace stale repos cuttlefish may be using, such as old kernel.org repos that have been deleted:
+  - `sed -i 's|https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools|https://github.com/jaegeuk/f2fs-tools|g' base/cvd/MODULE.bazel`
+
 
 ### `CUTTLEFISH_INSTANCE_UNIQUE_NAME`
 **Note:** Name must be a match of regex `(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?)`, i.e lower case.
