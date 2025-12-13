@@ -266,6 +266,11 @@ function cuttlefish_install() {
         echo -e "${GREEN}android-cuttlefish:${CUTTLEFISH_REVISION} sha1:${NC}"
         { echo "android-cuttlefish:${CUTTLEFISH_REVISION} sha1:"; echo; } | tee "${sha1File}"
         git log -1 | tee -a "${sha1File}"
+        if ! git diff --quiet; then
+            echo -e "${GREEN}android-cuttlefish diffs:${NC}"
+            { echo; echo; echo "android-cuttlefish diffs:"; echo; } | tee "${sha1File}"
+            git diff | tee -a "${sha1File}"
+        fi
 
         if [ -n "${CUTTLEFISH_POST_COMMAND}" ]; then
             CMD="${CUTTLEFISH_POST_COMMAND};"
