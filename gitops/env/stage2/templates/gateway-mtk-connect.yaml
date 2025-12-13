@@ -174,7 +174,8 @@ spec:
 ---
 apiVersion: networking.gke.io/v1
 kind: GCPBackendPolicy
-name: mtk-connect-router-backendpolicy
+metadata:
+  name: mtk-connect-router-backendpolicy
   namespace: mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "5"
