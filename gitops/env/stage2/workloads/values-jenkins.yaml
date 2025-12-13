@@ -149,6 +149,7 @@ controller:
     - keycloak:2.3.2
     - kubernetes-credentials-provider:1.299.v610fa_e76761a_
     - kubernetes:4398.vb_b_33d9e7fe23
+    - mask-passwords:212.v4967a_a_73b_506
     - parameter-separator:296.v9b_a_90c81160d
     - pipeline-stage-view:2.38
     - role-strategy:848.va_a_ea_673cf0b_c
