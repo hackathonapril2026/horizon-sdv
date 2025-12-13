@@ -171,3 +171,17 @@ spec:
     group: ""
     kind: Service
     name: mtk-connect-websockets
+---
+apiVersion: networking.gke.io/v1
+kind: GCPBackendPolicy
+name: mtk-connect-router-backendpolicy
+  namespace: mtk-connect
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  default:
+    timeoutSec: 86400
+  targetRef:
+    group: ""
+    kind: Service
+    name: mtk-connect-router
