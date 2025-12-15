@@ -32,6 +32,10 @@ spec:
           source:
             repoURL: {{ .Values.spec.source.repoURL }}
             targetRevision: {{ .Values.spec.source.targetRevision }}
+        config:
+          applications:
+            mtkconnect:
+              version: {{ .Values.config.applications.mtkconnect.version }}
     path: gitops/env/stage2/apps/mtk-connect
   destination:
     server: https://kubernetes.default.svc

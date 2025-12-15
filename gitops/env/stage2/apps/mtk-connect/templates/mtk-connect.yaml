@@ -105,7 +105,7 @@ data:
       "installers": {
         "port": 8087,
         "subpath": "/mtk-connect"
-      }      
+      }
     }
 ---
 apiVersion: apps/v1
@@ -131,7 +131,7 @@ spec:
     spec:
       containers:
         - name: mongodb
-          image: mongo:8.2.1-noble
+          image: {{ .Values.config.gitops.mongodb.version }}
           resources:
             requests:
               cpu: 50m
@@ -142,10 +142,10 @@ spec:
           volumeMounts:
             - mountPath: /data/db
               name: mtk-connect-mongodb
-              subPath: data/mongodb-v8.2
+              subPath: {{ .Values.config.gitops.mongodb.subpath }}
       initContainers:
         - name: mongodb-updater
-          image: {{ .Values.config.gitops.mtkconnect.dbupdater }}
+          image: {{ .Values.config.gitops.mongodb.updater }}
           volumeMounts:
             - mountPath: /data
               name: mtk-connect-mongodb
@@ -243,7 +243,7 @@ spec:
               memory: 400Mi
           env:
             - name: devices__version
-              value: "v1.9.4-ac566aa"
+              value: {{ .Values.config.applications.mtkconnect.version }}
           volumeMounts:
             - mountPath: /usr/src/config/config.json
               name: mtk-connect-config
@@ -265,7 +265,7 @@ spec:
               name: mtk-connect-config
               subPath: config.json
         - name: installers
-          image: {{ .Values.config.gitops.mtkconnect.installers }}
+          image: "{{ .Values.config.gitops.mtkconnect.installerlocation }}:{{ .Values.config.applications.mtkconnect.version }}"
           resources:
             requests:
               cpu: 50m
