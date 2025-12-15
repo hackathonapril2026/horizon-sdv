@@ -40,6 +40,7 @@
 #  - CUSTOM_MEMORY: Custom machine memory.
 #  - CUTTLEFISH_REVISION: the branch/tag version of Android Cuttlefish
 #        to use. Default: main
+#  - CUTTLEFISH_URL: the repo URL for android cuttlefish.
 #  - CUTTLEFISH_POST_COMMAND: command to run in android-cuttlefish repo.
 #  - BOOT_DISK_SIZE: Disk image size in GB. Default: 250GB
 #  - BOOT_DISK_TYPE: Disk image disk type.
@@ -62,11 +63,13 @@
 #  - OS_VERSION: Default: debian-12-bookworm-v20251111
 #  - PROJECT: The GCP project. Default: derived from gcloud config.
 #  - REGION: The GCP region. Default: europe-west1
+#  - REPO_USERNAME: username for access to private repo.
+#  - REPO_PASSWORD: password for access to private repo.
 #  - SERVICE_ACCOUNT: The GCP service account. Default: derived from gcloud
 #        projects describe.
 #  - SUBNET: The name of the subnet. Default: sdv-subnet
-#  - CUTTLEFISH_INSTANCE_UNIQUE_NAME: The name used to identify the instance.
-#        Default: cuttlefish-vm
+#  - CUTTLEFISH_INSTANCE_NAME: The name used to identify the instance.
+#        Default: cuttlefish-vm-<branch-name>
 #  - VM_INSTANCE_CREATE: If 'true', then create a stopped VM instance from
 #        the final instance template. Useful for devs to experiment with the
 #        VM instances. May be disabled to reduce managed disk costs.
@@ -118,10 +121,12 @@ BOOT_DISK_SIZE=${BOOT_DISK_SIZE:-500GB}
 BOOT_DISK_SIZE=$(echo "${BOOT_DISK_SIZE}" | awk '{print toupper($0)}' | xargs)
 BOOT_DISK_TYPE=${BOOT_DISK_TYPE:-pd-balanced}
 CURL_UPDATE_COMMAND=${CURL_UPDATE_COMMAND:-}
-CUTTLEFISH_INSTANCE_UNIQUE_NAME=${CUTTLEFISH_INSTANCE_UNIQUE_NAME:-cuttlefish-vm}
-CUTTLEFISH_INSTANCE_UNIQUE_NAME=$(echo "${CUTTLEFISH_INSTANCE_UNIQUE_NAME}" | awk '{print tolower($0)}' | xargs)
+CUTTLEFISH_INSTANCE_NAME=${CUTTLEFISH_INSTANCE_NAME:-cuttlefish-vm}
+CUTTLEFISH_INSTANCE_NAME=$(echo "${CUTTLEFISH_INSTANCE_NAME}" | awk '{print tolower($0)}' | xargs)
 CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION:-v1.35.0}
 CUTTLEFISH_REVISION=$(echo "${CUTTLEFISH_REVISION}" | xargs)
+CUTTLEFISH_URL=${CUTTLEFISH_URL:-https://github.com/google/android-cuttlefish.git}
+CUTTLEFISH_URL=$(echo "${CUTTLEFISH_URL}" | xargs)
 CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND:-}
 JAVA_VERSION=${JAVA_VERSION:-openjdk-17-jdk-headless}
 JENKINS_NAMESPACE=${JENKINS_NAMESPACE:-jenkins}
@@ -139,6 +144,10 @@ OS_VERSION=${OS_VERSION:-debian-12-bookworm-v20251111}
 OS_VERSION=$(echo "${OS_VERSION}" | xargs)
 PROJECT=${PROJECT:-$(gcloud config list --format 'value(core.project)'|head -n 1)}
 REGION=${REGION:-europe-west1}
+REPO_USERNAME=${REPO_USERNAME:-}
+REPO_USERNAME=$(echo "${REPO_USERNAME}" | xargs)
+REPO_PASSWORD=${REPO_PASSWORD:-}
+REPO_PASSWORD=$(echo "${REPO_PASSWORD}" | xargs)
 SERVICE_ACCOUNT=${SERVICE_ACCOUNT:-$(gcloud projects describe "${PROJECT}" --format='get(projectNumber)')-compute@developer.gserviceaccount.com}
 SUBNET=${SUBNET:-sdv-subnet}
 VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE:-true}
@@ -167,18 +176,19 @@ else
 fi
 VM_SUFFIX=${VM_SUFFIX:-}
 
-# Instance names can only include specific characters, drop '.'.
+# Instance names can only include specific characters, drop '.' and replace paths in branch, '/' with '-'.
 declare -r vm_base_instance=vm-"${OS_VERSION}"
 declare -r vm_base_instance_template=instance-template-vm-"${OS_VERSION}"
-declare -r cuttlefish_version=${CUTTLEFISH_REVISION//./}
-declare cuttlefish_unique_name=${CUTTLEFISH_INSTANCE_UNIQUE_NAME//./-}
-if [[ "${cuttlefish_unique_name}" == "cuttlefish-vm" ]]; then
-    # If unique name is default, append version.
-    cuttlefish_unique_name="${cuttlefish_unique_name}"-"${cuttlefish_version}""${VM_SUFFIX}"
+declare cuttlefish_version=${CUTTLEFISH_REVISION//./}
+cuttlefish_version=${cuttlefish_version//\//-}
+declare cuttlefish_name=${CUTTLEFISH_INSTANCE_NAME//./-}
+if [[ "${cuttlefish_name}" == "cuttlefish-vm" ]]; then
+    # If name is default, append version.
+    cuttlefish_name="${cuttlefish_name}"-"${cuttlefish_version}""${VM_SUFFIX}"
 fi
-declare -r vm_cuttlefish_image=image-"${cuttlefish_unique_name}"
-declare -r vm_cuttlefish_instance_template=instance-template-"${cuttlefish_unique_name}"
-declare -r vm_cuttlefish_instance="${cuttlefish_unique_name}"
+declare -r vm_cuttlefish_image=image-"${cuttlefish_name}"
+declare -r vm_cuttlefish_instance_template=instance-template-"${cuttlefish_name}"
+declare -r vm_cuttlefish_instance="${cuttlefish_name}"
 
 # This timeout was just a coverall for GCE issues that have since been resolved
 # in Jenkins. But if creating a VM instance from the template, it is best not to set
@@ -245,9 +255,10 @@ function echo_environment() {
     echo "CUSTOM_VM_TYPE=${CUSTOM_VM_TYPE}"
     echo "CUSTOM_CPU=${CUSTOM_CPU}"
     echo "CUSTOM_MEMORY=${CUSTOM_MEMORY}"
-    echo "CUTTLEFISH_INSTANCE_UNIQUE_NAME=${cuttlefish_unique_name}"
+    echo "CUTTLEFISH_INSTANCE_NAME=${cuttlefish_name}"
     echo "CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION}"
     echo "CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND}"
+    echo "CUTTLEFISH_URL=${CUTTLEFISH_URL}"
     echo "IMAGE=${IMAGE}"
     echo "JAVA_VERSION=${JAVA_VERSION}"
     echo "JENKINS_NAMESPACE=${JENKINS_NAMESPACE}"
@@ -279,8 +290,9 @@ function print_usage() {
       CUSTOM_VM_TYPE=${CUSTOM_VM_TYPE} \\
       CUSTOM_CPU=${CUSTOM_CPU} \\
       CUSTOM_MEMORY=${CUSTOM_MEMORY} \\
-      CUTTLEFISH_INSTANCE_UNIQUE_NAME=${cuttlefish_unique_name} \\
+      CUTTLEFISH_INSTANCE_NAME=${cuttlefish_name} \\
       CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION} \\
+      CUTTLEFISH_URL=${CUTTLEFISH_URL} \\
       CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND} \\
       BOOT_DISK_SIZE=${BOOT_DISK_SIZE} \\
       BOOT_DISK_TYPE=${BOOT_DISK_TYPE} \\
@@ -317,8 +329,8 @@ function check_environment() {
         echo -e "${RED}Environment variable SERVICE_ACCOUNT must be defined${NC}"
         exit 1
     fi
-    if [[ "${cuttlefish_unique_name}" != cuttlefish-vm* ]]; then
-        echo -e "${RED}CUTTLEFISH_INSTANCE_UNIQUE_NAME must start with cuttlefish-vm${NC}"
+    if [[ "${cuttlefish_name}" != cuttlefish-vm* ]]; then
+        echo -e "${RED}CUTTLEFISH_INSTANCE_NAME must start with cuttlefish-vm${NC}"
         exit 1
     fi
 }
@@ -399,9 +411,13 @@ function install_host_tools() {
         CTS_ANDROID_15_URL=${CTS_ANDROID_15_URL} \
         CTS_ANDROID_14_URL=${CTS_ANDROID_14_URL} \
         CUTTLEFISH_POST_COMMAND=\"${CUTTLEFISH_POST_COMMAND}\" \
+        CUTTLEFISH_URL=${CUTTLEFISH_URL} \
+        CUTTLEFISH_REPO_URL=${CUTTLEFISH_REPO_URL} \
         JAVA_VERSION=${JAVA_VERSION} \
         NODEJS_VERSION=${NODEJS_VERSION} \
         OS_VERSION=${OS_VERSION} \
+        REPO_USERNAME=${REPO_USERNAME} \
+        REPO_PASSWORD=${REPO_PASSWORD} \
         WORKSPACE=\"${WORKSPACE}\" \
         ./cf/cf_host_initialise.sh; exit \$?"; then
         echo -e "${RED}Installing CF host failed.${NC}"

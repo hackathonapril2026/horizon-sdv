@@ -100,7 +100,7 @@ pipeline {
             CUSTOM_MEMORY="${CUSTOM_MEMORY}" \
             PROJECT=${CLOUD_PROJECT} \
             REGION=${REGION:-${CLOUD_REGION}} \
-            CUTTLEFISH_INSTANCE_UNIQUE_NAME="${CUTTLEFISH_INSTANCE_UNIQUE_NAME}" \
+            CUTTLEFISH_INSTANCE_NAME="${CUTTLEFISH_INSTANCE_NAME}" \
             VM_INSTANCE_CREATE="${VM_INSTANCE_CREATE}" \
             SUBNET=${SUBNET} \
             ZONE=${ZONE:-${CLOUD_ZONE}} \
@@ -147,21 +147,26 @@ pipeline {
 
       steps {
         container(name: 'builder') {
-          sh '''
-            ADDITIONAL_NETWORKING="${ADDITIONAL_NETWORKING}" \
-            ANDROID_CUTTLEFISH_PREBUILT="${ANDROID_CUTTLEFISH_PREBUILT}" \
-            CUTTLEFISH_POST_COMMAND="${ANDROID_CUTTLEFISH_POST_COMMAND}" \
-            CUTTLEFISH_REVISION="${ANDROID_CUTTLEFISH_REVISION}" \
-            CURL_UPDATE_COMMAND=\""${CURL_UPDATE_COMMAND}"\" \
-            JAVA_VERSION="${JAVA_VERSION}" \
-            NODEJS_VERSION="${NODEJS_VERSION}" \
-            PROJECT=${CLOUD_PROJECT} \
-            REGION=${REGION:-${CLOUD_REGION}} \
-            SUBNET=${SUBNET} \
-            VM_INSTANCE_CREATE="${VM_INSTANCE_CREATE}" \
-            ZONE=${ZONE:-${CLOUD_ZONE}} \
-            ./workloads/android/pipelines/environment/cf_instance_template/cf_create_instance_template.sh 3
-          '''
+          maskPasswords(varPasswordPairs: [[var: 'REPO_PASSWORD']], varMaskRegexes: []) {
+            sh '''
+              ADDITIONAL_NETWORKING="${ADDITIONAL_NETWORKING}" \
+              ANDROID_CUTTLEFISH_PREBUILT="${ANDROID_CUTTLEFISH_PREBUILT}" \
+              CUTTLEFISH_POST_COMMAND="${ANDROID_CUTTLEFISH_POST_COMMAND}" \
+              CUTTLEFISH_REVISION="${ANDROID_CUTTLEFISH_REVISION}" \
+              CUTTLEFISH_URL="${ANDROID_CUTTLEFISH_REPO_URL}" \
+              REPO_USERNAME="${REPO_USERNAME}" \
+              REPO_PASSWORD="${REPO_PASSWORD}" \
+              CURL_UPDATE_COMMAND=\""${CURL_UPDATE_COMMAND}"\" \
+              JAVA_VERSION="${JAVA_VERSION}" \
+              NODEJS_VERSION="${NODEJS_VERSION}" \
+              PROJECT=${CLOUD_PROJECT} \
+              REGION=${REGION:-${CLOUD_REGION}} \
+              SUBNET=${SUBNET} \
+              VM_INSTANCE_CREATE="${VM_INSTANCE_CREATE}" \
+              ZONE=${ZONE:-${CLOUD_ZONE}} \
+              ./workloads/android/pipelines/environment/cf_instance_template/cf_create_instance_template.sh 3
+            '''
+          }
           archiveArtifacts artifacts: 'android*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
         }
       }
@@ -231,7 +236,7 @@ pipeline {
             PROJECT=${CLOUD_PROJECT} \
             REGION=${REGION:-${CLOUD_REGION}} \
             SUBNET=${SUBNET} \
-            CUTTLEFISH_INSTANCE_UNIQUE_NAME="${CUTTLEFISH_INSTANCE_UNIQUE_NAME}" \
+            CUTTLEFISH_INSTANCE_NAME="${CUTTLEFISH_INSTANCE_NAME}" \
             ZONE=${ZONE:-${CLOUD_ZONE}} \
             ./workloads/android/pipelines/environment/cf_instance_template/cf_create_instance_template.sh 5
           '''
@@ -244,7 +249,7 @@ pipeline {
       when {
         allOf {
           expression { env.DELETE == 'true' }
-          expression { env.ANDROID_CUTTLEFISH_REVISION || env.CUTTLEFISH_INSTANCE_UNIQUE_NAME }
+          expression { env.ANDROID_CUTTLEFISH_REVISION || env.CUTTLEFISH_INSTANCE_NAME }
         }
       }
 
@@ -254,7 +259,7 @@ pipeline {
             CUTTLEFISH_REVISION="${ANDROID_CUTTLEFISH_REVISION}" \
             PROJECT=${CLOUD_PROJECT} \
             REGION=${REGION:-${CLOUD_REGION}} \
-            CUTTLEFISH_INSTANCE_UNIQUE_NAME="${CUTTLEFISH_INSTANCE_UNIQUE_NAME}" \
+            CUTTLEFISH_INSTANCE_NAME="${CUTTLEFISH_INSTANCE_NAME}" \
             SUBNET=${SUBNET} \
             ZONE=${ZONE:-${CLOUD_ZONE}} \
             ./workloads/android/pipelines/environment/cf_instance_template/cf_create_instance_template.sh 6
