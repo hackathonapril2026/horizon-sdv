@@ -20,9 +20,12 @@ config:
       wamprouter: harbor.scpmtk.com/mtk-connect/mtk-connect-wamprouter:v3.0.29
       devices: harbor.scpmtk.com/mtk-connect/mtk-connect-devices:v7.9.0-ce13544
       portal: harbor.scpmtk.com/mtk-connect/mtk-connect-portal:v5.9.1-2d48bf1a
-      installers: harbor.scpmtk.com/mtk-connect/mtk-connect-installers:v1.9.4-ac566aa
       docs: harbor.scpmtk.com/mtk-connect/mtk-connect-docs:v2.0.15-de7c5ce
-      dbupdater: harbor.scpmtk.com/mtk-connect/mtk-connect-mongodb-updater:276bb89
+      installerlocation: harbor.scpmtk.com/mtk-connect/mtk-connect-installers
+    mongodb:
+      updater: harbor.scpmtk.com/mtk-connect/mtk-connect-mongodb-updater:276bb89
+      version: mongo:8.2.1-noble
+      subpath: data/mongodb-v8.2
 spec:
   destination:
     server: https://kubernetes.default.svc

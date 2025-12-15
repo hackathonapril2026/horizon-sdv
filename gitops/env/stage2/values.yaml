@@ -23,6 +23,8 @@ config:
       version: "zookeeper/13.8.7"
     kubescape_operator:
       version: "1.29.11"
+    mtkconnect:
+      version: "v1.9.4-ac566aa"
   workloads:
     android:
       helm:
