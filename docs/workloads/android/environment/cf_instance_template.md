@@ -51,40 +51,30 @@ One-time setup requirements.
 
 **Jenkins Parameters:** Defined in the groovy job definition `groovy/job.groovy`.
 
+### `ANDROID_CUTTLEFISH_REPO_URL`
+
+This defines which repository will be used to create the cuttlefish instance from. Users may choose to use the standard Google repository, or their own fork and revisions. This allows users to fix issues in android-cuttlefish builds from their own repository versions.
+
+If using your own repository, and it a private repository, ensure `REPO_USERNAME` and `REPO_PASSWORD` have been defined.
+
 ### `ANDROID_CUTTLEFISH_REVISION`
 
-This defines the version of [Android Cuttlefish](https://github.com/google/android-cuttlefish.git) host packages to use, e.g.
+This defines the branch/tag to use from `ANDROID_CUTTLEFISH_REPO_URL`, e.g.
 
 - `main` - the main working branch of `android-cuttlefish`
 - `v1.27.0` - the latest tagged version.
+- `horizon/main` - a private repository fork of `main`
+- `horizon/v1.35.0` - a private fork of tag `v1.35.0`
 
 User may define any valid version so long as that version contains `tools/buildutils/build_packages.sh` which is a dependency for these scripts.
 
-### `ANDROID_CUTTLEFISH_PREBUILT`
-
-Users have the option to build cuttlefish from scratch, ie. from [android-cuttlefish.git](https://github.com/google/android-cuttlefish.git) repository. Alternatively they may choose to install Google prebuilt versions of cuttlefish.
-
-Disabled: build and install from repo.
-Enabled:  download and install Google prebuilt versions.
-
-Note: this is only applicable to `ANDROID_CUTTLEFISH_REVISION` `main` branch currently, and if packages are not found it will default to building cuttlefish from scratch.
-
-### `ANDROID_CUTTLEFISH_POST_COMMAND`
-
-Command to run in the [android-cuttlefish.git](https://github.com/google/android-cuttlefish.git) repo. e.g.
-- To fix the netsimd build issues with cxxbridge:
-  - `git cherry-pick 78b66377`
-- Replace stale repos cuttlefish may be using, such as old kernel.org repos that have been deleted:
-  - `sed -i 's|https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools|https://github.com/jaegeuk/f2fs-tools|g' base/cvd/MODULE.bazel`
-
-
-### `CUTTLEFISH_INSTANCE_UNIQUE_NAME`
+### `CUTTLEFISH_INSTANCE_NAME`
 **Note:** Name must be a match of regex `(?:[a-z](?:[-a-z0-9]{0,61}[a-z0-9])?)`, i.e lower case.
 
 Optional parameter to allow users to create their own unique instance templates for use in development and/or testing.
 
 If left empty, the name will be derived from `ANDROID_CUTTLEFISH_REVISION` e.g. `cuttlefish-vm-main` and create
-an instance template `instance-template-cuttlefish-vm-main` and an image `image-cuttlefish-vm-main`.
+an instance template `instance-template-cuttlefish-vm-main` and an image `image-cuttlefish-vm-main`. If the `ANDROID_CUTTLEFISH_REVISION` contains special characters, these will be replaced, eg. `/` replaced by `-` and `.` removed, this is to comply with GCE regex requirements.
 
 If user defines a unique name, ensure the following is met:
 
@@ -104,11 +94,36 @@ If deleting a standard instance template (i.e. name auto-generated), simply defi
 - `DELETE`: This ensures the instance template, disk image and VM instance are deleted.
 - `Build` : trigger build to delete all artifacts.
 
-If user is deleting a uniquely-created instance template (i.e. name specified by `CUTTLEFISH_INSTANCE_UNIQUE_NAME`), then define `CUTTLEFISH_INSTANCE_UNIQUE_NAME` as was used to create it (i.e. the same name as the instance template with the "instance-template" prefix removed).
+If user is deleting a uniquely-created instance template (i.e. name specified by `CUTTLEFISH_INSTANCE_NAME`), then define `CUTTLEFISH_INSTANCE_NAME` as was used to create it (i.e. the same name as the instance template with the "instance-template" prefix removed).
 
-- `CUTTLEFISH_INSTANCE_UNIQUE_NAME`: choose the template unique name you wish to delete
+- `CUTTLEFISH_INSTANCE_NAME`: choose the template unique name you wish to delete
 - `DELETE`: This ensures the instance template, disk image and VM instance are deleted.
 - `Build` : trigger build to delete all artifacts.
+
+### `REPO_USERNAME`
+
+Required if using a private repository defined in `ANDROID_CUTTLEFISH_REPO_URL`.
+
+### `REPO_PASSWORD`
+
+Required if using a private repository defined in `ANDROID_CUTTLEFISH_REPO_URL`.
+
+### `ANDROID_CUTTLEFISH_POST_COMMAND`
+
+Command to run in the `ANDROID_CUTTLEFISH_REPO_URL` defined repo. e.g.
+- To fix the netsimd build issues with cxxbridge:
+  - `git cherry-pick 78b66377`
+- Replace stale repos cuttlefish may be using, such as old kernel.org repos that have been deleted:
+  - `sed -i 's|https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools|https://github.com/jaegeuk/f2fs-tools|g' base/cvd/MODULE.bazel`
+
+### `ANDROID_CUTTLEFISH_PREBUILT`
+
+Users have the option to build cuttlefish from scratch, ie. from [android-cuttlefish.git](https://github.com/google/android-cuttlefish.git) repository. Alternatively they may choose to install Google prebuilt versions of cuttlefish.
+
+Disabled: build and install from repo.
+Enabled:  download and install Google prebuilt versions.
+
+Note: this is only applicable to `ANDROID_CUTTLEFISH_REVISION` `main` branch currently, and if packages are not found it will default to building cuttlefish from scratch.
 
 ### `VM_INSTANCE_CREATE`
 
@@ -123,7 +138,7 @@ This would allow developers to:
 
 **Important:**
 - Be aware that creating this instance may incur additional costs for your project.
-- Enable this only for instance templates created for developement purposes that are created with a well defined `CUTTLEFISH_INSTANCE_UNIQUE_NAME`.
+- Enable this only for instance templates created for developement purposes that are created with a well defined `CUTTLEFISH_INSTANCE_NAME`.
 - Set `MAX_RUN_DURATION` to 0 to ensure VM instance is never deleted on runtime expiry.
 - It is advisable to `DELETE` these development instances when testing is completed.
 
@@ -233,14 +248,14 @@ Region of the instance to create. Leave black to use the default platform zone.
 If user wishes to create a temporary test instance to work with, then they can do so as follows from Jenkins:
 
 - `ANDROID_CUTTLEFISH_REVISION`: choose the version you wish to build the template from
-- `CUTTLEFISH_INSTANCE_UNIQUE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
+- `CUTTLEFISH_INSTANCE_NAME` : provide a name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
 - `MAX_RUN_DURATION` : set to 0 to avoid instance being deleted after this time.
 - `VM_INSTANCE_CREATE` : Enable this option so that the instance template will create a VM instance for user to start, connect to and work with.
 - `Build`
 
 Once they have finished with the instances, they should delete to avoid excessive costs.
 
-- `CUTTLEFISH_INSTANCE_UNIQUE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
+- `CUTTLEFISH_INSTANCE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
 - `DELETE` : This ensures the instance template, disk image and VM instance are deleted.
 - `Build`
 

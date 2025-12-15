@@ -16,7 +16,8 @@ pipelineJob('Android/Environment/CF Instance Template') {
     <br/><h3 style="margin-bottom: 10px;">GCE x86_64 Instance Template Creation Job</h3>
     <p>This job creates the GCE instance templates used by test pipelines to spin up cuttlefish-ready and CTS-ready cloud instances, which are then used to launch <a href="https://source.android.com/docs/devices/cuttlefish" target="_blank" title="Cuttlefish Virtual Device">CVD</a> and run <a href="https://source.android.com/docs/compatibility/cts" target="_blank" title="Compatibility Test Suite">CTS</a> tests. Refer to the README.md in the respective repository for further details.</p>
     <h4 style="margin-bottom: 10px;">Instance Template Naming</h4>
-    <p>The name for the created instance template can either be auto-generated or user-provided (<code>CUTTLEFISH_INSTANCE_UNIQUE_NAME</code>). The resulting artifact will be <code>instance-template-&lt;name&gt;</code>. If a user-defined name is used, the Jenkins CasC (<code>values-jenkins.yaml</code>) must be updated with a new <code>computeEngine</code> entry for the template.</p>
+    <p>The name for the created instance template can either be auto-generated or user-provided
+(<code>CUTTLEFISH_INSTANCE_NAME</code>). The resulting artifact will be <code>instance-template-&lt;name&gt;</code>. If a user-defined name is defined, or non-standard revisions are used, the Jenkins CasC (<code>values-jenkins.yaml</code>) must be updated with a new <code>computeEngine</code> entry for the template.</p>
     <h4 style="margin-bottom: 10px;">Machine Type </h4>
     <p>Users may choose to create the VM instance template from a standard machine type or define based on custom options.</p>
     <p>Set <code>MACHINE_TYPE</code> parameter to an empty string and populate the custom options, i.e.:<br/>
@@ -28,6 +29,23 @@ pipelineJob('Android/Environment/CF Instance Template') {
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
 
   parameters {
+    separator {
+      name('Git Repository Details')
+      sectionHeader('Git Repository details')
+      sectionHeaderStyle("${HEADER_STYLE}")
+      separatorStyle("${SEPARATOR_STYLE}")
+    }
+
+    stringParam {
+      name('ANDROID_CUTTLEFISH_REPO_URL')
+      defaultValue('https://github.com/google/android-cuttlefish.git')
+      description('''<p>Users may provide their own URL to a mirror, forked version but if private then you must provide
+the repo credentials, i.e.
+       <ul><li><code>REPO_USERNAME</code></li>
+           <li><code>REPO_PASSWORD</code></li></ul></p>''')
+      trim(true)
+    }
+
     stringParam {
       name('ANDROID_CUTTLEFISH_REVISION')
       defaultValue('')
@@ -35,42 +53,21 @@ pipelineJob('Android/Environment/CF Instance Template') {
         <ul>
           <li>v1.35.0</li>
           <li>main</li>
+          <li>horizon/main</li>
+          <li>horizon/v1.35.0</li>
         </ul>
+        <p>Mandatory for instance creation, not applicable for deletion if <code>CUTTLEFISH_INSTANCE_NAME</code> is defined.</p>
         <p>Reference: <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a></p>''')
       trim(true)
     }
 
-    booleanParam {
-      name('ANDROID_CUTTLEFISH_PREBUILT')
-      defaultValue(false)
-      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
-        Choose whether to download and install Google prebuilt version instead of building from the <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a> repository.<br/>
-       If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.
-       <br/><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.</p>''')
-    }
-
     stringParam {
-      name('ANDROID_CUTTLEFISH_POST_COMMAND')
-      defaultValue('')
-      description('''<p>Command to run in <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a>,  e.g.
-        <ul><li>Cherry pick: <code>git cherry-pick 655de58f</code></li>
-            <li>Checkout commit: <code>git checkout 655de58f</code></li></ul></p>''')
-      trim(true)
-   }
-
-    stringParam {
-      name('CUTTLEFISH_INSTANCE_UNIQUE_NAME')
+      name('CUTTLEFISH_INSTANCE_NAME')
       defaultValue('')
       description('''<p>Optional parameter to define the unique name used for the instance template, e.g.  <i>cuttlefish-vm-instance-test-v1350</i><br/>
         Name must start with <i>cuttlefish-vm</i>, refer to docs for details on regex requirements for name.<br/>
-        Default: The name will be automatically derived from <code>ANDROID_CUTTLEFISH_REVISION</code>, e.g.  <i>cuttlefish-vm-v1350</i><br/><br/></p>''')
+        Default: The name will be automatically derived from <code>ANDROID_CUTTLEFISH_REVISION</code>, e.g. <i>cuttlefish-vm-v1350</i><br/><br/></p>''')
       trim(true)
-    }
-
-    booleanParam {
-      name('VM_INSTANCE_CREATE')
-      defaultValue(false)
-      description('''<p>If enabled, job will create a Cuttlefish VM instance in a stopped state, created from final instance template.<br/></p>''')
     }
 
     booleanParam {
@@ -79,8 +76,44 @@ pipelineJob('Android/Environment/CF Instance Template') {
       description('''<p>Delete existing templates, skip creation steps.<br/>
         Useful for removing old instances to reduce costs.<br/>
         <b>Note:</b>
-          <ul><li>Define the <code>CUTTLEFISH_INSTANCE_UNIQUE_NAME</code> name if non-standard instance is to be deleted</li>
+          <ul><li>Define the <code>CUTTLEFISH_INSTANCE_NAME</code> parameter if non-standard instance is to be deleted</li>
               <li>Define the <code>ANDROID_CUTTLEFISH_REVISION</code> revision for standard instance deletion.</li></ul></p>''')
+    }
+
+    stringParam {
+      name('REPO_USERNAME')
+      defaultValue('')
+      description('''<p>Optional username credential when using private repos: <code>ANDROID_CUTTLEFISH_REPO_URL</code>.</p>''')
+      trim(true)
+    }
+
+    nonStoredPassword {
+      name('REPO_PASSWORD')
+      description('''<p>Optional password credential when using private repos: <code>ANDROID_CUTTLEFISH_REPO_URL</code>.</p>''')
+    }
+
+    stringParam {
+      name('ANDROID_CUTTLEFISH_POST_COMMAND')
+      defaultValue('')
+      description('''<p>Command to run in the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository</a> to workaround issues etc,  e.g.
+        <ul><li>Cherry pick: <code>git cherry-pick 655de58f</code></li>
+            <li>Checkout commit: <code>git checkout 655de58f</code></li></ul></p>''')
+      trim(true)
+    }
+
+    booleanParam {
+      name('ANDROID_CUTTLEFISH_PREBUILT')
+      defaultValue(false)
+      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
+       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
+       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
+       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
+    }
+
+    booleanParam {
+      name('VM_INSTANCE_CREATE')
+      defaultValue(false)
+      description('''<p>If enabled, job will create a Cuttlefish VM instance in a stopped state, created from final instance template.<br/></p>''')
     }
 
     separator {

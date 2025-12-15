@@ -253,8 +253,9 @@ function cuttlefish_install() {
     export NEEDRESTART_MODE=a
     # Prebuilts are only supported on X86_64 and main currently, fall through to build on error.
     if [ "${ANDROID_CUTTLEFISH_PREBUILT}" != "true" ] || ! cuttlefish_install_prebuilt "${CUTTLEFISH_REVISION}"; then
-        echo -e "${GREEN}Cuttlefish Building from ${CUTTLEFISH_REPO_URL} ${CUTTLEFISH_REVISION}.${NC}"; echo
+        echo -e "${GREEN}Cuttlefish Building from ${CUTTLEFISH_URL} ${CUTTLEFISH_REVISION}.${NC}"; echo
         git clone "${CUTTLEFISH_REPO_URL}" >/dev/null 2>&1
+        chown -R "$(whoami):$(whoami)" "${CUTTLEFISH_REPO_NAME}"
         cd "${CUTTLEFISH_REPO_NAME}" || exit
         git checkout "${CUTTLEFISH_REVISION}" > /dev/null 2>&1
 

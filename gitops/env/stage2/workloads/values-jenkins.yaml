@@ -135,7 +135,7 @@ controller:
     - ansicolor:1.0.6
     - authorize-project:2.0.0
     - build-blocker-plugin:166.vc82fc20b_a_ed6
-    - build-user-vars-plugin:195.v8c35f9d5c3dc
+    - build-user-vars-plugin:212.vd6b_e9f6d0cdb_
     - configuration-as-code-groovy:1.1
     - envinject-api:1.236.v35fd4d7eb_515
     - envinject:2.926.v69c9b_3896a_96

@@ -20,10 +20,22 @@
 
 # Android Cuttlefish Repository that holds supporting tools to prepare host
 # to boot Cuttlefish.
-CUTTLEFISH_REPO_URL=$(echo "${CUTTLEFISH_REPO_URL}" | xargs)
-CUTTLEFISH_REPO_URL=${CUTTLEFISH_REPO_URL:-https://github.com/google/android-cuttlefish.git}
+CUTTLEFISH_URL=$(echo "${CUTTLEFISH_URL}" | xargs)
+CUTTLEFISH_URL=${CUTTLEFISH_URL:-https://github.com/google/android-cuttlefish.git}
 CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION:-main}
-CUTTLEFISH_REPO_NAME=$(basename "${CUTTLEFISH_REPO_URL}" .git)
+REPO_USERNAME=${REPO_USERNAME:-}
+REPO_PASSWORD=${REPO_PASSWORD:-}
+CUTTLEFISH_REPO_NAME=$(basename "${CUTTLEFISH_URL}" .git)
+
+# Create the repo url with credentials, when required but ensure the URL is never echoed.
+if [ -n "${REPO_USERNAME}" ] && [ -n "${REPO_PASSWORD}" ]; then
+    # Include username:password if provided
+    # shellcheck disable=SC2034
+    CUTTLEFISH_REPO_URL="${CUTTLEFISH_URL%%://*}://${REPO_USERNAME//@/%40}:${REPO_PASSWORD}@${CUTTLEFISH_URL#*://}"
+else
+    # shellcheck disable=SC2034
+    CUTTLEFISH_REPO_URL=${CUTTLEFISH_URL}
+fi
 
 # Must use flag because there is inconsistency between tag/branch and dpkg
 # version number, eg main = 1.0.0.
@@ -73,8 +85,9 @@ case "$0" in
         ;;
     *initialise.sh)
         VARIABLES+="
-        CUTTLEFISH_REPO_URL=${CUTTLEFISH_REPO_URL}
+        CUTTLEFISH_URL=${CUTTLEFISH_URL}
         CUTTLEFISH_REPO_NAME=${CUTTLEFISH_REPO_NAME}
+        REPO_USERNAME=${REPO_USERNAME}
         CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION}
         CUTTLEFISH_UPDATE=${CUTTLEFISH_UPDATE}
 
