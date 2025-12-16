@@ -81,3 +81,10 @@ metadata:
   name: monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mcp-gateway-registry
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"

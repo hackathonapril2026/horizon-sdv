@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.app.name }}-registry
+  namespace: {{ .Values.app.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.app.name }}-registry
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.app.name }}-registry
+    spec:
+      initContainers:
+        - name: seed-servers-data
+          image: busybox
+          command: ["sh", "-c"]
+          args:
+            - |
+              # Seed servers data from servers-seed-data into servers-pvc if not present.
+              if [ ! -f /servers/gerrit-mcp-server.json ]; then
+                echo "Initializing servers data..."
+                cp /servers-seed-data/gerrit-mcp-server.json /servers/gerrit-mcp-server.json
+                echo "Servers seed data copied to servers-pvc."
+              else
+                echo "Servers seed data already exists. Skipping seed."
+              fi
+          volumeMounts:
+            - name: servers
+              mountPath: /servers
+            - name: servers-seed-data
+              mountPath: /servers-seed-data
+      containers:
+        - name: registry
+          image: "mcpgateway/{{ .Values.registry.image.repository }}:{{ .Values.registry.image.tag }}"
+          imagePullPolicy: {{ .Values.registry.image.pullPolicy }}
+          ports:
+            - containerPort: 80
+            - containerPort: 443
+            - containerPort: 7860
+          envFrom:
+            - configMapRef:
+                name: {{ .Values.app.name }}-common-config
+            - secretRef:
+                name: {{ .Values.app.name }}-common-secrets
+          volumeMounts:
+            - name: servers
+              mountPath: /app/registry/servers
+            - name: models
+              mountPath: /app/registry/models
+            - name: logs
+              mountPath: /app/logs
+            - name: scopes
+              mountPath: /app/auth_server/scopes.yml
+              subPath: scopes.yml
+
+      volumes:
+        - name: servers
+          persistentVolumeClaim:
+            claimName: {{ .Values.app.name }}-servers-pvc
+        - name: models
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+        - name: scopes
+          configMap:
+            name: {{ .Values.app.name }}-user-scopes-config
+        - name: servers-seed-data
+          configMap:
+            name: {{ .Values.app.name }}-servers-seed-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.registry.service.name }}
+  namespace: {{ .Values.app.namespace }}
+spec:
+  selector:
+    app: {{ .Values.app.name }}-registry
+  ports:
+    - name: api
+      port: {{ .Values.registry.service.ports.api }}
+      targetPort: 7860
+    - name: http
+      port: {{ .Values.registry.service.ports.http }}
+      targetPort: 80
+    - name: https
+      port: {{ .Values.registry.service.ports.https }}
+      targetPort: 443
+  type: {{ .Values.registry.service.type }}

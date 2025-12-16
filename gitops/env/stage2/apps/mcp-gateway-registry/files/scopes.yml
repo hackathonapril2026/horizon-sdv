@@ -1,0 +1,135 @@
+# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#         http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Scopes Configuration for MCP Gateway Registry
+#
+# This file defines three main top-level groups:
+# 1. UI-Scopes: Agent registry permissions (list, get, publish, modify, delete agents) and MCP service access
+# 2. group_mappings: Maps Keycloak groups to scope names
+# 3. Individual group scopes: Detailed MCP server method/tool access for each group
+#
+# Each group has two types of permissions:
+# - Agent permissions: Actions on agent resources (list_agents, get_agent, publish_agent, modify_agent, delete_agent)
+# - MCP server permissions: Methods and tools accessible on specific MCP servers
+#
+# To add a new group, follow these three steps:
+# 1. Add to UI-Scopes: Define agent and service permissions (what agents/services the group can access)
+# 2. Add to group_mappings: Map the Keycloak group name to the internal scope name
+# 3. Add individual group scope entry: Define detailed MCP server methods/tools and agent actions for the group
+
+# ==================== UI-REGISTRY-SCOPES ====================
+# Define agent registry permissions and service listing rights for each group
+UI-Scopes:
+  # Admin group (wildcard access to all agents and services)
+  mcp-registry-admins:
+    list_agents:
+    - all
+    get_agent:
+    - all
+    publish_agent:
+    - all
+    modify_agent:
+    - all
+    delete_agent:
+    - all
+    list_service:
+    - all
+    register_service:
+    - all
+    health_check_service:
+    - all
+    toggle_service:
+    - all
+    modify_service:
+    - all
+
+  # Users without update/delete access for both agents and MCP servers;
+  mcp-registry-users:
+    list_agents:
+    - all
+    get_agent:
+    - all
+    publish_agent:
+    - all
+    list_service:
+    - gerrit-mcp-server
+    health_check_service:
+    - gerrit-mcp-server
+    register_service:
+    - all
+    toggle_service:
+    - all
+
+# ==================== GROUP MAPPINGS ====================
+# Maps Keycloak groups to internal scope group names
+group_mappings:
+  horizon-mcp-gateway-registry-admins:
+  - mcp-registry-admins
+  horizon-mcp-gateway-registry-users:
+  - mcp-registry-users
+
+# ==================== MCP SERVER SCOPES ====================
+# Admin Group Scope: Unrestricted access to all servers with wildcard; unrestricted access to all agents
+mcp-registry-admins:
+- server: '*'
+  methods:
+  - all
+  tools:
+  - all
+- agents:
+    actions:
+    - action: list_agents
+      resources:
+      - all
+    - action: get_agent
+      resources:
+      - all
+    - action: publish_agent
+      resources:
+      - all
+    - action: modify_agent
+      resources:
+      - all
+    - action: delete_agent
+      resources:
+      - all
+
+# Users Group Scope: Read-only access to API; gerrit-mcp-server and mcpgw servers; all agents
+mcp-registry-users:
+- server: api
+  methods:
+  - initialize
+  - GET
+- server: gerrit-mcp-server
+  methods:
+  - initialize
+  - notifications/initialized
+  - ping
+  - tools/list
+  - tools/call
+  - resources/list
+  - resources/templates/list
+  tools:
+  - all
+- agents:
+    actions:
+    - action: list_agents
+      resources:
+      - all
+    - action: get_agent
+      resources:
+      - all
+    - action: publish_agent
+      resources:
+      - all

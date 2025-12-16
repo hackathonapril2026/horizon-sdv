@@ -1,0 +1,69 @@
+# registry internal url
+{{- $registry_internal_url := printf "http://registry.%s.svc.cluster.local:%d" .Values.app.namespace (int .Values.registry.service.ports.api) }}
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.app.name }}-mcpgw-server
+  namespace: {{ .Values.app.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.app.name }}-mcpgw-server
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.app.name }}-mcpgw-server
+    spec:
+      containers:
+        - name: mcpgw-server
+          image: "mcpgateway/{{ .Values.mcpgwServer.image.repository }}:{{ .Values.mcpgwServer.image.tag }}"
+          imagePullPolicy: {{ .Values.mcpgwServer.image.pullPolicy }}
+          ports:
+            - containerPort: 8003
+          env:
+            - name: PORT
+              value: "8003"
+            - name: REGISTRY_BASE_URL
+              value: {{ $registry_internal_url | quote }}
+            - name: REGISTRY_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: {{ .Values.app.name }}-common-config
+                  key: ADMIN_USER
+            - name: REGISTRY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.app.name }}-common-secrets
+                  key: ADMIN_PASSWORD
+          volumeMounts:
+            - name: servers
+              mountPath: /app/registry/servers
+            - name: models
+              mountPath: /app/registry/models
+            - name: scopes
+              mountPath: /app/auth_server/scopes.yml
+              subPath: scopes.yml
+      volumes:
+        - name: servers
+          emptyDir: {}
+        - name: models
+          emptyDir: {}
+        - name: scopes
+          configMap:
+            name: {{ .Values.app.name }}-user-scopes-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.mcpgwServer.service.name }}
+  namespace: {{ .Values.app.namespace }}
+spec:
+  selector:
+    app: {{ .Values.app.name }}-mcpgw-server
+  ports:
+    - name: http
+      port: {{ .Values.mcpgwServer.service.ports.api }}
+      targetPort: 8003
+  type: {{ .Values.mcpgwServer.service.type }}

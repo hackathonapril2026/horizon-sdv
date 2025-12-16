@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.app.name }}-auth-server
+  namespace: {{ .Values.app.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.app.name }}-auth-server
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.app.name }}-auth-server
+    spec:
+      containers:
+        - name: auth-server
+          image: "mcpgateway/{{ .Values.authServer.image.repository }}:{{ .Values.authServer.image.tag }}"
+          imagePullPolicy: {{ .Values.authServer.image.pullPolicy }}
+          ports:
+            - containerPort: 8888
+          envFrom:
+            - configMapRef:
+                name: {{ .Values.app.name }}-common-config
+            - secretRef:
+                name: {{ .Values.app.name }}-common-secrets
+          volumeMounts:
+            - name: scopes
+              mountPath: /app/scopes.yml
+              subPath: scopes.yml
+            - name: logs
+              mountPath: /app/logs
+      volumes:
+        - name: scopes
+          configMap:
+            name: {{ .Values.app.name }}-user-scopes-config
+        - name: logs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.authServer.service.name }}
+  namespace: {{ .Values.app.namespace }}
+spec:
+  selector:
+    app: {{ .Values.app.name }}-auth-server
+  ports:
+    - protocol: TCP
+      port: {{ .Values.authServer.service.ports.api }}
+      targetPort: 8888
+  type: {{ .Values.authServer.service.type }}
