@@ -66,7 +66,7 @@ def call(Map config = [:]) {
   pipeline {
     // Parameters defined in groovy/job.groovy
 
-    agent any
+    agent none
 
     stages {
       stage('Start VM Instance') {
