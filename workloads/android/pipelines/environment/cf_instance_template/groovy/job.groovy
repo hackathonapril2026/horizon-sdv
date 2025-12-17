@@ -224,7 +224,7 @@ the repo credentials, i.e.
 
     stringParam {
       name('OS_VERSION')
-      defaultValue('debian-12-bookworm-v20251111')
+      defaultValue('debian-12-bookworm-v20251209')
       description('''<p>Disk image OS version.<br/>
         Select the OS version name based on project and family, e.g <code>`gcloud compute images list</code>`<br/>
         Reference: <a href="https://cloud.google.com/sdk/gcloud/reference/compute/instance-templates/create" target="_blank">gcloud compute instance-templates create</a>, i.e. <i>--create-disk</i></p>''')
