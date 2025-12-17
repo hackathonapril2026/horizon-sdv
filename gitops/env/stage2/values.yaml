@@ -24,7 +24,7 @@ config:
     kubescape_operator:
       version: "1.29.11"
     mtkconnect:
-      version: "v1.9.4-ac566aa"
+      version: "v1.10.0"
   workloads:
     android:
       helm:
