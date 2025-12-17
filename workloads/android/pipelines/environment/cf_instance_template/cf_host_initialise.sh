@@ -44,8 +44,7 @@ function cuttlefish_virtualization() {
 
 # Install additional packages.
 function cuttlefish_install_additional_packages() {
-    # libportaudio2 for MTK Connect
-    local -a package_list=("default-jdk" "adb" "git" "npm" "aapt" "htop" "zip" "unzip" "libportaudio2")
+    local -a package_list=("default-jdk" "adb" "git" "npm" "aapt" "htop" "zip" "unzip")
 
     echo -e "${GREEN}Installing additional packages.${NC}"
 
