@@ -66,7 +66,7 @@ controller:
     - echarts-api:6.0.0-1165.vd1283a_3e37d4
     - eddsa-api:0.3.0.1-19.vc432d923e5ee
     - font-awesome-api:7.1.0-882.v1dfb_771e3278
-    - git-client:6.4.2
+    - git-client:6.4.3
     - git:5.8.1
     - github-api:1.330-492.v3941a_032db_2a_
     - github:1.45.0
