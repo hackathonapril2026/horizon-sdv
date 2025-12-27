@@ -35,9 +35,9 @@ pipelineJob('Android/Tests/CVD Launcher') {
       defaultValue("${JENKINS_GCE_CLOUD_LABEL}")
       description('''<p>The Jenkins GCE Clouds label for the Cuttlefish instance template, e.g.<br/></p>
         <ul>
-          <li>cuttlefish-vm-v1280</li>
+          <li>cuttlefish-vm-v1350</li>
           <li>cuttlefish-vm-main</li>
-          <li>cuttlefish-vm-v1280-arm64</li>
+          <li>cuttlefish-vm-v1350-arm64</li>
           <li>cuttlefish-vm-main-arm64</li>
         </ul>''')
       trim(true)
@@ -108,7 +108,8 @@ pipelineJob('Android/Tests/CVD Launcher') {
       defaultValue('')
       description('''<p>Optional: Append additional optional flags to <code>cvd</code> command, e.g.
         <ul><li><code>--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader</code></li>
-            <li><code>--display0=width=1920,height=1080,dpi=160</code></p>''')
+            <li><code>--display0=width=1920,height=1080,dpi=160</code></li>
+            <li><code>--verbosity=DEBUG</code></li></ul></p>''')
       trim(true)
     }
   }

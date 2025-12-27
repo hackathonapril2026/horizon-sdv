@@ -37,7 +37,8 @@ href="https://source.android.com/docs/compatibility/cts/downloads" target="_blan
     <p>Test results are stored with the job as artifacts.<br/>
     <p>Users can optionally keep the cuttlefish virtual devices alive for a finite amount of time after the CTS run has completed to facilitate debugging via MTK Connect. This option is only available when MTK Connect is enabled.</p>
     <h4 style="margin-bottom: 10px;">Important Notes</h4>
-    <p>Users are responsible for specifying a valid cuttlefish instance - the job will block if the specified instance does not exist.</p>
+    <p><ul><li>Users are responsible for specifying a valid cuttlefish instance - the job will block if the specified instance does not exist.</li>
+           <li>If tests timeout, then create the Cuttflefish instance template with a larger run duration, see <code>MAX_RUN_DURATION</code>, increase or set to 0 to ignore max runtime.</li></ul></p>
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
 
   parameters {
@@ -46,9 +47,9 @@ href="https://source.android.com/docs/compatibility/cts/downloads" target="_blan
       defaultValue("${JENKINS_GCE_CLOUD_LABEL}")
       description('''<p>The Jenkins GCE Clouds label for the Cuttlefish instance template, e.g.<br/></p>
         <ul>
-          <li>cuttlefish-vm-v1280</li>
+          <li>cuttlefish-vm-v1350</li>
           <li>cuttlefish-vm-main</li>
-          <li>cuttlefish-vm-v1280-arm64</li>
+          <li>cuttlefish-vm-v1350-arm64</li>
           <li>cuttlefish-vm-main-arm64</li>
         </ul>''')
       trim(true)
@@ -192,7 +193,8 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
       defaultValue('')
       description('''<p>Optional: Append additional optional flags to <code>cvd</code> command, e.g.
         <ul><li><code>--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader</code></li>
-            <li><code>--display0=width=1920,height=1080,dpi=160</code></p>''')
+            <li><code>--display0=width=1920,height=1080,dpi=160</code></li>
+            <li><code>--verbosity=DEBUG</code></li></ul></p>''')
       trim(true)
     }
   }

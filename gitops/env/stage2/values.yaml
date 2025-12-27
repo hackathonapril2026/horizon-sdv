@@ -23,10 +23,12 @@ config:
       version: "zookeeper/13.8.7"
     kubescape_operator:
       version: "1.29.11"
+    mtkconnect:
+      version: "v1.10.0"
   workloads:
     android:
       helm:
-        version: '5.8.110'
+        version: '5.8.114'
 spec:
   destination:
     server: https://kubernetes.default.svc

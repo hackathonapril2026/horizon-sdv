@@ -80,7 +80,7 @@ cvdPipeline(
                 CTS_RETRY_STRATEGY="${CTS_RETRY_STRATEGY}" \
                 CTS_MAX_TESTCASE_RUN_COUNT="${CTS_MAX_TESTCASE_RUN_COUNT}" \
                 SHARD_COUNT="${NUM_INSTANCES}" \
-                timeout 9h ./workloads/android/pipelines/tests/cts_execution/cts_execution.sh
+                ./workloads/android/pipelines/tests/cts_execution/cts_execution.sh
               '''
               archiveArtifacts artifacts: 'cts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
               archiveArtifacts artifacts: 'android-cts-results/invocation_summary.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

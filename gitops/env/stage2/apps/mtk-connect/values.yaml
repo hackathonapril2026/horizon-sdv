@@ -15,13 +15,17 @@
 config:
   gitops:
     mtkconnect:
-      router: harbor.scpmtk.com/mtk-connect/mtk-connect-router:v2.2.10
-      authenticator: harbor.scpmtk.com/mtk-connect/mtk-connect-authenticator:v3.6.0
-      wamprouter: harbor.scpmtk.com/mtk-connect/mtk-connect-wamprouter:v3.0.28
-      devices: harbor.scpmtk.com/mtk-connect/mtk-connect-devices:v7.9.1
-      portal: harbor.scpmtk.com/mtk-connect/mtk-connect-portal:v5.9.1
-      installers: harbor.scpmtk.com/mtk-connect/mtk-connect-installers:v1.9.1
-      docs: harbor.scpmtk.com/mtk-connect/mtk-connect-docs:v2.0.15
+      router: harbor.scpmtk.com/mtk-connect/mtk-connect-router:v2.3.1
+      authenticator: harbor.scpmtk.com/mtk-connect/mtk-connect-authenticator:v4.0.3
+      wamprouter: harbor.scpmtk.com/mtk-connect/mtk-connect-wamprouter:v3.0.29
+      devices: harbor.scpmtk.com/mtk-connect/mtk-connect-devices:v7.10.0
+      portal: harbor.scpmtk.com/mtk-connect/mtk-connect-portal:v6.0.2
+      docs: harbor.scpmtk.com/mtk-connect/mtk-connect-docs:v2.0.16
+      installerlocation: harbor.scpmtk.com/mtk-connect/mtk-connect-installers
+    mongodb:
+      updater: harbor.scpmtk.com/mtk-connect/mtk-connect-mongodb-updater:v1.0.0
+      version: mongo:8.2.1-noble
+      subpath: data/mongodb-v8.2
 spec:
   destination:
     server: https://kubernetes.default.svc

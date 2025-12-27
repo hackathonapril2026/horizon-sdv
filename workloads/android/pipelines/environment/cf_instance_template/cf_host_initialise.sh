@@ -230,7 +230,6 @@ function cuttlefish_jenkins_user() {
     sudo useradd -u 1000 -ms /bin/bash ${JENKINS_USER} > /dev/null 2>&1
     sudo passwd -d ${JENKINS_USER} > /dev/null 2>&1
     update_sudoers ${JENKINS_USER}
-    cuttlefish_user_groups ${JENKINS_USER}
 }
 
 function cuttlefish_cleanup() {
@@ -253,8 +252,9 @@ function cuttlefish_install() {
     export NEEDRESTART_MODE=a
     # Prebuilts are only supported on X86_64 and main currently, fall through to build on error.
     if [ "${ANDROID_CUTTLEFISH_PREBUILT}" != "true" ] || ! cuttlefish_install_prebuilt "${CUTTLEFISH_REVISION}"; then
-        echo -e "${GREEN}Cuttlefish Building from ${CUTTLEFISH_REPO_URL} ${CUTTLEFISH_REVISION}.${NC}"; echo
+        echo -e "${GREEN}Cuttlefish Building from ${CUTTLEFISH_URL} ${CUTTLEFISH_REVISION}.${NC}"; echo
         git clone "${CUTTLEFISH_REPO_URL}" >/dev/null 2>&1
+        chown -R "$(whoami):$(whoami)" "${CUTTLEFISH_REPO_NAME}"
         cd "${CUTTLEFISH_REPO_NAME}" || exit
         git checkout "${CUTTLEFISH_REVISION}" > /dev/null 2>&1
 
@@ -280,6 +280,12 @@ function cuttlefish_install() {
                 echo -e "${GREEN}android-cuttlefish:${CUTTLEFISH_REVISION} sha1:${NC}"
                 { echo ; echo "Post ${CUTTLEFISH_POST_COMMAND}"; echo; } |  tee -a "${sha1File}"
                 git log -1 | tee -a "${sha1File}"
+
+                if ! git diff --quiet; then
+                    echo -e "${GREEN}android-cuttlefish diffs:${NC}"
+                    { echo; echo; echo "android-cuttlefish diffs:"; echo; } | tee -a "${sha1File}"
+                    git diff | tee -a "${sha1File}"
+                fi
             fi
         fi
 
@@ -313,11 +319,14 @@ function cuttlefish_install() {
         echo -e "${GREEN}Cuttlefish Build process complete.${NC}"
     fi
 
-    # Add groups to the user.
-    cuttlefish_user_groups "$(whoami)"
-
     # Add jenkins user
     cuttlefish_jenkins_user
+
+    # Add groups to the user and also root.
+    declare -a cf_ids=("$(whoami)" "${JENKINS_USER}" "root")
+    for username in "${cf_ids[@]}"; do
+        cuttlefish_user_groups "${username}"
+    done
 
     # Install CTS
     if [ "$(uname -s)" = "Darwin" ]; then

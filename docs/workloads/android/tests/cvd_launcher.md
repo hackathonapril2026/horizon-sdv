@@ -104,7 +104,7 @@ The following examples show how the scripts may be used standalone on a test ins
 From `Workloads/Android/Environment/CF Instance Template` create a Cuttlefish test instance:
 
 - `ANDROID_CUTTLEFISH_REVISION`: choose the version you wish to build the template from
-- `CUTTLEFISH_INSTANCE_UNIQUE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
+- `CUTTLEFISH_INSTANCE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
 - `MAX_RUN_DURATION` : set to 0 to avoid instance being deleted after this time.
 - `VM_INSTANCE_CREATE` : Enable this option so that the instance template will create a VM instance for user to start, connect to and work with.
 
@@ -186,7 +186,7 @@ When entirely finished with the instance, delete it. e.g.
 
 From `Workloads/Android/Environment/CF Instance Template` delete the Cuttlefish test instance:
 
-- `CUTTLEFISH_INSTANCE_UNIQUE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
+- `CUTTLEFISH_INSTANCE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
 - `DELETE` : This ensures the instance template, disk image and VM instance are deleted.
 
 ## SYSTEM VARIABLES <a name="system-variables"></a>
