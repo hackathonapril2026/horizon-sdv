@@ -81,7 +81,7 @@ controller:
     - echarts-api:6.0.0-1165.vd1283a_3e37d4
     - eddsa-api:0.3.0.1-19.vc432d923e5ee
     - font-awesome-api:7.1.0-882.v1dfb_771e3278
-    - git-client:6.4.3
+    - git-client:6.5.0
     - git:5.8.1
     - github-api:1.330-492.v3941a_032db_2a_
     - github:1.45.0
@@ -101,7 +101,7 @@ controller:
     - joda-time-api:2.14.0-149.v1c3ce991d1b_9
     - jquery3-api:3.7.1-619.vdb_10e002501a_
     - jsch:0.2.16-95.v3eecb_55fa_b_78
-    - json-api:20250517-173.v596efb_962a_31
+    - json-api:20251224-185.v0cc18490c62c
     - json-path-api:2.10.0-202.va_9cc16c1e476
     - junit:1369.v15da_00283f06
     - kubernetes-client-api:7.3.1-256.v788a_0b_787114
@@ -152,8 +152,10 @@ controller:
     - build-blocker-plugin:166.vc82fc20b_a_ed6
     - build-user-vars-plugin:212.vd6b_e9f6d0cdb_
     - configuration-as-code-groovy:1.1
+    - copyartifact:770.va_6c69e063442
     - envinject-api:1.236.v35fd4d7eb_515
     - envinject:2.926.v69c9b_3896a_96
+    - file-parameters:412.vf26e5b_6e7431
     - gerrit-code-review:0.5.0
     - gerrit-trigger:3.1969.v65d614ec771a_
     - github-branch-source:1917.v9ee8a_39b_3d0d
