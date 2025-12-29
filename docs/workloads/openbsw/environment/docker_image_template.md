@@ -60,37 +60,17 @@ Define the Linux Distribution to create the Docker image from. Values must be su
 
 User may override the default ARM GNU toolchain that will be installed in the Docker image and used for builds. Available toolchains are provided under [Arm GNU Toolchain Downloads](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads).
 
-### `CLANG_TOOLS_URL`
-
-URL of the CLANG tools to install in the Docker image.
-
-### `CMAKE_URL`
-
-URL of the CMAKE shell script to install in the Docker image.
-
 ### `LLVM_ARM_TOOLCHAIN_URL`
 
 URL of LLVM Embedded Toolchain for Arm.
-
-### `LLVM_PROJECT_URL`
-
-URL of LLVM Compiler Infrastructure.
 
 ### `NODEJS_VERSION`
 
 The NodeJS version to install in the Docker image. This is required in order to use MTK Connect with the container.
 
-### `PYELFTOOLS_VERSION`
-
-pyelftools package version to install
-
 ### `PYTHON_VERSION`
 
 Python version version to install
-
-### `SSCACHE_URL`
-
-URL of Shared Compilation Cache.
 
 ### `TREEFMT_URL`
 

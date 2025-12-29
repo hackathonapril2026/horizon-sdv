@@ -166,7 +166,7 @@ pipeline {
     )
 
     string(name: 'OPENBSW_IMAGE_TAG',
-           defaultValue: 'latest-ubuntu.22.04',
+           defaultValue: 'ubuntu.noble-20251001',
            description: '''<p>Name of the build image tag used for OpenBSW pipelines.</p>
              <p>Note: tag may only contain 'abcdefghijklmnopqrstuvwxyz0123456789_-./'</p>''',
            trim: true)
