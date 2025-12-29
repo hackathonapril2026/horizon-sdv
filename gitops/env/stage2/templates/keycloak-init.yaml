@@ -79,6 +79,17 @@ type: Opaque
 stringData:
   username: "admin"
 ---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: keycloak-mcp-gateway-registry-admin
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+type: Opaque
+stringData:
+  username: "mcp-gateway-registry-admin"
+---
 apiVersion: external-secrets.io/v1beta1
 kind: SecretStore
 metadata:
@@ -200,4 +211,25 @@ spec:
     - secretKey: password
       remoteRef:
         key: grafanaInitialPasswordB64
+        decodingStrategy: Base64
+---
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: mcp-gateway-registry-admin-initial-secret
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  refreshInterval: 10s
+  secretStoreRef:
+    kind: SecretStore
+    name: keycloak-secret-store
+  target:
+    name: keycloak-mcp-gateway-registry-admin
+    creationPolicy: Merge
+  data:
+    - secretKey: password
+      remoteRef:
+        key: mcpGatewayRegistryInitialPasswordB64
         decodingStrategy: Base64

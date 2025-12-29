@@ -54,21 +54,15 @@ UI-Scopes:
     modify_service:
     - all
 
-  # Users without update/delete access for both agents and MCP servers;
+  # Users can see all services and agents, but cannot change anything.
   mcp-registry-users:
     list_agents:
     - all
     get_agent:
     - all
-    publish_agent:
-    - all
     list_service:
-    - gerrit-mcp-server
-    health_check_service:
-    - gerrit-mcp-server
-    register_service:
     - all
-    toggle_service:
+    health_check_service:
     - all
 
 # ==================== GROUP MAPPINGS ====================
@@ -105,21 +99,15 @@ mcp-registry-admins:
       resources:
       - all
 
-# Users Group Scope: Read-only access to API; gerrit-mcp-server and mcpgw servers; all agents
+# Users Group Scope: Read-only access to API; full use access to all servers; read-only access to all agents
 mcp-registry-users:
 - server: api
   methods:
   - initialize
   - GET
-- server: gerrit-mcp-server
+- server: '*'
   methods:
-  - initialize
-  - notifications/initialized
-  - ping
-  - tools/list
-  - tools/call
-  - resources/list
-  - resources/templates/list
+  - all
   tools:
   - all
 - agents:
@@ -128,8 +116,5 @@ mcp-registry-users:
       resources:
       - all
     - action: get_agent
-      resources:
-      - all
-    - action: publish_agent
       resources:
       - all

@@ -29,14 +29,14 @@ spec:
               value: {{ $registry_internal_url | quote }}
             - name: REGISTRY_USERNAME
               valueFrom:
-                configMapKeyRef:
-                  name: {{ .Values.app.name }}-common-config
-                  key: ADMIN_USER
+                secretKeyRef:
+                  name: mcp-gateway-registry-app-admin
+                  key: username
             - name: REGISTRY_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.app.name }}-common-secrets
-                  key: ADMIN_PASSWORD
+                  name: mcp-gateway-registry-app-admin
+                  key: password
           volumeMounts:
             - name: servers
               mountPath: /app/registry/servers

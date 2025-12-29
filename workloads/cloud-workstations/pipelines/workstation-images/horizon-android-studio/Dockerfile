@@ -90,7 +90,9 @@ RUN curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
       https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" \
       > /etc/apt/sources.list.d/helm-stable-debian.list && \
     apt-get update && apt-get install -y \
-    systemd && \
+    systemd \
+    python3-pip && \
+    pip3 install --no-cache-dir gemini-cli requests && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* &&\
     ln -s /dev/null /etc/systemd/system/apache2.service && \
@@ -164,6 +166,7 @@ RUN wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.d
 
 # Merge assets into the container.
 COPY assets/. /
+COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
 
 # Run VNC Server and NoVNC as services.
 RUN ln -s /etc/systemd/system/tigervnc.service /etc/systemd/system/multi-user.target.wants/ && \

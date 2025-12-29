@@ -20,7 +20,9 @@ ARG INSTALL_ABFS="false"
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends \
       curl \
-      gnupg && \
+      gnupg \
+      python3-pip && \
+    pip3 install --no-cache-dir gemini-cli requests && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -66,3 +68,5 @@ RUN if [ "${INSTALL_ABFS}" = "true" ]; then \
     fi
 
 COPY ./assets/. /
+
+COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup

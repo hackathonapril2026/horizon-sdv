@@ -248,6 +248,22 @@ module "base" {
         "roles/resourcemanager.projectIamAdmin",
         "roles/file.editor"
       ])
+    },
+    sa8 = {
+      account_id   = "gke-mcp-gateway-registry-sa"
+      display_name = "mcp-gateway-registry SA"
+      description  = "mcp-gateway-registry/mcp-gateway-registry-sa in GKE cluster makes use of this account through WI"
+
+      gke_sas = [
+        {
+          gke_ns = "mcp-gateway-registry"
+          gke_sa = "mcp-gateway-registry-sa"
+        }
+      ]
+      roles = toset([
+        "roles/secretmanager.secretAccessor",
+        "roles/iam.serviceAccountTokenCreator",
+      ])
     }
   }
 
@@ -427,6 +443,17 @@ module "base" {
         {
           ns = "monitoring"
           sa = "monitoring-sa"
+        },
+      ]
+    }
+    s15 = {
+      secret_id        = "mcpGatewayRegistryInitialPasswordB64"
+      value            = var.sdv_gh_mcp_gateway_registry_initial_password_b64
+      use_github_value = true
+      gke_access = [
+        {
+          ns = "mcp-gateway-registry"
+          sa = "mcp-gateway-registry-sa"
         },
       ]
     }

@@ -56,12 +56,11 @@ mcpgwServer:
 
 # Configuration used by multiple components in environment
 authentication:
-  adminUser: "admin"
   provider: "keycloak"
   keycloak:
     enabled: true
     internalUrl: "http://keycloak-keycloakx-http.keycloak.svc.cluster.local/auth"
     realm: "horizon"
     clients:
-      userClientId: "mcp-gateway-client"
-      m2mClientId: "mcp-gateway-m2m-client"
+      webClientId: "mcp-gateway-registry-web"
+      cliClientId: "mcp-gateway-registry-cli"

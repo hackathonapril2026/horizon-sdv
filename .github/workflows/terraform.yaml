@@ -52,6 +52,9 @@ on:
       gh-grafana-initial-password:
         required: false
         description: "Github Secret GRAFANA_INITIAL_PASSWORD"
+      gh-mcp-gateway-registry-initial-password:
+        required: false
+        description: "Github Secret MCP_GATEWAY_REGISTRY_INITIAL_PASSWORD"
       gh-gerrit-admin-initial-password:
         required: false
         description: "Github Secret GERRIT_ADMIN_INITIAL_PASSWORD"
@@ -209,6 +212,7 @@ jobs:
           GH_APP_ID: ${{ secrets.gh-app-id }}
           GH_INSTALLATION_ID: ${{ secrets.gh-installation-id }}
           GRAFANA_RAW_SECRET: ${{ secrets.gh-grafana-initial-password }}
+          MCP_GATEWAY_REGISTRY_RAW_SECRET: ${{ secrets.gh-mcp-gateway-registry-initial-password }}
           JENKINS_RAW_SECRET: ${{ secrets.gh-jenkins-initial-password }}
           KEYCLOAK_HORIZON_RAW_SECRET: ${{ secrets.gh-keycloak-horizon-admin-password }}
           KEYCLOAK_RAW_SECRET: ${{ secrets.gh-keycloak-initial-password }}
@@ -232,6 +236,7 @@ jobs:
             GH_APP_ID
             GH_INSTALLATION_ID
             GRAFANA_RAW_SECRET
+            MCP_GATEWAY_REGISTRY_RAW_SECRET
             JENKINS_RAW_SECRET
             KEYCLOAK_HORIZON_RAW_SECRET
             KEYCLOAK_RAW_SECRET
@@ -267,6 +272,7 @@ jobs:
           echo "gh_app_id_b64=$GH_APP_ID_B64" >> "$GITHUB_OUTPUT"
           echo "gh_installation_id_b64=$GH_INSTALLATION_ID_B64" >> "$GITHUB_OUTPUT"
           echo "grafana_initial_password_b64=$GRAFANA_RAW_SECRET_B64" >> "$GITHUB_OUTPUT"
+          echo "mcp_gateway_registry_initial_password_b64=$MCP_GATEWAY_REGISTRY_RAW_SECRET_B64" >> "$GITHUB_OUTPUT"
           echo "jenkins_initial_password_b64=$JENKINS_RAW_SECRET_B64" >> "$GITHUB_OUTPUT"
           echo "keycloak_horizon_admin_password_b64=$KEYCLOAK_HORIZON_RAW_SECRET_B64" >> "$GITHUB_OUTPUT"
           echo "keycloak_initial_password_b64=$KEYCLOAK_RAW_SECRET_B64" >> "$GITHUB_OUTPUT"
@@ -295,6 +301,7 @@ jobs:
           echo "TF_VAR_sdv_gh_gerrit_admin_initial_password_b64=${{ steps.encode-initial-password-b64.outputs.gerrit_admin_initial_password_b64 }}" >> $GITHUB_ENV
           echo "TF_VAR_sdv_gh_gerrit_admin_private_key_b64=${{ steps.encode-initial-password-b64.outputs.gerrit_admin_private_key_b64 }}" >> $GITHUB_ENV
           echo "TF_VAR_sdv_gh_grafana_initial_password_b64=${{ steps.encode-initial-password-b64.outputs.grafana_initial_password_b64 }}" >> $GITHUB_ENV
+          echo "TF_VAR_sdv_gh_mcp_gateway_registry_initial_password_b64=${{ steps.encode-initial-password-b64.outputs.mcp_gateway_registry_initial_password_b64 }}" >> $GITHUB_ENV
           echo "TF_VAR_sdv_gh_installation_id_b64=${{ steps.encode-initial-password-b64.outputs.gh_installation_id_b64 }}" >> $GITHUB_ENV
           echo "TF_VAR_sdv_gh_jenkins_initial_password_b64=${{ steps.encode-initial-password-b64.outputs.jenkins_initial_password_b64 }}" >> $GITHUB_ENV
           echo "TF_VAR_sdv_gh_keycloak_horizon_admin_password_b64=${{ steps.encode-initial-password-b64.outputs.keycloak_horizon_admin_password_b64 }}" >> $GITHUB_ENV

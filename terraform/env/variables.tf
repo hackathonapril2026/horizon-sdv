@@ -56,6 +56,11 @@ variable "sdv_gh_grafana_initial_password_b64" {
   type        = string
 }
 
+variable "sdv_gh_mcp_gateway_registry_initial_password_b64" {
+  description = "The secret MCP_GATEWAY_REGISTRY_INITIAL_PASSWORD value"
+  type        = string
+}
+
 variable "sdv_gh_gerrit_admin_initial_password_b64" {
   description = "The secret Github GERRIT_ADMIN_INITIAL_PASSWORD value"
   type        = string

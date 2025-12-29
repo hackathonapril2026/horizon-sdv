@@ -22,15 +22,14 @@ data:
   AUTH_SERVER_EXTERNAL_URL: {{ .Values.externalUrls.authServer | quote }}
   REGISTRY_BASE_URL: {{ $registry_internal_url | quote }}
   REGISTRY_URL: {{ .Values.externalUrls.registry | quote }}
-  ADMIN_USER: {{ .Values.authentication.adminUser | quote }}
   AUTH_PROVIDER: {{ .Values.authentication.provider | quote }}
   KEYCLOAK_ENABLED: {{ .Values.authentication.keycloak.enabled | quote }}
   KEYCLOAK_URL: {{ .Values.authentication.keycloak.internalUrl | quote }}
   KEYCLOAK_EXTERNAL_URL: {{ .Values.externalUrls.keycloak | quote }}
   KEYCLOAK_ADMIN_URL: {{ .Values.externalUrls.keycloak | quote }}
   KEYCLOAK_REALM: {{ .Values.authentication.keycloak.realm | quote }}
-  KEYCLOAK_CLIENT_ID: {{ .Values.authentication.keycloak.clients.userClientId | quote }}
-  KEYCLOAK_M2M_CLIENT_ID: {{ .Values.authentication.keycloak.clients.m2mClientId | quote }}
+  KEYCLOAK_CLIENT_ID: {{ .Values.authentication.keycloak.clients.webClientId | quote }}
+  KEYCLOAK_M2M_CLIENT_ID: {{ .Values.authentication.keycloak.clients.cliClientId | quote }}
   HEALTH_CHECK_INTERVAL_SECONDS: {{ .Values.registry.service.healthCheck.intervalSeconds | quote }}
 ---
 apiVersion: v1

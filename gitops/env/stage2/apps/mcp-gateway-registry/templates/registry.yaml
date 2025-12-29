@@ -40,11 +40,35 @@ spec:
             - containerPort: 80
             - containerPort: 443
             - containerPort: 7860
+          env:
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-registry-web-keycloak-secret
+                  key: client_secret
+            - name: KEYCLOAK_M2M_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-registry-cli-keycloak-secret
+                  key: client_secret
+            - name: ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-registry-app-admin
+                  key: username
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-registry-app-admin
+                  key: password
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mcp-gateway-registry-secret-key
+                  key: secret_key
           envFrom:
             - configMapRef:
                 name: {{ .Values.app.name }}-common-config
-            - secretRef:
-                name: {{ .Values.app.name }}-common-secrets
           volumeMounts:
             - name: servers
               mountPath: /app/registry/servers
@@ -59,7 +83,7 @@ spec:
       volumes:
         - name: servers
           persistentVolumeClaim:
-            claimName: {{ .Values.app.name }}-servers-pvc
+            claimName: mcp-gateway-registry-servers-pvc
         - name: models
           emptyDir: {}
         - name: logs

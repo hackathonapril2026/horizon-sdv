@@ -281,3 +281,45 @@ spec:
           image: {{ .Values.config.postjobs.keycloakgrafana }}
           imagePullPolicy: Always
       restartPolicy: Never
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: keycloak-post-mcp-gateway-registry-job
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+    argocd.argoproj.io/hook: Sync
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 120
+  template:
+    spec:
+      serviceAccountName: keycloak-writer-sa
+      containers:
+        - name: keycloak-post-mcp-gateway-registry-container
+          env:
+            - name: PLATFORM_URL
+              value: http://keycloak-keycloakx-http:8080
+            - name: MCP_DOMAIN
+              value: {{ printf "https://%s.%s" .Values.config.applications.mcpGatewayRegistry.subdomainPrefix .Values.config.domain }}
+            - name: KEYCLOAK_USERNAME
+              value: "admin"
+            - name: KEYCLOAK_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-initial-creds
+                  key: password
+            - name: MCP_GATEWAY_REGISTRY_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-mcp-gateway-registry-admin
+                  key: username
+            - name: MCP_GATEWAY_REGISTRY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: keycloak-mcp-gateway-registry-admin
+                  key: password
+          image: {{ .Values.config.postjobs.keycloakMcpGatewayRegistry }}
+          imagePullPolicy: Always
+      restartPolicy: Never

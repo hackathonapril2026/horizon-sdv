@@ -62,6 +62,7 @@ spec:
             keycloakheadlamp: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/keycloak-post-headlamp:1.0.0
             keycloakgerrit: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/keycloak-post-gerrit:1.0.0
             keycloakgrafana: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/keycloak-post-grafana:1.0.0
+            keycloakMcpGatewayRegistry: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/keycloak-post-mcp-gateway-registry:1.0.0
             mtkconnect: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/mtk-connect-post:1.0.0
             mtkconnectkey: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/mtk-connect-post-key:1.0.0
             grafana: ##CLOUD_REGION##-docker.pkg.dev/##PROJECT_ID##/horizon-sdv/grafana-post:1.0.0
