@@ -301,8 +301,8 @@ spec:
           env:
             - name: PLATFORM_URL
               value: http://keycloak-keycloakx-http:8080
-            - name: MCP_DOMAIN
-              value: {{ printf "https://%s.%s" .Values.config.applications.mcpGatewayRegistry.subdomainPrefix .Values.config.domain }}
+            - name: MCP_SUBDOMAIN
+              value: {{ printf "https://mcp.%s" .Values.config.domain }}
             - name: KEYCLOAK_USERNAME
               value: "admin"
             - name: KEYCLOAK_PASSWORD
