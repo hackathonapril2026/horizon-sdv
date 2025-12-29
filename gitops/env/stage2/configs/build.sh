@@ -29,7 +29,7 @@ for config in "${configs[@]}"; do
   docker push ${GCP_CLOUD_REGION}-docker.pkg.dev/${GCP_PROJECT_ID}/horizon-sdv/${config}:${VERSION}
 done
 
-declare -a configs=("gerrit-post" "mtk-connect-post" "mtk-connect-post-key" "keycloak-post" "keycloak-post-gerrit" "keycloak-post-jenkins" "keycloak-post-argocd"  "keycloak-post-headlamp" "keycloak-post-grafana" "keycloak-post-mtk-connect" "grafana-post")
+declare -a configs=("gerrit-post" "mtk-connect-post" "mtk-connect-post-key" "keycloak-post" "keycloak-post-gerrit" "keycloak-post-jenkins" "keycloak-post-argocd"  "keycloak-post-headlamp" "keycloak-post-grafana" "keycloak-post-mtk-connect" "keycloak-post-mcp-gateway-registry" "grafana-post")
 
 substr="-post"
 for config in "${configs[@]}"; do

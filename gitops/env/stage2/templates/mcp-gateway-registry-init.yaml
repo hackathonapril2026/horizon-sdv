@@ -34,6 +34,8 @@ spec:
       projectID: {{ .Values.config.projectID }}
       auth:
         workloadIdentity:
+          clusterLocation: {{ .Values.config.region }}
+          clusterName: sdv-cluster
           serviceAccountRef:
             name: mcp-gateway-registry-sa
 ---
@@ -82,6 +84,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   length: 64
+  allowRepeat: true
 ---
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
