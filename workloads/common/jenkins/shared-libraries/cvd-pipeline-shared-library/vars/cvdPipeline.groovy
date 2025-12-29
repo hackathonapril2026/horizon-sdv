@@ -45,6 +45,13 @@ def call(Map config = [:]) {
     }
   }
 
+  def gemini_cond = config.gemini_condition ?: []
+  def extra_gemini_check = {
+    gemini_cond.every { cond ->
+        evaluate(cond)
+    }
+  }
+
   def kubernetesPodTemplate = """
     apiVersion: v1
     kind: Pod
@@ -261,6 +268,27 @@ def call(Map config = [:]) {
                     timeout 15m ./mtk_connect.sh --delete || true
                     cd - || true
                   '''
+                }
+              }
+            }
+          }
+
+          stage('Custom Stage (3)') {
+            when {
+              allOf {
+                expression { config.customStageThree != null }
+                expression { currentBuild.currentResult == 'FAILURE' }
+                expression { extra_gemini_check() }
+              }
+            }
+            steps {
+              script {
+                config.customStageThree.each { customStage ->
+                  stage(customStage.name) {
+                    container(name: 'builder') {
+                      customStage.steps()
+                    }
+                  }
                 }
               }
             }
