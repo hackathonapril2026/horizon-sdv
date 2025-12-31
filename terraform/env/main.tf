@@ -176,7 +176,8 @@ module "base" {
     "spanner.googleapis.com",
     "gkehub.googleapis.com",
     "parametermanager.googleapis.com",
-    "connectgateway.googleapis.com"
+    "connectgateway.googleapis.com",
+    "aiplatform.googleapis.com"
   ])
 
   sdv_cluster_name                   = "sdv-cluster"
@@ -253,7 +254,8 @@ module "base" {
           "roles/logging.admin",
           "roles/editor",
           "roles/iam.serviceAccountAdmin",
-          "roles/resourcemanager.projectIamAdmin"
+          "roles/resourcemanager.projectIamAdmin",
+          "roles/aiplatform.user"
         ])
       },
       sa2 = {
