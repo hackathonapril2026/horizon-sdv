@@ -28,7 +28,7 @@ spec:
       namespace: gke-gateway
       sectionName: https
   hostnames:
-    - {{ printf "mcp.%s" .Values.config.domain }}
+    - {{ printf "mcp.%s" .Values.config.domain | quote }}
   rules:
     # route `mcp.domain` to registry service
     - matches:
@@ -47,7 +47,7 @@ spec:
       filters:
         - type: URLRewrite
           urlRewrite:
-            hostname: {{ printf "mcp.%s" .Values.config.domain }}
+            hostname: {{ printf "mcp.%s" .Values.config.domain | quote }}
             path:
               type: ReplacePrefixMatch
               replacePrefixMatch: /

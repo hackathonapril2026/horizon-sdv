@@ -74,7 +74,7 @@ const config = {
       email: 'mcp-gateway-registry@mcp-gateway-registry'
     },
     realmGroups: [
-      'horizon-mcp-gateway-registry-admins',
+      'horizon-mcp-gateway-registry-admins', // admin group
       'horizon-mcp-gateway-registry-users'
     ],
     clientScopes: [
@@ -156,7 +156,7 @@ async function createOrUpdateClients()  {
   }
 }
 
-async function createUserIfRequired()  {
+async function createAdminUserIfRequired()  {
   try {
     let users = await keycloakAdmin.users.find();
     let user = _.find(users, {username: config.keycloak.adminUser.username});
@@ -185,6 +185,38 @@ async function createUserIfRequired()  {
 
   } catch (err) {
     throw err
+  }
+}
+
+async function addAdminUsertoAdminGroupIfRequired(groupName) {
+  try {
+    const users = await keycloakAdmin.users.find({ username: config.keycloak.adminUser.username });
+    const user = users[0];
+
+    if (!user) {
+      console.error(`user "${config.keycloak.adminUser.username}" does not exist.`);
+      return;
+    }
+
+    const groups = await keycloakAdmin.groups.find({ search: groupName });
+    const group = groups[0];
+
+    if (!group) {
+      console.error(`group "${groupName}" does not exist.`);
+      return;
+    }
+
+    const userGroups = await keycloakAdmin.users.listGroups({ id: user.id });
+    const isGroupAssigned = userGroups.some(g => g.id === group.id);
+
+    if (isGroupAssigned) {
+      console.info(`user "${config.keycloak.adminUser.username}" already in group "${groupName}".`);
+    } else {
+      console.log(`adding user "${config.keycloak.adminUser.username}" to group "${groupName}".`);
+      await keycloakAdmin.users.addToGroup({ id: user.id, groupId: group.id });
+    }
+  } catch (err) {
+    throw err;
   }
 }
 
@@ -245,7 +277,10 @@ async function createClientScopesIfRequired() {
         console.info(`client scope "${clientScopeName}" already exists.`);
       } else {
         console.log(`creating client scope "${clientScopeName}".`);
-        await keycloakAdmin.clientScopes.create({ name: clientScopeName });
+        await keycloakAdmin.clientScopes.create({
+          name: clientScopeName,
+          protocol: 'openid-connect'
+        });
       }
     }
   } catch (err) {
@@ -333,7 +368,8 @@ async function configureKeycloak()  {
     await waitForKeycloak();
     await getRealm();
     await createOrUpdateClients();
-    await createUserIfRequired();
+    await createAdminUserIfRequired();
+    await addAdminUsertoAdminGroupIfRequired(config.keycloak.realmGroups[0]);
     await generateSecretFiles();
     await createRealmGroupsIfRequired();
     await createClientScopesIfRequired();

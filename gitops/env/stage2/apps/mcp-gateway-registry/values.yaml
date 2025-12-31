@@ -59,7 +59,7 @@ authentication:
   provider: "keycloak"
   keycloak:
     enabled: true
-    internalUrl: "http://keycloak-keycloakx-http.keycloak.svc.cluster.local/auth"
+    internalUrl: "http://keycloak-keycloakx-http.keycloak.svc.cluster.local:8080/auth"
     realm: "horizon"
     clients:
       webClientId: "mcp-gateway-registry-web"

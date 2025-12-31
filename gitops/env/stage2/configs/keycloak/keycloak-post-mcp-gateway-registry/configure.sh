@@ -25,7 +25,7 @@ node keycloak.mjs
 WEB_CLIENT_SECRET=$(cat client-mcp-gateway-registry-web.json | jq -r ".secret")
 sed -i "s/##SECRET##/${WEB_CLIENT_SECRET}/g" ./web-client-secret.json
 CLI_CLIENT_SECRET=$(cat client-mcp-gateway-registry-cli.json | jq -r ".secret")
-sed -i "s/##CLI_SECRET##/${CLI_CLIENT_SECRET}/g" ./cli-client-secret.json
+sed -i "s/##SECRET##/${CLI_CLIENT_SECRET}/g" ./cli-client-secret.json
 
 # Update the web client k8s secret
 curl --cacert ${CACERT} --header "Authorization: Bearer ${TOKEN}" -X DELETE ${APISERVER}/api/v1/namespaces/mcp-gateway-registry/secrets/mcp-gateway-registry-web-keycloak-secret

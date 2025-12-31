@@ -99,13 +99,13 @@ mcp-registry-admins:
       resources:
       - all
 
-# Users Group Scope: Read-only access to API; full use access to all servers; read-only access to all agents
+# Users Group Scope: Read-only access to API; full operational access to gerrit-mcp-server (non-destructive); read-only access to all agents
 mcp-registry-users:
 - server: api
   methods:
   - initialize
   - GET
-- server: '*'
+- server: gerrit-mcp-server
   methods:
   - all
   tools:

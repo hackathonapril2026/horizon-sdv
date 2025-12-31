@@ -302,7 +302,7 @@ spec:
             - name: PLATFORM_URL
               value: http://keycloak-keycloakx-http:8080
             - name: MCP_SUBDOMAIN
-              value: {{ printf "https://mcp.%s" .Values.config.domain }}
+              value: {{ printf "https://mcp.%s" .Values.config.domain | quote }}
             - name: KEYCLOAK_USERNAME
               value: "admin"
             - name: KEYCLOAK_PASSWORD

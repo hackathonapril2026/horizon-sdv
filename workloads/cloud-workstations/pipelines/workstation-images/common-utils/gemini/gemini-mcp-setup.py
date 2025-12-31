@@ -12,7 +12,7 @@ from requests import HTTPError
 
 # --- Configuration ---
 KEYCLOAK_URL = os.environ.get("KEYCLOAK_URL", "https://sbx.horizon-sdv.com/auth")
-REALM = os.environ.get("REALM", "mcp-gateway")
+REALM = os.environ.get("REALM", "horizon")
 CLIENT_ID = os.environ.get("CLIENT_ID", "mcp-gateway-registry-cli")
 
 MCP_REGISTRY_URL = os.environ.get("MCP_REGISTRY_URL", "https://mcp.sbx.horizon-sdv.com")

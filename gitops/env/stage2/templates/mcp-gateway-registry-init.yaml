@@ -39,17 +39,6 @@ spec:
           serviceAccountRef:
             name: mcp-gateway-registry-sa
 ---
-apiVersion: v1
-kind: Secret
-metadata:
-  name: mcp-gateway-registry-app-admin
-  namespace: mcp-gateway-registry
-  annotations:
-    argocd.argoproj.io/sync-wave: "1"
-type: Opaque
-stringData:
-  username: "admin"
----
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
@@ -69,6 +58,7 @@ spec:
       type: Opaque
       data:
         username: "admin"
+        password: "{{ `{{ .password | toString }}` }}"
   data:
     - secretKey: password
       remoteRef:
@@ -99,10 +89,11 @@ spec:
     name: mcp-gateway-registry-secret-key
     creationPolicy: Owner
     template:
+      type: Opaque
       engineVersion: v2
       data:
         # map generator output into the key
-        secret_key: "{{ .password }}"
+        secret_key: "{{ `{{ .password | toString }}` }}"
   dataFrom:
   - sourceRef:
       generatorRef:
