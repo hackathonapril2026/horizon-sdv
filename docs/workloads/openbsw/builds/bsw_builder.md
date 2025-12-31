@@ -73,6 +73,20 @@ This provides the branch/tag revision for the OpenBSW repository.
 Optional parameter that allows the user to include additional commands to run after the repository has been cloned.
 Useful to pin OpenBSW to a particular sha1.
 
+### `RTOS_PLATFORM`
+
+RTOS Kernel implementation, e.g. `threadx` or `freertos`, currently supported.
+
+Note: Ensure the selected toolchain supports the specific kernel port.
+
+### `BUILD_CONFIG`
+
+Compilation profile, `debug` or `release`.
+
+### `TOOLCHAIN`
+
+Select the Compiler Toolchain for the build. GCC is standard; Clang provides enhanced static analysis.
+
 ### `IMAGE_TAG`
 
 Specifies the name of the Docker image to be used when running this job.

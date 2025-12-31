@@ -58,6 +58,25 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
       trim(true)
     }
 
+    choiceParam {
+      name('RTOS_PLATFORM')
+      choices(['freertos', 'threadx'])
+      description('''<p>Select the <b>RTOS Kernel</b> implementation. <br/>
+        Note: Ensure the selected toolchain supports the specific kernel port.</p>''')
+    }
+
+    choiceParam {
+      name('BUILD_CONFIG')
+      choices(['debug', 'release'])
+      description('''<p>Select the compilation profile.</p>''')
+    }
+
+    choiceParam {
+      name('TOOLCHAIN')
+      choices(['gcc', 'clang'])
+      description('''<p>Select the <b>Compiler Toolchain</b> for the build. GCC is standard; Clang provides enhanced static analysis.</p>''')
+    }
+
     stringParam {
       name('IMAGE_TAG')
       defaultValue("${OPENBSW_IMAGE_TAG}")
@@ -108,7 +127,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('LIST_UNIT_TESTS_CMDLINE')
-      defaultValue('cmake --preset tests-posix-debug && cmake --build --preset tests-posix-debug --target help -j${CMAKE_SYNC_JOBS}')
+      defaultValue('cmake --preset tests-posix-${BUILD_CONFIG} && cmake --build --preset tests-posix-${BUILD_CONFIG} --target help -j${CMAKE_SYNC_JOBS}')
       description('''<p>Default List Unit Test build command line.<br/><br/>
       <b>Options:</b> <ul><li><code>tests-posix-debug</code></li><li><code>tests-posix-release</code></li>
                           <li><code>tests-s32k1xx-debug</code></li><li><code>tests-s32k1xx-release</code></li></ul></p>''')
@@ -130,7 +149,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('UNIT_TESTS_CMDLINE')
-      defaultValue('cmake --preset tests-posix-debug && cmake --build --preset tests-posix-debug --target ${UNIT_TEST_TARGET} -j${CMAKE_SYNC_JOBS}')
+      defaultValue('cmake --preset tests-posix-${BUILD_CONFIG} && cmake --build --preset tests-posix-${BUILD_CONFIG} --target ${UNIT_TEST_TARGET} -j${CMAKE_SYNC_JOBS}')
       description('''<p>Default Unit Test build command line.<br/><br/>
       <b>Options:</b> <ul><li><code>tests-posix-debug</code></li><li><code>tests-posix-release</code></li>
                           <li><code>tests-s32k1xx-debug</code></li><li><code>tests-s32k1xx-release</code></li></ul></p>''')
@@ -145,7 +164,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('RUN_UNIT_TESTS_CMDLINE')
-      defaultValue('ctest --preset tests-posix-debug --parallel ${CMAKE_SYNC_JOBS}')
+      defaultValue('ctest --preset tests-posix-${BUILD_CONFIG} --parallel ${CMAKE_SYNC_JOBS}')
       description('''<p>Default Unit Test execution command line.</p>
       <p>If running a single unit test, ensure use of <code>--test-dir</code> and point to the correct test path, e.g.  bspTest, or /bspIoTest:<br/>
       <ul><li><code>ctest --test-dir build/tests/posix/Debug/libs/bsw/bsp/test --parallel ${CMAKE_SYNC_JOBS}</code></li>
@@ -173,7 +192,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('POSIX_BUILD_CMDLINE')
-      defaultValue('cmake --preset posix-freertos && cmake --build --preset posix-freertos -j${CMAKE_SYNC_JOBS}')
+      defaultValue('cmake --preset posix-${RTOS_PLATFORM} && cmake --build --preset posix-${RTOS_PLATFORM} -j${CMAKE_SYNC_JOBS}')
       description('''<p>Default POSIX build command line<br/><br/>
       <b>Options:</b><ul><li><code>posix-freertos</code></li><li><code>posix-threadx</code></li></ul></p>''')
       trim(true)
@@ -181,7 +200,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('POSIX_ARTIFACT')
-      defaultValue('build/posix-freertos/executables/referenceApp/application/Release/app.referenceApp.elf')
+      defaultValue('build/posix-${RTOS_PLATFORM}/executables/referenceApp/application/Release/app.referenceApp.elf')
       description('''<p>Default POSIX artifact.<br/><br/>
       <b>Options:</b><ul><li><code>build/posix-freertos/...</code></li><li><code>build/posix-threadx/...</code></li></ul></p>''')
       trim(true)
@@ -202,7 +221,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('POSIX_PYTEST_CMDLINE')
-      defaultValue('./tools/enet/bring-up-ethernet.sh && ./tools/can/bring-up-vcan0.sh && cd test/pyTest/ && pytest --target=posix --app=freertos')
+      defaultValue('./tools/enet/bring-up-ethernet.sh && ./tools/can/bring-up-vcan0.sh && cd test/pyTest/ && pytest --target=posix --app=${RTOS_PLATFORM}')
       description('''<p>Default POSIX pyTest command line<br/><br/>
       <b>Options:</b><ul><li><code>--app=freertos</code></li><li><code>--app=threadx</code></li></ul></p>''')
       trim(true)
@@ -223,7 +242,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('NXP_S32K148_BUILD_CMDLINE')
-      defaultValue('cmake --preset s32k148-freertos-gcc && cmake --build --preset s32k148-freertos-gcc -j${CMAKE_SYNC_JOBS}')
+      defaultValue('cmake --preset s32k148-${RTOS_PLATFORM}-${TOOLCHAIN} && cmake --build --preset s32k148-${RTOS_PLATFORM}-${TOOLCHAIN} -j${CMAKE_SYNC_JOBS}')
       description('''<p>Default NXP S32K148 build command line.<br/><br/>
       <b>Options:</b><ul><li><code>s32k148-freertos-gcc</code></li><li><code>s32k148-threadx-gcc</code></li>
                          <li><code>s32k148-freertos-clang</code></li><li><code>s32k148-threadx-clang</code></li></ul><br/>
@@ -233,7 +252,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('NXP_S32K148_ARTIFACT')
-      defaultValue('build/s32k148-freertos-gcc/executables/referenceApp/application/RelWithDebInfo/app.referenceApp.elf')
+      defaultValue('build/s32k148-${RTOS_PLATFORM}-${TOOLCHAIN}/executables/referenceApp/application/RelWithDebInfo/app.referenceApp.elf')
       description('''<p>Default NXP S32K148 artifact.<br/><br/>
       <b>Options:</b><ul><li><code>build/s32k148-freertos-gcc/...</code></li><li><code>build/s32k148-threadx-gcc...</code></li>
                          <li><code>build/s32k148-freertos-clang/...</code></li><li><code>build/s32k148-threadx-clang/...</code></li></ul></p>''')
