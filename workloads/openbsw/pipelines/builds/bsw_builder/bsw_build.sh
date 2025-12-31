@@ -49,8 +49,7 @@ function run_pytest_posix_target() {
     eval "${POSIX_PYTEST_CMDLINE}" | tee -a "${PYTEST_RESULTS_FILE}"
     if [ "${PIPESTATUS[0]}" -ne 0 ]; then
         echo "ERROR: ${POSIX_PYTEST_CMDLINE} failed"
-        # Don't exit, allow tests and storage to complete.
-        exit 0
+        exit 1
     fi
 }
 
@@ -97,6 +96,10 @@ function run_unit_tests() {
 # Function to build the NXP S32K148 target
 function build_nxp_target() {
     echo "Building NXP S32K148 target"
+
+    # Override CC/CXX
+    export CC="${NXP_CC}"
+    export CXX="${NXP_CXX}"
     if ! eval "${NXP_S32K148_BUILD_CMDLINE}"
     then
         echo "ERROR: ${NXP_S32K148_BUILD_CMDLINE} failed"

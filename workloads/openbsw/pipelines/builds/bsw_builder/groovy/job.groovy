@@ -21,10 +21,10 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
     <p>This job is used to build the <a href="https://github.com/eclipse-openbsw/openbsw/tree/main" target="_blank">Eclipse Foundation OpenBSW.</a>.</p>
     <h4>Reference documentation:</h4>
     <ul>
-      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/index.html" target="_blank">Welcome to Eclipse OpenBSW.</a></li>
-      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/learning/unit_tests/index.html" target="_blank">Building and Running Unit Tests.</a></li>
-      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/learning/setup/setup_posix_ubuntu_build.html#setup-posix-ubuntu-build" target="_blank">POSIX Platform.</a></li>
-      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/learning/setup/setup_s32k148_ubuntu_build.html" target="_blank">S32K148 Platform.</a></li>
+      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/dev/index.html" target="_blank">Welcome to Eclipse OpenBSW.</a></li>
+      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/dev/learning/unit_tests/index.html" target="_blank">Building and Running Unit Tests.</a></li>
+      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/dev/learning/setup/setup_posix_build.html#setup-posix-build" target="_blank">POSIX Platform.</a></li>
+      <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/dev/learning/setup/setup_s32k148_ubuntu_build.html" target="_blank">S32K148 Platform.</a></li>
     </ul>
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
 
@@ -52,7 +52,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('POST_GIT_CLONE_COMMAND')
-      defaultValue('cd openbsw && git checkout b4bf4f51 && cd -')
+      defaultValue('cd openbsw && git checkout b9e994e4 && cd -')
       description('''<p>Optional additional commands post git clone and prior to build/make.<br/>
         <b>Note: </b>Single command line only, use logical operators to execute subsequent commands.<br/></p>''')
       trim(true)
@@ -146,8 +146,12 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
     stringParam {
       name('RUN_UNIT_TESTS_CMDLINE')
       defaultValue('ctest --preset tests-posix-debug --parallel ${CMAKE_SYNC_JOBS}')
-      description('''<p>Default Unit Test execution command line. If running a single unit test, ensure use of <code>--test-dir</code>, e.g. bspTest:<br/>
-      <code>ctest --test-dir build/tests/Debug/libs/bsw/bsp/test/gtest --parallel ${CMAKE_SYNC_JOBS}</code><br/><br/>
+      description('''<p>Default Unit Test execution command line.</p>
+      <p>If running a single unit test, ensure use of <code>--test-dir</code> and point to the correct test path, e.g.  bspTest, or /bspIoTest:<br/>
+      <ul><li><code>ctest --test-dir build/tests/posix/Debug/libs/bsw/bsp/test --parallel ${CMAKE_SYNC_JOBS}</code></li>
+          <li><code>ctest --test-dir build/tests/posix/Release/libs/bsw/bsp/test --parallel ${CMAKE_SYNC_JOBS}</code></li>
+          <li><code>ctest --test-dir build/tests/s32k1xx/Debug/platforms/s32k1xx/bsp/bspIo/test --parallel ${CMAKE_SYNC_JOBS}</code></li>
+          <li><code>ctest --test-dir build/tests/s32k1xx/Release/platforms/s32k1xx/bsp/bspIo/test --parallel ${CMAKE_SYNC_JOBS}</code></li></ul><br/>
       <b>Options:</b> <ul><li><code>tests-posix-debug</code></li><li><code>tests-posix-release</code></li>
                           <li><code>tests-s32k1xx-debug</code></li><li><code>tests-s32k1xx-release</code></li></ul></p>''')
       trim(true)
@@ -223,8 +227,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
       description('''<p>Default NXP S32K148 build command line.<br/><br/>
       <b>Options:</b><ul><li><code>s32k148-freertos-gcc</code></li><li><code>s32k148-threadx-gcc</code></li>
                          <li><code>s32k148-freertos-clang</code></li><li><code>s32k148-threadx-clang</code></li></ul><br/>
-      <b>Note:</b><br/>
-      To build clang, override CC and CXX, e.g. <code>export CC=/usr/bin/llvm-arm/LLVM-ET-Arm-19.1.1-Linux-x86_64/bin/clang; export CXX=/usr/bin/llvm-arm/LLVM-ET-Arm-19.1.1-Linux-x86_64/bin/clang++; cmake ...</code> </p>''')
+      <b>Note:</b></p>''')
       trim(true)
     }
 
