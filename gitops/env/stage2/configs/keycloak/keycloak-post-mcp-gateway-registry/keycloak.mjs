@@ -76,10 +76,6 @@ const config = {
     realmGroups: [
       'horizon-mcp-gateway-registry-admins', // admin group
       'horizon-mcp-gateway-registry-users'
-    ],
-    clientScopes: [
-      'horizon-mcp-gateway-registry-admins',
-      'horizon-mcp-gateway-registry-users'
     ]
   }
 };
@@ -264,72 +260,6 @@ async function createRealmGroupsIfRequired() {
   }
 }
 
-async function createClientScopesIfRequired() {
-  const clientScopeNames = config.keycloak.clientScopes || [];
-
-  try {
-    const existingScopes = await keycloakAdmin.clientScopes.find();
-
-    for (const clientScopeName of clientScopeNames) {
-      const scopeExists = existingScopes.some(scope => scope.name === clientScopeName);
-
-      if (scopeExists) {
-        console.info(`client scope "${clientScopeName}" already exists.`);
-      } else {
-        console.log(`creating client scope "${clientScopeName}".`);
-        await keycloakAdmin.clientScopes.create({
-          name: clientScopeName,
-          protocol: 'openid-connect'
-        });
-      }
-    }
-  } catch (err) {
-    throw err;
-  }
-}
-
-async function addClientScopesToClientIfRequired(clientId) {
-  const clientScopeNames = config.keycloak.clientScopes || [];
-
-  try {
-    const allClients = await keycloakAdmin.clients.find();
-    const targetClient = allClients.find(client => client.clientId === clientId);
-    if (!targetClient) {
-      console.error(`client "${clientId}" does not exist.`);
-      return;
-    }
-    const clientScopes = await keycloakAdmin.clientScopes.find();
-    const defaultClientScopes = await keycloakAdmin.clients.listDefaultClientScopes({ id: targetClient.id });
-    const defaultScopeIds = defaultClientScopes.map(scope => scope.id);
-
-    for (const clientScopeName of clientScopeNames) {
-      const scope = clientScopes.find(scope => scope.name === clientScopeName);
-
-      if (!scope) {
-        console.error(`client scope "${clientScopeName}" does not exist.`);
-        continue;
-      }
-
-      const isScopeAssigned = defaultScopeIds.includes(scope.id);
-
-      if (isScopeAssigned) {
-        console.info(`client scope "${clientScopeName}" already exists in "${clientId}" client.`);
-      } else {
-        console.log(`adding client scope "${clientScopeName}" to "${clientId}" client.`);
-        await keycloakAdmin.clients.addDefaultClientScope({ id: targetClient.id, clientScopeId: scope.id });
-      }
-    }
-  } catch (err) {
-    throw err;
-  }
-}
-
-// adds client scopes to both clients
-async function addClientScopesToClients() {
-  await addClientScopesToClientIfRequired(config.keycloak.clients.webClient.clientId);
-  await addClientScopesToClientIfRequired(config.keycloak.clients.cliClient.clientId);
-}
-
 async function createProtocolMappersForClientIfRequired(clientId) {
   try {
     const allClients = await keycloakAdmin.clients.find();
@@ -372,8 +302,6 @@ async function configureKeycloak()  {
     await addAdminUsertoAdminGroupIfRequired(config.keycloak.realmGroups[0]);
     await generateSecretFiles();
     await createRealmGroupsIfRequired();
-    await createClientScopesIfRequired();
-    await addClientScopesToClients();
     await createProtocolMappersForClients();
   } catch (err) {
     throw err

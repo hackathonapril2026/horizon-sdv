@@ -16,6 +16,7 @@ FROM us-central1-docker.pkg.dev/cloud-workstations-images/predefined/code-oss:la
 
 ARG ADDITIONAL_PACKAGES=""
 ARG INSTALL_ABFS="false"
+ARG HORIZON_DOMAIN
 
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends \
@@ -69,4 +70,6 @@ RUN if [ "${INSTALL_ABFS}" = "true" ]; then \
 
 COPY ./assets/. /
 
+# Configure gemini-mcp-setup script
 COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
+RUN sed -i "s|##DOMAIN##|${HORIZON_DOMAIN}|g" /usr/local/bin/gemini-mcp-setup

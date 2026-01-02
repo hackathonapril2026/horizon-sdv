@@ -30,7 +30,7 @@ spec:
   hostnames:
     - {{ printf "mcp.%s" .Values.config.domain | quote }}
   rules:
-    # route `mcp.domain` to registry service
+    # route `mcp.domain` to nginx port inside registry service
     - matches:
         - path:
             type: PathPrefix
@@ -38,7 +38,7 @@ spec:
       backendRefs:
         - name: registry
           namespace: mcp-gateway-registry
-          port: 7860
+          port: 80
     # route `/auth-server` to auth-server service; strip prefix `/auth-server` to `/`
     - matches:
         - path:

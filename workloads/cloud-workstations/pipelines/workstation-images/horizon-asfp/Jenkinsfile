@@ -31,6 +31,7 @@ pipeline {
     REGISTRY="${env.CLOUD_REGION}-docker.pkg.dev"
     DESTINATION="${REGISTRY}/${env.CLOUD_PROJECT}/${env.CLOUD_WS_HORIZON_ASFP_IMAGE_NAME}"
     PUSH="${NO_PUSH == "true" ? "false" : "true"}"
+    HORIZON_DOMAIN="${env.HORIZON_DOMAIN}"
 
     def kubernetesPodTemplate = """
       apiVersion: v1
@@ -119,6 +120,7 @@ pipeline {
                    --local=dockerfile=. \
                    --local context=. \
                    --opt platform=linux/amd64 \
+                   --opt build-arg:HORIZON_DOMAIN=${HORIZON_DOMAIN} \
                    --registry-auth-tlscontext host=${REGISTRY},insecure=true \
                    --output=type=image,name=${DESTINATION}:${IMAGE_TAG},push=${PUSH}
                 '''

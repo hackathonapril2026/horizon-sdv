@@ -11,12 +11,13 @@ import requests
 from requests import HTTPError
 
 # --- Configuration ---
-KEYCLOAK_URL = os.environ.get("KEYCLOAK_URL", "https://sbx.horizon-sdv.com/auth")
+HORIZON_DOMAIN = os.environ.get("HORIZON_DOMAIN", "##DOMAIN##")  # e.g., myenv.horizon-sdv.com
+
+KEYCLOAK_URL = os.environ.get("KEYCLOAK_URL", f"https://{HORIZON_DOMAIN}/auth")
 REALM = os.environ.get("REALM", "horizon")
 CLIENT_ID = os.environ.get("CLIENT_ID", "mcp-gateway-registry-cli")
 
-MCP_REGISTRY_URL = os.environ.get("MCP_REGISTRY_URL", "https://mcp.sbx.horizon-sdv.com")
-
+MCP_REGISTRY_URL = os.environ.get("MCP_REGISTRY_URL", f"https://mcp.{HORIZON_DOMAIN}")
 GEMINI_CONFIG_DIR = Path.home() / ".gemini"
 GEMINI_SETTINGS_FILE = GEMINI_CONFIG_DIR / "settings.json"
 TOKEN_FILE = GEMINI_CONFIG_DIR / "mcp-gateway-registry-token.json"
@@ -534,11 +535,20 @@ def main():
         print("[*] Done.")
         return
 
-    answer = input("Start background token refresh for this session now? (y/N): ").strip().lower()
-    if answer in ("y", "yes"):
-        daemon_start()
-    elif answer in ("n", "no", ""):
-        print("[*] Background refresh not started.")
+    # Check if ALREADY running before asking
+    is_running, pid, mode = daemon_status()
+
+    if is_running:
+        print(f"[*] Background token refresh is already active (PID {pid}, mode={mode}).")
+    else:
+        try:
+            answer = input("Start background token refresh for this session now? (y/N): ").strip().lower()
+            if answer in ("y", "yes"):
+                daemon_start()
+            elif answer in ("n", "no", ""):
+                print("[*] Background refresh not started.")
+        except KeyboardInterrupt:
+            print("\n[*] Operation cancelled.")
 
     print("[*] Done.")
 

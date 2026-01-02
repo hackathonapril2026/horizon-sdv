@@ -57,7 +57,7 @@ spec:
     template:
       type: Opaque
       data:
-        username: "admin"
+        username: "mcp-gateway-registry-admin"
         password: "{{ `{{ .password | toString }}` }}"
   data:
     - secretKey: password

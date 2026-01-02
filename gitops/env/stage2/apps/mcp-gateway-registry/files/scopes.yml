@@ -29,9 +29,8 @@
 # 3. Add individual group scope entry: Define detailed MCP server methods/tools and agent actions for the group
 
 # ==================== UI-REGISTRY-SCOPES ====================
-# Define agent registry permissions and service listing rights for each group
 UI-Scopes:
-  # Admin group (wildcard access to all agents and services)
+  # Admin scope (wildcard access to all agents and services)
   mcp-registry-admins:
     list_agents:
     - all
@@ -65,22 +64,43 @@ UI-Scopes:
     health_check_service:
     - all
 
-# ==================== GROUP MAPPINGS ====================
-# Maps Keycloak groups to internal scope group names
-group_mappings:
-  horizon-mcp-gateway-registry-admins:
-  - mcp-registry-admins
-  horizon-mcp-gateway-registry-users:
-  - mcp-registry-users
-
 # ==================== MCP SERVER SCOPES ====================
-# Admin Group Scope: Unrestricted access to all servers with wildcard; unrestricted access to all agents
-mcp-registry-admins:
+# Unrestricted servers read access: Wildcard access to all servers with all methods and tools
+mcp-servers-unrestricted/read:
+- server: '*'
+  methods:
+  - initialize
+  - notifications/initialized
+  - ping
+  - tools/list
+  - tools/call
+  - resources/list
+  - resources/templates/list
+  - GET
+  tools: '*'
+
+# Unrestricted servers execute access: Full CRUD operations on all servers (POST, PUT, DELETE in addition to read)
+mcp-servers-unrestricted/execute:
 - server: '*'
   methods:
   - all
   tools:
   - all
+
+# ==================== MCP AGENTS SCOPES ====================
+# Unrestricted agent read access: Read-only access to all agents
+mcp-agents-unrestricted/read:
+- agents:
+    actions:
+    - action: list_agents
+      resources:
+      - all
+    - action: get_agent
+      resources:
+      - all
+
+# Unrestricted agent execute access: Full CRUD operations on all agents
+mcp-agents-unrestricted/execute:
 - agents:
     actions:
     - action: list_agents
@@ -99,22 +119,17 @@ mcp-registry-admins:
       resources:
       - all
 
-# Users Group Scope: Read-only access to API; full operational access to gerrit-mcp-server (non-destructive); read-only access to all agents
-mcp-registry-users:
-- server: api
-  methods:
-  - initialize
-  - GET
-- server: gerrit-mcp-server
-  methods:
-  - all
-  tools:
-  - all
-- agents:
-    actions:
-    - action: list_agents
-      resources:
-      - all
-    - action: get_agent
-      resources:
-      - all
+# ==================== GROUP MAPPINGS ====================
+# Maps external Identity Provider (IdP) groups (e.g., from Keycloak) to internal application scope names.
+# The names on the left are the group names from your IdP.
+# The names in the list on the right are the names of the permission scopes defined in this file
+# (e.g., 'mcp-registry-admins' from UI-Scopes or 'mcp-servers-unrestricted/read' from MCP SERVER SCOPES).
+group_mappings:
+  horizon-mcp-gateway-registry-admins:
+  - mcp-registry-admins # UI scope
+  - mcp-servers-unrestricted/execute # can manage all servers; note: app allows modify_service only when this exact scope name or `/execute` is present in scope name
+  - mcp-agents-unrestricted/execute # can manage all agents
+  horizon-mcp-gateway-registry-users:
+  - mcp-registry-users # UI scope
+  - mcp-servers-unrestricted/read # can view and operate all servers
+  - mcp-agents-unrestricted/read # can view all agents

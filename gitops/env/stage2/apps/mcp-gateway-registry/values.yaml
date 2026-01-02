@@ -29,6 +29,9 @@ registry:
       api: 7860
     healthCheck:
       intervalSeconds: 60
+  lifecycle:
+    postStart:
+      enabled: true
 
 # Auth Server Config
 authServer:

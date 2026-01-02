@@ -36,6 +36,12 @@ spec:
         - name: registry
           image: "mcpgateway/{{ .Values.registry.image.repository }}:{{ .Values.registry.image.tag }}"
           imagePullPolicy: {{ .Values.registry.image.pullPolicy }}
+          {{- if .Values.registry.lifecycle.postStart.enabled }}
+          lifecycle:
+            postStart:
+              exec:
+                command: ["/bin/sh", "-c", "rm -f /etc/nginx/sites-enabled/default && nginx -s reload || true"]
+          {{- end }}
           ports:
             - containerPort: 80
             - containerPort: 443

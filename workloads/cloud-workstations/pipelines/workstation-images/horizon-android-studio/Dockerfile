@@ -35,6 +35,7 @@ FROM us-west1-docker.pkg.dev/cloud-workstations-images/predefined/base
 
 ARG ANDROID_STUDIO_VERSION=2024.3.2.6
 ARG COMMAND_LINE_TOOLS_VERSION=11076708
+ARG HORIZON_DOMAIN
 
 ENV ANDROID_STUDIO_VERSION=$ANDROID_STUDIO_VERSION
 
@@ -166,7 +167,6 @@ RUN wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.d
 
 # Merge assets into the container.
 COPY assets/. /
-COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
 
 # Run VNC Server and NoVNC as services.
 RUN ln -s /etc/systemd/system/tigervnc.service /etc/systemd/system/multi-user.target.wants/ && \
@@ -178,5 +178,9 @@ RUN ln -s /etc/systemd/system/tigervnc.service /etc/systemd/system/multi-user.ta
 RUN ln -s /usr/share/applications/jetbrains-studio.desktop /etc/xdg/autostart/jetbrains-studio.desktop && \
   # Provide execute permission to entrypoint script
   chmod +x /google/scripts/entrypoint.sh
+
+# Configure gemini-mcp-setup script
+COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
+RUN sed -i "s|##DOMAIN##|${HORIZON_DOMAIN}|g" /usr/local/bin/gemini-mcp-setup
 
 ENTRYPOINT ["/google/scripts/entrypoint.sh"]

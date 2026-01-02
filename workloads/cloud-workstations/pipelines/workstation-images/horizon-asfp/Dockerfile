@@ -67,6 +67,8 @@ RUN curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey \
 # Main container
 FROM us-west1-docker.pkg.dev/cloud-workstations-images/predefined/base
 
+ARG HORIZON_DOMAIN
+
 # Install systemd, GNOME, and VNC.
 
 # Install and configure systemd
@@ -214,7 +216,6 @@ RUN wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.d
 
 # Merge assets into the container.
 COPY assets/. /
-COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
 
 # Run VNC Server and NoVNC as services.
 RUN ln -s /etc/systemd/system/tigervnc.service /etc/systemd/system/multi-user.target.wants/ && \
@@ -229,5 +230,9 @@ RUN ln -s /etc/systemd/system/tigervnc.service /etc/systemd/system/multi-user.ta
   if [ $ASFP_VERSION = "canary" ]; then sed -i 's/android-studio-for-platform/android-studio-for-platform-canary/g' /usr/share/applications/jetbrains-studio.desktop; fi && \
   # Provide execute permission to entrypoint script
   chmod +x /google/scripts/entrypoint.sh
+
+# Configure gemini-mcp-setup script
+COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
+RUN sed -i "s|##DOMAIN##|${HORIZON_DOMAIN}|g" /usr/local/bin/gemini-mcp-setup
 
 ENTRYPOINT ["/google/scripts/entrypoint.sh"]
