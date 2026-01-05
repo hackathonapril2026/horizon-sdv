@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -56,8 +56,17 @@ function gcs_bucket() {
     for artifact in "${ARTIFACT_LIST[@]}"; do
         for file in ${artifact}; do
             # Look for wildcard files.
+            copycmd="cp"
             if [ -e "${file}" ]; then
-                [ -d "${file}" ] && copycmd="cp -r" || copycmd="cp"
+                # Check whether we have created a contents from a directory.
+                if [ -d "${file}" ]; then
+                    copycmd="cp -r"
+                    if [[ -n $(gcloud storage ls "${STORAGE_BUCKET_DESTINATION}/${file##*/}" --limit=1 2>/dev/null) ]]; then
+                        echo "Folder ${STORAGE_BUCKET_DESTINATION}/${file##*/}  exists and is not empty, skip."
+                        continue;
+                    fi
+                fi
+
                 # Copy the artifact to the bucket (do not use quotes for cp!)
                 # shellcheck disable=SC2086
                 gcloud storage ${copycmd} "${file}" "${STORAGE_BUCKET_DESTINATION}"/ || true

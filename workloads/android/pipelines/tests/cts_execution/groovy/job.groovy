@@ -1,4 +1,4 @@
-// Copyright (c) 2025 Accenture, All Rights Reserved.
+// Copyright (c) 2025-2026 Accenture, All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -196,6 +196,45 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
             <li><code>--display0=width=1920,height=1080,dpi=160</code></li>
             <li><code>--verbosity=DEBUG</code></li></ul></p>''')
       trim(true)
+    }
+
+    separator {
+      name('Gemini AI Assistant')
+      sectionHeader('Gemini AI Assistant')
+      sectionHeaderStyle("${HEADER_STYLE}")
+      separatorStyle("${SEPARATOR_STYLE}")
+    }
+
+    booleanParam {
+      name('ENABLE_GEMINI_AI_ASSISTANT')
+      defaultValue(${ENABLE_GEMINI_AI_ASSISTANT})
+      description('''<p>Enable Gemini AI to support in diagnosis of test failures.</p>''')
+    }
+
+    base64File {
+      name('GEMINI_PROMPT_FILE')
+      description('''<p>Select a custom prompt file for the Gemini AI assistant.</p>
+        <p>If no file is selected, the default version from the Horizon SDV GitHub repository will be used.</p>''')
+    }
+
+    stringParam {
+      name('GEMINI_COMMAND_LINE')
+      defaultValue("gemini --yolo --debug --output-format json")
+      description('''<p>Interface for the headless <a href="https://geminicli.com/docs/cli/headless/" target="_blank">gemini-cli</a>.</p>
+        <p>Use this to specify settings such as the <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank">Gemini model</a>.</p>
+        <p><b>Note:</b> Prompts are piped via <b>stdin</b> and output is redirected to a JSON file.</p>''')
+      trim(true)
+    }
+
+    nonStoredPassword {
+      name('GEMINI_API_KEY')
+      description('''<p>Optional API key.</code>.</p>''')
+    }
+  }
+
+  properties {
+    copyArtifactPermission {
+      projectNames('/Android/Tests/CTS Execution')
     }
   }
 

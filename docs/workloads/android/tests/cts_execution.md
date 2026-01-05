@@ -163,10 +163,23 @@ Append additional flags to `cvd` command, e.g.
 - `--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader`
 - `--display0=width=1920,height=1080,dpi=160`
 
+### `ENABLE_GEMINI_AI_ASSISTANT`
+
+Enable Gemini AI to support in diagnosis of build and test failures.
+
+### `GEMINI_PROMPT_FILE`
+
+The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
+
+### `GEMINI_COMMAND_LINE`
+
+Interface for the headless [gemini-cli](https://geminicli.com/docs/cli/headless/).
+Use this to specify settings such as the [Gemini model](https://ai.google.dev/gemini-api/docs/models) etc.
+Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
+
 ## Example Usage <a name="examples"></a>
 
 Refer to `docs/workloads/android/tests/cvd_launcher.md` for an example of how to create and set up a test instance and boot the Cuttlefish Virtual Devices. Once the devices are booted, CTS tests can be run as follows:
-
 
 ```
 ANDROID_VERSION=14 \

@@ -1,4 +1,4 @@
-// Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+// Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -38,6 +38,12 @@ cvdPipeline(
   stop_devices_cond: [
     "env.CUTTLEFISH_DOWNLOAD_URL",
     "env.CTS_TEST_LISTS_ONLY == 'false'"
+  ],
+  gemini_condition: [
+    "env.CUTTLEFISH_DOWNLOAD_URL",
+    "env.CTS_TEST_LISTS_ONLY == 'false'",
+    "currentBuild.currentResult == 'FAILURE'",
+    "env.ENABLE_GEMINI_AI_ASSISTANT == 'true'"
   ],
   customStageOne: [
     [
@@ -82,23 +88,47 @@ cvdPipeline(
                 SHARD_COUNT="${NUM_INSTANCES}" \
                 ./workloads/android/pipelines/tests/cts_execution/cts_execution.sh
               '''
-              archiveArtifacts artifacts: 'cts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-              archiveArtifacts artifacts: 'android-cts-results/invocation_summary.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-              archiveArtifacts artifacts: 'android-cts-results/*.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-              archiveArtifacts artifacts: 'android-cts-results-html/*.html', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-
-              publishHTML target: [
-                allowMissing: true,
-                alwaysLinkToLastBuild: true,
-                keepAll: true,
-                reportDir: "android-cts-results-html",
-                reportFiles: 'test_result_failures_suite.html',
-                reportName: 'CTS Results'
-              ]
             }
+
+            archiveArtifacts artifacts: 'cts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            archiveArtifacts artifacts: 'android-cts-results/invocation_summary.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            archiveArtifacts artifacts: 'android-cts-results/*.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            archiveArtifacts artifacts: 'android-cts-results-html/*.html', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+
+            publishHTML target: [
+              allowMissing: true,
+              alwaysLinkToLastBuild: true,
+              keepAll: true,
+              reportDir: "android-cts-results-html",
+              reportFiles: 'test_result_failures_suite.html',
+              reportName: 'CTS Results'
+            ]
           } else {
             sh 'echo "Skip CTS execution based on expressions"'
           }
+        }
+      }
+    ]
+  ],
+  customStageThree: [
+    [
+      name: 'AI Review',
+      steps: {
+        maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
+          catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+            copyArtifacts(
+              projectName: env.JOB_NAME,
+              selector: specific(env.BUILD_NUMBER),
+              filter: 'android-cts-results/*',
+              flatten: true,
+              target: 'test-results/'
+            )
+            sh '''
+              echo "NOOP"
+            '''
+          }
+          archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+          archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
         }
       }
     ]

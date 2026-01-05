@@ -1,4 +1,4 @@
-// Copyright (c) 2025 Accenture, All Rights Reserved.
+// Copyright (c) 2025-2026 Accenture, All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -230,9 +230,30 @@ def call(Map config = [:]) {
         }
       }
 
-      stage('Cleanup') {
+      stage('Diagnostics & Teardown') {
         agent { kubernetes { yaml kubernetesPodTemplate } }
         stages {
+          stage('Custom Stage (3)') {
+            when {
+              allOf {
+                expression { config.customStageThree != null }
+                expression { currentBuild.currentResult == 'FAILURE' }
+                expression { extra_gemini_check() }
+              }
+            }
+            steps {
+              script {
+                config.customStageThree.each { customStage ->
+                  stage(customStage.name) {
+                    container(name: 'builder') {
+                      customStage.steps()
+                    }
+                  }
+                }
+              }
+            }
+          }
+
           // Remove VM instances on error to avoid instances left running.
           stage('Remove VM Instance') {
             when { expression { currentBuild.currentResult != 'SUCCESS' } }
@@ -268,27 +289,6 @@ def call(Map config = [:]) {
                     timeout 15m ./mtk_connect.sh --delete || true
                     cd - || true
                   '''
-                }
-              }
-            }
-          }
-
-          stage('Custom Stage (3)') {
-            when {
-              allOf {
-                expression { config.customStageThree != null }
-                expression { currentBuild.currentResult == 'FAILURE' }
-                expression { extra_gemini_check() }
-              }
-            }
-            steps {
-              script {
-                config.customStageThree.each { customStage ->
-                  stage(customStage.name) {
-                    container(name: 'builder') {
-                      customStage.steps()
-                    }
-                  }
                 }
               }
             }
