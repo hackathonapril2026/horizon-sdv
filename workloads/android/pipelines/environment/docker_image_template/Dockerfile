@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2025-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -27,6 +27,10 @@ ARG ABFS_DISTRIBUTION_REGISTRY
 # Gcloud CLI and kubectl version.
 ARG GCLOUD_CLI_VERSION="latest"
 ARG KUBECTL_VERSION="latest"
+
+# Install gemini-cli if enabled.
+ARG ENABLE_GEMINI_AI_ASSISTANT="false"
+ARG GEMINI_CLI_VERSION="latest"
 
 # Install packages required for building AAOSP targets.
 RUN apt-get update -y && \
@@ -103,4 +107,8 @@ RUN sudo npm cache clean -f && \
     sudo npm install -g n && \
     sudo n "${NODEJS_VERSION}" && \
     sudo npm install -g wait-on && \
-    sudo ln -sf /usr/local/bin/node /usr/local/bin/nodejs || true
+    sudo ln -sf /usr/local/bin/node /usr/local/bin/nodejs || true && \
+    if [ "$ENABLE_GEMINI_AI_ASSISTANT" = "true" ]; then \
+      echo "\033[1;32mInstalling gemini-cli@${GEMINI_CLI_VERSION}\033[0m" && \
+      sudo npm install -g @google/gemini-cli@${GEMINI_CLI_VERSION}; \
+    fi

@@ -100,6 +100,16 @@ This provides the URL for the OpenBSW repository. Such as:
 ### `OPENBSW_GIT_BRANCH`
 This provides the branch/tag revision for the OpenBSW repository.
 
+### `NODEJS_VERSION`
+Version of NodeJS to install across workloads.
+
+### `ENABLE_GEMINI_AI_ASSISTANT`
+Enable Gemini AI to support in diagnosis of build and test failures.
+
+### `GEMINI_CLI_VERSION`
+The version of gemini-cli to be installed.
+Run `npm view @google/gemini-cli versions` for a full list of valid versions.
+
 ### Groovy Scripts <a name="groovyscripts"></a>
 
 This job uses the "Authorize Project" plugin to set an authorization property, allowing the job to run as the user who triggered the build. This is configured as follows:

@@ -1,4 +1,4 @@
-// Copyright (c) 2025 Accenture, All Rights Reserved.
+// Copyright (c) 2025-2026 Accenture, All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -194,6 +194,24 @@ pipeline {
              This is installed using <i>nvm</i> on the instance template to be compatible with other tooling.<br/><br>
              <b>Reference:</b> <a href="https://nodejs.org/en/about/previous-releases" target="_blank<NodeJS Releases</a></p>''',
            trim: true)
+
+    separator(
+      name: "Agentic-AI",
+      sectionHeader: "Agentic-AI",
+      separatorStyle: "${SEPARATOR_STYLE}",
+      sectionHeaderStyle: "${HEADER_STYLE}"
+    )
+
+    booleanParam(name: 'ENABLE_GEMINI_AI_ASSISTANT',
+                 defaultValue: true,
+                 description: '''<p>Enable Gemini AI to support in diagnose of build and test failures.</p>''')
+
+    string(name: 'GEMINI_CLI_VERSION',
+           defaultValue: 'latest',
+           description: '''<p>The version of gemini-cli to be installed.<br/>
+             <b>Default</b>: Latest available version.<br/>
+             <b>Reference</b>: Run <code>npm view @google/gemini-cli versions</code> for a full list of valid versions.</p>''',
+           trim: true)
   }
 
   stages {
@@ -238,6 +256,8 @@ pipeline {
                   ['${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}', "${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}"],
                   ['${MIRROR_PRESET_NETWORK_NAME}', "${MIRROR_PRESET_NETWORK_NAME}"],
                   ['${MIRROR_PRESET_SUBNETWORK_NAME}', "${MIRROR_PRESET_SUBNETWORK_NAME}"]
+                  ['${ENABLE_GEMINI_AI_ASSISTANT}', "${ENABLE_GEMINI_AI_ASSISTANT}"],
+                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"]
                  ]
 
                 def files = sh(returnStdout: true, script: "find workloads/android -name '*.groovy'").trim().split('\n')
@@ -296,7 +316,9 @@ pipeline {
                   ['${OPENBSW_GIT_BRANCH}', "${OPENBSW_GIT_BRANCH}"],
                   ['${NODEJS_VERSION}', "${NODEJS_VERSION}"],
                   ['${BUILDKIT_RELEASE_TAG}', "${BUILDKIT_RELEASE_TAG}"],
-                  ['${DOCKER_CREDENTIALS_URL}', "${DOCKER_CREDENTIALS_URL}"]
+                  ['${DOCKER_CREDENTIALS_URL}', "${DOCKER_CREDENTIALS_URL}"],
+                  ['${ENABLE_GEMINI_AI_ASSISTANT}', "${ENABLE_GEMINI_AI_ASSISTANT}"],
+                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"]
                 ]
 
                 def files = sh(returnStdout: true, script: "find workloads/openbsw -name '*.groovy'").trim().split('\n')
