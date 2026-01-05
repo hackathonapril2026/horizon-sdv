@@ -115,6 +115,7 @@ pipeline {
               catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                 sh '''
                   cd "${WORKSPACE}/workloads/cloud-workstations/pipelines/workstation-images/horizon-asfp/";
+                  cp -r "${WORKSPACE}/workloads/cloud-workstations/pipelines/workstation-images/common-utils/" ./common-utils/;
                   buildctl build \
                    --frontend=dockerfile.v0 \
                    --local=dockerfile=. \

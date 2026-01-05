@@ -31,7 +31,7 @@
 # ==================== UI-REGISTRY-SCOPES ====================
 UI-Scopes:
   # Admin scope (wildcard access to all agents and services)
-  mcp-registry-admins:
+  mcp-registry-admin:
     list_agents:
     - all
     get_agent:
@@ -54,7 +54,7 @@ UI-Scopes:
     - all
 
   # Users can see all services and agents, but cannot change anything.
-  mcp-registry-users:
+  mcp-registry-user:
     list_agents:
     - all
     get_agent:
@@ -126,10 +126,10 @@ mcp-agents-unrestricted/execute:
 # (e.g., 'mcp-registry-admins' from UI-Scopes or 'mcp-servers-unrestricted/read' from MCP SERVER SCOPES).
 group_mappings:
   horizon-mcp-gateway-registry-admins:
-  - mcp-registry-admins # UI scope
+  - mcp-registry-admin # UI scope
   - mcp-servers-unrestricted/execute # can manage all servers; note: app allows modify_service only when this exact scope name or `/execute` is present in scope name
   - mcp-agents-unrestricted/execute # can manage all agents
   horizon-mcp-gateway-registry-users:
-  - mcp-registry-users # UI scope
+  - mcp-registry-user # UI scope
   - mcp-servers-unrestricted/read # can view and operate all servers
   - mcp-agents-unrestricted/read # can view all agents

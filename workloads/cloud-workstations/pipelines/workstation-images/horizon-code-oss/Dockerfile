@@ -18,12 +18,20 @@ ARG ADDITIONAL_PACKAGES=""
 ARG INSTALL_ABFS="false"
 ARG HORIZON_DOMAIN
 
-RUN apt-get update -y && \
-    apt-get install -y --no-install-recommends \
+# Install Node.js v20 for the official Gemini CLI, then install the CLI via npm
+RUN apt-get update -y && apt-get install -y --no-install-recommends \
+      ca-certificates \
       curl \
       gnupg \
-      python3-pip && \
-    pip3 install --no-cache-dir gemini-cli requests && \
+      python3-pip \
+      python3-requests && \
+    mkdir -p /etc/apt/keyrings && \
+    curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg && \
+    NODE_MAJOR=20 && \
+    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_$NODE_MAJOR.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list && \
+    apt-get update -y && apt-get install -y --no-install-recommends nodejs && \
+    # Install the official Gemini CLI
+    npm install -g @google/gemini-cli && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
@@ -71,5 +79,5 @@ RUN if [ "${INSTALL_ABFS}" = "true" ]; then \
 COPY ./assets/. /
 
 # Configure gemini-mcp-setup script
-COPY --chmod=755 ./../common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
-RUN sed -i "s|##DOMAIN##|${HORIZON_DOMAIN}|g" /usr/local/bin/gemini-mcp-setup
+COPY --chmod=755 ./common-utils/gemini/gemini-mcp-setup.py /usr/local/bin/gemini-mcp-setup
+RUN sed -i 's/^\(HORIZON_DOMAIN = os.environ.get("HORIZON_DOMAIN", "\)##DOMAIN##\(")\)/\1'"${HORIZON_DOMAIN}"'\2/' /usr/local/bin/gemini-mcp-setup

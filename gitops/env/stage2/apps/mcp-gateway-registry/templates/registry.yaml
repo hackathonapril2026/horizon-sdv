@@ -57,7 +57,7 @@ spec:
                 secretKeyRef:
                   name: mcp-gateway-registry-cli-keycloak-secret
                   key: client_secret
-            - name: ADMIN_USERNAME
+            - name: ADMIN_USER
               valueFrom:
                 secretKeyRef:
                   name: mcp-gateway-registry-app-admin
