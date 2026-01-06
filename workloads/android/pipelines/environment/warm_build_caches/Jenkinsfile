@@ -189,6 +189,7 @@ pipeline {
                 script {
                   env.ANDROID_BUILD_ID=''
                   if ( "${env.AAOS_REVISION}" =~ "android-14.0.0_r30" ) env.ANDROID_BUILD_ID="ap1a-"
+                  if ( "${env.AAOS_REVISION}" =~ "android-14.0.0_r74" ) env.ANDROID_BUILD_ID="ap2a-"
                   if ( "${env.AAOS_REVISION}" =~ "android-15.0.0_r36" ) env.ANDROID_BUILD_ID="bp1a-"
                   if ( "${env.AAOS_REVISION}" =~ "android-16.0.0_r3" ) env.ANDROID_BUILD_ID="bp3a-"
                   if ( "${env.AAOS_REVISION}" =~ "android-16.0.0_r4" ) env.ANDROID_BUILD_ID="bp4a-"

@@ -109,6 +109,11 @@ AAOS_PARALLEL_BUILD_JOBS=${AAOS_PARALLEL_BUILD_JOBS:-}
 USE_LOCAL_AOSP_MIRROR=${USE_LOCAL_AOSP_MIRROR:-false}
 AOSP_MIRROR_DIR_NAME=${AOSP_MIRROR_DIR_NAME:-}
 
+# Log files.
+# Build info file name
+AAOS_BUILD_INFO_FILE="${WORKSPACE}/aaos-build-info.txt"
+AAOS_BUILD_LOG_FILE="${WORKSPACE}/aaos-build.log"
+
 # Check we have a target defined.
 AAOS_LUNCH_TARGET=$(echo "${AAOS_LUNCH_TARGET}" | xargs)
 # Default if not defined (important for initial pipeline build)
@@ -169,7 +174,7 @@ if [ -d "${AAOS_CACHE_DIRECTORY}" ]; then
     sudo chmod g+s /"${AAOS_CACHE_DIRECTORY}"
 
     if [[ "${ABFS_BUILDER}" == "true" ]]; then
-        if [[ "${ABFS_CACHED_BUILD}" = "true" ]]; then
+        if [[ "${ABFS_CACHED_BUILD}" == "true" ]]; then
             ABFS_CMD_FLAGS="--cache-dir ${AAOS_CACHE_DIRECTORY}/cache"
             mkdir -p "${AAOS_CACHE_DIRECTORY}/cache"
             mkdir -p "${AAOS_CACHE_DIRECTORY}/${ABFS_MOUNT_POINT}"
@@ -178,7 +183,7 @@ if [ -d "${AAOS_CACHE_DIRECTORY}" ]; then
     case "$0" in
         *initialise.sh | *build.sh)
             if [[ "${ABFS_BUILDER}" == "true" ]]; then
-                if [[ "${ABFS_CACHED_BUILD}" = "true" ]]; then
+                if [[ "${ABFS_CACHED_BUILD}" == "true" ]]; then
                     USAGE=$(df -h "${AAOS_CACHE_DIRECTORY}" | tail -1 | awk '{print "Used " $3 " of " $2}')
                     USED_PERCENTAGE=$(df "${AAOS_CACHE_DIRECTORY}" | tail -1 | awk '{print ($3/$2)*100}' | cut -d '.' -f 1)
                     if [ "${USED_PERCENTAGE}" -lt "${DISK_SPACE_WATERMARK}" ]; then
@@ -231,7 +236,7 @@ if [[ "${ABFS_BUILDER}" == "false" ]]; then
         "${AAOS_CACHE_DIRECTORY}"/"${AAOS_BUILDS_DIRECTORY}"
     )
 else
-    if [[ "${ABFS_CACHED_BUILD}" = "true" ]]; then
+    if [[ "${ABFS_CACHED_BUILD}" == "true" ]]; then
         DIRECTORY_LIST+=(
             "${AAOS_CACHE_DIRECTORY}/cache"
         )
@@ -249,9 +254,6 @@ ABFS_CLEAN_CACHE=${ABFS_CLEAN_CACHE:-false}
 if [[ "${ABFS_CLEAN_CACHE}" == "true" ]]; then
     AAOS_CLEAN=CLEAN_ALL
 fi
-
-# Build info file name
-BUILD_INFO_FILE="${WORKSPACE}/build_info.txt"
 
 # Override build output directory to keep builds
 # separate from each other.
@@ -293,11 +295,23 @@ declare -a POST_BUILD_COMMANDS
 
 # Declare artifact array.
 declare -a AAOS_ARTIFACT_LIST=(
-    "${BUILD_INFO_FILE}"
+    "${AAOS_BUILD_INFO_FILE}"
+    "${AAOS_BUILD_LOG_FILE}"
 )
+
+# Gemini AI assistant: used to determine storage
+ENABLE_GEMINI_AI_ASSISTANT=${ENABLE_GEMINI_AI_ASSISTANT:-false}
+
+if [[ "${ENABLE_GEMINI_AI_ASSISTANT}" == "true" ]]; then
+    AAOS_ARTIFACT_LIST+=(
+      "${ORIG_WORKSPACE}/gemini-assist/"
+      "${ORIG_WORKSPACE}/*.json"
+    )
+fi
+
 # Post storage commands
 declare -a POST_STORAGE_COMMANDS=(
-    "rm -f ${BUILD_INFO_FILE}"
+    "rm -f ${AAOS_BUILD_INFO_FILE}"
     "rm -rf vendor"
 )
 
@@ -624,6 +638,8 @@ case "$0" in
         AAOS_ARTIFACT_ROOT_NAME=${AAOS_ARTIFACT_ROOT_NAME}
 
         AAOS_BUILD_CTS=${AAOS_BUILD_CTS}
+
+        ENABLE_GEMINI_AI_ASSISTANT=${ENABLE_GEMINI_AI_ASSISTANT}
         "
         ;;
     *)
@@ -638,8 +654,8 @@ VARIABLES+="
         Kernel Revision: $(uname -r)
 "
 # Add to build info for storage.
-echo "$0 Build Info:" | tee -a "${BUILD_INFO_FILE}"
-echo "${VARIABLES}" | tee -a "${BUILD_INFO_FILE}"
+echo "$0 Build Info:" | tee -a "${AAOS_BUILD_INFO_FILE}"
+echo "${VARIABLES}" | tee -a "${AAOS_BUILD_INFO_FILE}"
 
 # Remove directories if requested.
 RSYNC_DELETE=${RSYNC_DELETE:-false}
@@ -682,7 +698,7 @@ function create_workspace() {
     if [[ "${ABFS_BUILDER}" == "false" ]]; then
         mkdir -p "${WORKSPACE}" > /dev/null 2>&1
     else
-        if [[ "${ABFS_CACHED_BUILD}" = "false" ]]; then
+        if [[ "${ABFS_CACHED_BUILD}" == "false" ]]; then
             sudo mkdir -p "/${ABFS_MOUNT_POINT}"
             sudo chown builder:builder "/${ABFS_MOUNT_POINT}"
         fi

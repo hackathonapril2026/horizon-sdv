@@ -84,7 +84,8 @@ fi
 WORKSPACE="${HOME}"/bsw-builds
 
 # Build info file name
-BUILD_INFO_FILE="${WORKSPACE}/build_info.txt"
+BUILD_INFO_FILE="${ORIG_WORKSPACE}/build-info.txt"
+BUILD_LOG_FILE="${ORIG_WORKSPACE}/bsw-build.log"
 
 # Test list and result artifacts.
 UNIT_TESTS_RESULTS_FILE="${WORKSPACE}/unit_test_results.txt"
@@ -118,7 +119,7 @@ UNIT_TESTS_CMDLINE=${UNIT_TESTS_CMDLINE:-cmake --preset tests-posix-debug && cma
 LIST_UNIT_TESTS_CMDLINE=${LIST_UNIT_TESTS_CMDLINE:-cmake --preset tests-posix-debug && cmake --build --preset tests-debug --target help -j${CMAKE_SYNC_JOBS}}
 RUN_UNIT_TESTS_CMDLINE=${RUN_UNIT_TESTS_CMDLINE:-ctest --preset tests-posix-debug --parallel ${CMAKE_SYNC_JOBS}}
 POSIX_BUILD_CMDLINE=${POSIX_BUILD_CMDLINE:-cmake --preset posix-freertos && cmake --build --preset posix-freertos -j${CMAKE_SYNC_JOBS}}
-NXP_S32K148_BUILD_CMDLINE=${NXP_S32K148_BUILD_CMDLINE:-cmake --preset s32k148-gcc-freertos && cmake --build --preset s32k148-gcc-freertos -j${CMAKE_SYNC_JOBS}}
+NXP_S32K148_BUILD_CMDLINE=${NXP_S32K148_BUILD_CMDLINE:-cmake --preset s32k148-freertos-gcc && cmake --build --preset s32k148-freertos-gcc -j${CMAKE_SYNC_JOBS}}
 POSIX_PYTEST_CMDLINE=${POSIX_PYTEST_CMDLINE:-./tools/enet/bring-up-ethernet.sh && ./tools/can/bring-up-vcan0.sh && cd test/pyTest/ && pytest --target=posix --app=freertos}
 BUILD_DOCUMENTATION_CMDLINE=${BUILD_DOCUMENTATION_CMDLINE:-cd doc/api && doxygen Doxyfile && cd -}
 
@@ -133,7 +134,18 @@ declare -a POST_BUILD_COMMANDS
 # shellcheck disable=SC2034
 declare -a OPENBSW_ARTIFACT_LIST=(
     "${BUILD_INFO_FILE}"
+    "${BUILD_LOG_FILE}"
 )
+
+# Gemini AI assistant: used to determine storage
+ENABLE_GEMINI_AI_ASSISTANT=${ENABLE_GEMINI_AI_ASSISTANT:-false}
+
+if [[ "${ENABLE_GEMINI_AI_ASSISTANT}" == "true" ]]; then
+    OPENBSW_ARTIFACT_LIST+=(
+      "${ORIG_WORKSPACE}/gemini-assist/"
+      "${ORIG_WORKSPACE}/*.json"
+    )
+fi
 
 # Ensure artifacts are accessible for storage and Jenkins workspace
 # has access for those stored with jobs.
@@ -247,6 +259,9 @@ case "$0" in
         BUILD_NXP_S32K148=${BUILD_NXP_S32K148}
         POSIX_PYTEST=${POSIX_PYTEST}
 
+        BUILD_INFO_FILE=${BUILD_INFO_FILE}
+        BUILD_LOG_FILE=${BUILD_LOG_FILE}
+
         LIST_UNIT_TESTS_CMDLINE=${LIST_UNIT_TESTS_CMDLINE}
         UNIT_TESTS_CMDLINE=${UNIT_TESTS_CMDLINE}
         RUN_UNIT_TESTS_CMDLINE=${RUN_UNIT_TESTS_CMDLINE}
@@ -267,6 +282,11 @@ case "$0" in
         OPENBSW_BUILD_NUMBER=${OPENBSW_BUILD_NUMBER}
         OPENBSW_ARTIFACT_ROOT_NAME=${OPENBSW_ARTIFACT_ROOT_NAME}
         OPENBSW_ARTIFACT_STORAGE_SOLUTION=${OPENBSW_ARTIFACT_STORAGE_SOLUTION}
+
+        BUILD_INFO_FILE=${BUILD_INFO_FILE}
+        BUILD_LOG_FILE=${BUILD_LOG_FILE}
+
+        ENABLE_GEMINI_AI_ASSISTANT=${ENABLE_GEMINI_AI_ASSISTANT}
         "
         ;;
     *)

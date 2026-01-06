@@ -36,8 +36,8 @@ source "$(dirname "${BASH_SOURCE[0]}")"/bsw_environment.sh "$0"
 # Function to build the POSIX target
 function build_posix_target() {
     echo "Building POSIX target"
-    if ! eval "${POSIX_BUILD_CMDLINE}"
-    then
+    eval "${POSIX_BUILD_CMDLINE}" | tee "${BUILD_LOG_FILE}"
+    if [ "${PIPESTATUS[0]}" -ne 0 ]; then
         echo "ERROR: ${POSIX_BUILD_CMDLINE} failed"
         exit 1
     fi
@@ -56,8 +56,8 @@ function run_pytest_posix_target() {
 # Function to build unit tests
 function build_unit_tests() {
     echo "Building unit tests"
-    if ! eval "${UNIT_TESTS_CMDLINE}"
-    then
+    eval "${UNIT_TESTS_CMDLINE}" | tee "${BUILD_LOG_FILE}"
+    if [ "${PIPESTATUS[0]}" -ne 0 ]; then
         echo "ERROR: ${UNIT_TESTS_CMDLINE} failed"
         exit 1
     fi
@@ -75,9 +75,9 @@ function list_unit_tests() {
 
 # Function to generate documentation
 function build_documentation() {
-    echo "Building unit tests"
-    if ! eval "${BUILD_DOCUMENTATION_CMDLINE}"
-    then
+    echo "Building Documentation"
+    eval "${BUILD_DOCUMENTATION_CMDLINE}" | tee "${BUILD_LOG_FILE}"
+    if [ "${PIPESTATUS[0]}" -ne 0 ]; then
         echo "ERROR: ${BUILD_DOCUMENTATION_CMDLINE} failed"
         exit 1
     fi
@@ -100,8 +100,8 @@ function build_nxp_target() {
     # Override CC/CXX
     export CC="${NXP_CC}"
     export CXX="${NXP_CXX}"
-    if ! eval "${NXP_S32K148_BUILD_CMDLINE}"
-    then
+    eval "${NXP_S32K148_BUILD_CMDLINE}" | tee "${BUILD_LOG_FILE}"
+    if [ "${PIPESTATUS[0]}" -ne 0 ]; then
         echo "ERROR: ${NXP_S32K148_BUILD_CMDLINE} failed"
         exit 1
     fi

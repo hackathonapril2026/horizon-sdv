@@ -163,6 +163,20 @@ For GCS buckets, these labels can be applied as key=value pairs and can be provi
 
 E.g. `Release=X.Y.Z,Workload=Android`
 
+### `ENABLE_GEMINI_AI_ASSISTANT`
+
+Enable Gemini AI to support in diagnosis of build and test failures.
+
+### `GEMINI_PROMPT_FILE`
+
+The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
+
+### `GEMINI_COMMAND_LINE`
+
+Interface for the headless [gemini-cli](https://geminicli.com/docs/cli/headless/).
+Use this to specify settings such as the [Gemini model](https://ai.google.dev/gemini-api/docs/models) etc.
+Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
+
 ## SYSTEM VARIABLES <a name="system-variables"></a>
 
 There are a number of system environment variables that are unique to each platform but required by Jenkins build, test and environment pipelines.

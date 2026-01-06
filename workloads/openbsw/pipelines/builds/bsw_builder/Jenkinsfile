@@ -288,6 +288,7 @@ pipeline {
           when {
             allOf {
               expression { env.BUILD_POSIX == 'true' }
+              expression { currentBuild.currentResult == 'SUCCESS' }
             }
           }
           steps {
@@ -342,6 +343,7 @@ pipeline {
           when {
             allOf {
               expression { env.BUILD_NXP_S32K148 == 'true' }
+              expression { currentBuild.currentResult == 'SUCCESS' }
             }
           }
           steps {
@@ -364,16 +366,36 @@ pipeline {
           }
         }
 
-        stage ('Storage') {
+        stage ('AI Review'){
           when {
             allOf {
-              expression { env.OPENBSW_ARTIFACT_STORAGE_SOLUTION }
-              anyOf {
-                expression { currentBuild.currentResult == 'SUCCESS' }
-                expression { currentBuild.currentResult == 'FAILURE' }
+              expression { env.ENABLE_GEMINI_AI_ASSISTANT == 'true' }
+              expression { currentBuild.currentResult == 'FAILURE' }
+            }
+          }
+          steps {
+            container(name: 'builder') {
+              maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                  sh '''
+                    export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                    export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
+                    export GEMINI_API_KEY="${GEMINI_API_KEY}"
+                    export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-workloads/openbsw/pipelines/builds/bsw_builder/prompt/build_prompt.txt}"
+                    export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
+                    ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
+                    ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                  '''
+                }
+                archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
               }
             }
           }
+        }
+
+        stage ('Storage') {
+          when { expression { env.OPENBSW_ARTIFACT_STORAGE_SOLUTION } }
           steps {
             container(name: 'builder') {
               catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
@@ -381,6 +403,7 @@ pipeline {
                   OPENBSW_ARTIFACT_ROOT_NAME="${OPENBSW_BUILD_BUCKET_ROOT_NAME}" \
                   STORAGE_BUCKET_DESTINATION="${STORAGE_BUCKET_DESTINATION}" \
                   STORAGE_LABELS="${STORAGE_LABELS}" \
+                  ENABLE_GEMINI_AI_ASSISTANT="${ENABLE_GEMINI_AI_ASSISTANT}" \
                   ./workloads/openbsw/pipelines/builds/bsw_builder/bsw_storage.sh
                 '''
                 archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

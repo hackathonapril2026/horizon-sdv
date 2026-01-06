@@ -29,12 +29,12 @@ RESULT=0
 # Upgrade/install gemini-cli
 function gemini_install() {
     if [ -n "$GEMINI_CLI_VERSION" ]; then
-        echo "${GREEN}Installing gemini-cli@${GEMINI_CLI_VERSION}${NC}"
+        echo -e "${GREEN}Installing gemini-cli@${GEMINI_CLI_VERSION}${NC}"
         if sudo npm install -g @google/gemini-cli@"${GEMINI_CLI_VERSION}"; then
-            echo "${GREEN}Installed gemini-cli@${GEMINI_CLI_VERSION}${NC}"
+            echo -e "${GREEN}Installed gemini-cli@${GEMINI_CLI_VERSION}${NC}"
         else
             RESULT=$?
-            echo "${RED}Installing gemini-cli@${GEMINI_CLI_VERSION} failed ($RESULT)${NC}"
+            echo -e "${RED}Installing gemini-cli@${GEMINI_CLI_VERSION} failed ($RESULT)${NC}"
         fi
     fi
 }
@@ -42,7 +42,7 @@ function gemini_install() {
 # Setup authentication
 function gemini_authentication() {
     if [[ "${GOOGLE_GENAI_USE_VERTEXAI}" == "true" ]]; then
-        echo "${GREEN}Setup Vertex AI in non-interactive mode${NC}"
+        echo -e "${GREEN}Setup Vertex AI in non-interactive mode${NC}"
         export GOOGLE_GENAI_USE_VERTEXAI="${GOOGLE_GENAI_USE_VERTEXAI}"
         mkdir -p "${HOME}"/.gemini && echo '{ "security": { "auth": { "selectedType": "vertex-ai" } } }' > "${HOME}"/.gemini/settings.json
     fi

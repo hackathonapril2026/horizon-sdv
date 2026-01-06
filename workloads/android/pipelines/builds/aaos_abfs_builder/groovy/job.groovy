@@ -184,6 +184,39 @@ git fetch https://android.googlesource.com/platform/build/soong refs/changes/92/
     }
 
     separator {
+      name('Agentic AI: Configuration')
+      sectionHeader('Agentic AI: Configuration')
+      sectionHeaderStyle("${HEADER_STYLE}")
+      separatorStyle("${SEPARATOR_STYLE}")
+    }
+
+    booleanParam {
+      name('ENABLE_GEMINI_AI_ASSISTANT')
+      defaultValue(true)
+      description('''<p>Enable Gemini AI assistant to provide potential solutions to any build failures.</p>''')
+    }
+
+    base64File {
+      name('GEMINI_PROMPT_FILE')
+      description('''<p>Choose a prompt file to use with Gemini AI assistant.</p>
+        <p>If no file selected, default prompt file from Horizon SDV GitHub repository will be used.</p>''')
+    }
+
+    stringParam {
+      name('GEMINI_COMMAND_LINE')
+      defaultValue("gemini --yolo --debug --output-format json")
+      description('''<p>The headless <a href="https://geminicli.com/docs/cli/headless/" target="_blank">gemini cli</a>.</p>
+        <p>Use this to define such things as <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank">Gemini model</a> to use.</p>
+        <p><b>Note:</b> We use <b>stdin</b> to pipe the prompt to gemini-cli and redirect output to json file.</p>''')
+      trim(true)
+    }
+
+    nonStoredPassword {
+      name('GEMINI_API_KEY')
+      description('''<p>Optional API key.</code>.</p>''')
+    }
+
+    separator {
       name('Gerrit Changeset Options')
       sectionHeader('Gerrit Changeset Options')
       sectionHeaderStyle("${HEADER_STYLE}")

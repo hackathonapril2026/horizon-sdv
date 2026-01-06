@@ -20,8 +20,11 @@
 #
 # If the bucket does not exist, it is created.
 #
+# Enable nullglob to handle non-matching globs gracefully
+shopt -s nullglob
+
 # Convert string back to a list.
-read -r -a ARTIFACT_LIST <<< "${ARTIFACT_LIST}"
+readarray -t ARTIFACT_LIST <<< "$ARTIFACT_LIST"
 IFS=$'\n' read -r -d '' -a POST_CLEANUP_COMMANDS <<< "$POST_CLEANUP_STRING"
 
 # shellcheck disable=SC2329
@@ -54,28 +57,43 @@ function gcs_bucket() {
     # Copy artifacts to Google Cloud Storage bucket
     echo "Storing artifacts to bucket."
     for artifact in "${ARTIFACT_LIST[@]}"; do
-        for file in ${artifact}; do
-            # Look for wildcard files.
-            copycmd="cp"
-            if [ -e "${file}" ]; then
+        # Check for wildcards (* or ?)
+        if [[ "$artifact" == *[*?]* ]]; then
+            # Expand wildcards using find (handles spaces safely)
+            base=$(dirname "$artifact")
+            pattern=$(basename "$artifact")
+            files=()
+            while IFS= read -r -d '' f; do
+                files+=("$f")
+            done < <(find "$base" -maxdepth 1 -name "$pattern" -print0 2>/dev/null)
+            if [ ${#files[@]} -eq 0 ]; then
+                files=("$artifact")  # Fallback if no matches
+            fi
+        else
+            # No wildcards: treat as literal path
+            files=("$artifact")
+        fi
+
+        for file in "${files[@]}"; do
+            if [ -f "$file" ] || [ -d "$file" ]; then
                 # Check whether we have created a contents from a directory.
                 if [ -d "${file}" ]; then
                     copycmd="cp -r"
                     directory=$(basename "$file")
                     gcloud storage ls "${STORAGE_BUCKET_DESTINATION}/${directory}" | grep -q "/$"
                     if [ "${PIPESTATUS[0]}" -eq 0 ]; then
-                        echo "Folder ${STORAGE_BUCKET_DESTINATION}/${directory}  exists and is not empty, skip."
+                        echo "Folder ${STORAGE_BUCKET_DESTINATION}/${directory} exists and is not empty, skip."
                         continue;
                     fi
+                else
+                    copycmd="cp"
                 fi
 
                 # Copy the artifact to the bucket (do not use quotes for cp!)
                 # shellcheck disable=SC2086
                 gcloud storage ${copycmd} "${file}" "${STORAGE_BUCKET_DESTINATION}"/ || true
                 echo "Copied ${file} to ${STORAGE_BUCKET_DESTINATION}"
-                # shellcheck disable=SC2086
-                filename=$(echo ${file} | awk -F / '{print $NF}')
-                echo "    gcloud storage ${copycmd} ${STORAGE_BUCKET_DESTINATION}/${filename} ." | tee -a "${ARTIFACT_SUMMARY}"
+                echo "    gcloud storage ${copycmd} ${STORAGE_BUCKET_DESTINATION}/$(basename "$file") ." | tee -a "${ARTIFACT_SUMMARY}"
             else
                 echo "WARNING: File $file ignored!"
             fi

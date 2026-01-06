@@ -35,7 +35,7 @@
 #   GEMINI_ANALYSIS_PATH: Path in which to start gemini cli.
 #   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
 #
-GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt/*.txt}
+GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt.txt}
 GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE:-gemini --yolo --debug --output-format json}
 GEMINI_CLI_VERSION=${GEMINI_CLI_VERSION:-}
 GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME:-headless_output_$(date +%Y%m%d_%H%M%S).json}
@@ -53,9 +53,9 @@ export GEMINI_API_KEY=${GEMINI_API_KEY:-}
 export GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI:-true}
 
 if [ -n "${GEMINI_API_KEY}" ]; then
-    echo "${GREEN}Using GEMINI_API_KEY${NC}"
+    echo -e "${GREEN}Using GEMINI_API_KEY${NC}"
 else
-    echo "${GREEN}Unset GEMINI_API_KEY${NC}"
+    echo -e "${GREEN}Unset GEMINI_API_KEY${NC}"
     unset GEMINI_API_KEY
 fi
 
@@ -75,8 +75,8 @@ NC='\033[0m'
 # Declare artifact array.
 declare -a GEMINI_ARTIFACT_LIST=()
 GEMINI_ARTIFACT_LIST+=(
-  "${WORKSPACE}/headless_output*.json"
   "${WORKSPACE}/gemini-assist/"
+  "${WORKSPACE}/*.json"
 )
 
 # Show variables that are applicable to each script.
@@ -98,7 +98,7 @@ case "$0" in
         GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI}
         "
         ;;
-    *execution.sh)
+    *analysis.sh)
         VARIABLES+="
         GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE}
         GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE}

@@ -39,15 +39,15 @@ function gemini_analysis() {
     fi
 
     # Start analysis
-    echo -r "${GREEN}Starting analysis using ${prompt_file}${NC}"
+    echo -e "${GREEN}Starting analysis using ${prompt_file}${NC}"
     if [ -n "${GEMINI_ANALYSIS_PATH}" ]; then
         cd "${GEMINI_ANALYSIS_PATH}" || exit
     fi
     if ! eval "cat ${prompt_file} | ${GEMINI_COMMAND_LINE} > ${GEMINI_OUTPUT_FILE_NAME}"; then
         RESULT="$?"
-        echo -r "${RED}ERROR: analysis failed.${NC}"
+        echo -e "${RED}ERROR: analysis failed.${NC}"
     else
-        echo -r "${GREEN}Completed analysis using ${prompt_file}${NC}"
+        echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
     fi
     if [ -n "${GEMINI_ANALYSIS_PATH}" ]; then
         cd - || exit
