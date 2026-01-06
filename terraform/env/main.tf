@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -17,30 +17,99 @@
 # project ID, region, zone, network etc. Set up service accounts and
 # the required secrets.
 
-locals {
-  decoded = {
-    region       = base64decode(var.sdv_gcp_cloud_region_b64)
-    zone         = base64decode(var.sdv_gcp_cloud_zone_b64)
-    project_id   = base64decode(var.sdv_gcp_project_id_b64)
-    computer_sa  = base64decode(var.sdv_computer_sa_b64)
-    bucket_name  = base64decode(var.sdv_gcp_backend_bucket_name_b64)
-    domain_name = base64decode(var.sdv_gh_domain_name_b64)
+resource "random_password" "pw" {
+  for_each = {
+    for k in local.ids_to_generate : k => local.secret_password_specs[k]
+  }
+
+  length      = each.value.length
+  min_lower   = each.value.min_lower
+  min_upper   = each.value.min_upper
+  min_numeric = each.value.min_numeric
+  min_special = each.value.min_special
+
+  keepers = {
+    rotation_trigger = contains(var.force_update_secret_ids, each.key) ? timestamp() : "static"
+  }
+}
+
+# Generate SSH key pair for cuttlefish_vm
+module "cuttlefish_key" {
+  source             = "../modules/sdv-ssh-keypair"
+  name               = "my_cuttlefish_vm_ssh_key"
+  dir                = "./cuttlefish_vm_keys"
+  algorithm          = "RSA"
+  rsa_bits           = 4096
+  write_files        = true
+  convert_to_openssh = true
+}
+
+# Generate SSH key pair for gerrit_admin
+module "gerrit_admin_key" {
+  source             = "../modules/sdv-ssh-keypair"
+  name               = "my_gerrit_admin_ssh_key"
+  dir                = "./gerrit_admin_keys"
+  algorithm          = "ECDSA"
+  ecdsa_curve        = "P521" # ssh-keygen -t ecdsa -b 521
+  write_files        = true
+  convert_to_openssh = true
+}
+
+# Validate GitHub secrets
+resource "terraform_data" "validate_github_auth" {
+  lifecycle {
+    precondition {
+      condition     = var.github_auth_method != "pat" || (var.github_auth_method == "pat" && length(var.sdv_github_pat) > 0 && var.sdv_github_pat != "<OPTIONAL>")
+      error_message = "Selected 'pat' auth but 'sdv_github_pat' is empty or invalid."
+    }
+
+    precondition {
+      condition     = var.github_auth_method != "app" || (var.github_auth_method == "app" && length(var.sdv_github_app_id) > 0 && var.sdv_github_app_id != "<OPTIONAL>")
+      error_message = "Selected 'app' auth but 'sdv_github_app_id' is empty or invalid."
+    }
+
+    precondition {
+      condition     = var.github_auth_method != "app" || (var.github_auth_method == "app" && length(var.sdv_github_app_install_id) > 0 && var.sdv_github_app_install_id != "<OPTIONAL>")
+      error_message = "Selected 'app' auth but 'sdv_github_app_install_id' is empty or invalid."
+    }
+
+    precondition {
+      condition = var.github_auth_method != "app" || (
+        var.github_auth_method == "app" &&
+        length(var.sdv_github_app_private_key) > 50 &&
+        !can(regex("paste content here", var.sdv_github_app_private_key))
+      )
+      error_message = "Selected 'app' auth but 'sdv_github_app_private_key' set to default sample. Replace it with your actual private key."
+    }
+
+    precondition {
+      condition = var.github_auth_method != "app" || (
+        var.github_auth_method == "app" &&
+        length(var.sdv_github_app_private_key_pkcs8) > 50 &&
+        !can(regex("paste content here", var.sdv_github_app_private_key_pkcs8))
+      )
+      error_message = "Selected 'app' auth but 'sdv_github_app_private_key_pkcs8' set to default sample. Jenkins requires correct key format."
+    }
   }
 }
 
 module "base" {
   source = "../modules/base"
 
+  github_repo_owner  = var.sdv_github_repo_owner
+  github_repo_name   = var.sdv_github_repo_name
+  github_auth_method = var.github_auth_method
+
   # The project is used by provider.tf to define the GCP project
-  sdv_project  = local.decoded.project_id
-  sdv_location = local.decoded.region
-  sdv_region   = local.decoded.region
-  sdv_zone     = local.decoded.zone
+  sdv_project  = var.sdv_gcp_project_id
+  sdv_location = var.sdv_gcp_region
+  sdv_region   = var.sdv_gcp_region
+  sdv_zone     = var.sdv_gcp_zone
 
   sdv_network    = "sdv-network"
   sdv_subnetwork = "sdv-subnet"
 
-  sdv_computer_sa = local.decoded.computer_sa
+  sdv_gcp_compute_sa_email = var.sdv_gcp_compute_sa_email
 
   sdv_list_of_apis = toset([
     "compute.googleapis.com",
@@ -61,7 +130,13 @@ module "base" {
     "serviceusage.googleapis.com",
     "networkconnectivity.googleapis.com",
     "networkmanagement.googleapis.com",
-    "integrations.googleapis.com"
+    "integrations.googleapis.com",
+    "storage.googleapis.com",
+    "workstations.googleapis.com",
+    "spanner.googleapis.com",
+    "gkehub.googleapis.com",
+    "parametermanager.googleapis.com",
+    "connectgateway.googleapis.com"
   ])
 
   sdv_cluster_name                   = "sdv-cluster"
@@ -69,7 +144,7 @@ module "base" {
   sdv_cluster_node_pool_machine_type = "n1-standard-4"
   sdv_cluster_node_pool_count        = 3
   sdv_cluster_node_locations = [
-    "${local.decoded.zone}"
+    "${var.sdv_gcp_zone}"
   ]
 
   sdv_build_node_pool_machine_type   = "c2d-highcpu-112"
@@ -78,22 +153,23 @@ module "base" {
   sdv_openbsw_build_node_pool_machine_type   = "c2d-highcpu-8"
   sdv_openbsw_build_node_pool_max_node_count = 20
 
-  sdv_bastion_host_name    = "sdv-bastion-host"
-  sdv_bastion_host_sa      = "sdv-bastion-host-sa-iap"
-  sdv_bastion_host_members = []
+  github_env_name         = var.sdv_env_name
+  github_domain_name      = var.sdv_root_domain
+  github_repo_branch      = var.sdv_github_repo_branch
+  gcp_backend_bucket_name = var.sdv_gcp_backend_bucket
 
   sdv_network_egress_router_name = "sdv-egress-internet"
 
   sdv_artifact_registry_repository_id      = "horizon-sdv"
   sdv_artifact_registry_repository_members = []
   sdv_artifact_registry_repository_reader_members = [
-    "serviceAccount:${local.decoded.computer_sa}",
+    "serviceAccount:${var.sdv_gcp_compute_sa_email}",
   ]
 
   sdv_ssl_certificate_name   = "horizon-sdv"
-  sdv_ssl_certificate_domain = "${var.sdv_gh_env_name}.${local.decoded.domain_name}"
+  sdv_ssl_certificate_domain = "${var.sdv_env_name}.${var.sdv_root_domain}"
 
-  sdv_gh_abfs_license_b64 = var.sdv_gh_abfs_license_b64
+  sdv_abfs_license_key_b64 = var.sdv_abfs_license_key_b64
   #
   # To create a new SA with access from GKE to GC, add a new saN block.
   #
@@ -183,22 +259,22 @@ module "base" {
       ])
     },
     sa5 = {
-        account_id   = "monitoring-sa"
-        display_name = "monitoring-sa"
-        description  = "monitoring-sa/monitoring-sa in GKE cluster makes use of this account through WI"
+      account_id   = "monitoring-sa"
+      display_name = "monitoring-sa"
+      description  = "monitoring-sa/monitoring-sa in GKE cluster makes use of this account through WI"
 
-        gke_sas = [
-          {
-            gke_ns = "monitoring"
-            gke_sa = "monitoring-sa"
-          }
-        ]
+      gke_sas = [
+        {
+          gke_ns = "monitoring"
+          gke_sa = "monitoring-sa"
+        }
+      ]
 
-        roles = toset([
-          "roles/iam.workloadIdentityUser",
-          "roles/monitoring.viewer"
-        ])
-      },
+      roles = toset([
+        "roles/iam.workloadIdentityUser",
+        "roles/monitoring.viewer"
+      ])
+    },
     sa6 = {
       account_id   = "monitoring-writer-sa"
       display_name = "monitoring-writer-sa"
@@ -250,6 +326,21 @@ module "base" {
       ])
     },
     sa8 = {
+      account_id   = "external-dns-sa"
+      display_name = "external-dns-sa"
+      description  = "external-dns-sa/external-dsn-sa in GKE cluster makes use of this account through WI"
+
+      gke_sas = [
+        {
+          gke_ns = "external-dns"
+          gke_sa = "external-dns-sa"
+        }
+      ]
+      roles = toset([
+        "roles/dns.admin"
+      ])
+    },
+    sa9 = {
       account_id   = "gke-mcp-gateway-registry-sa"
       display_name = "mcp-gateway-registry SA"
       description  = "mcp-gateway-registry/mcp-gateway-registry-sa in GKE cluster makes use of this account through WI"
@@ -269,220 +360,63 @@ module "base" {
 
   #
   # Define the secrets and values and gke access rules
-  sdv_gcp_secrets_map = {
-    s1 = {
-      secret_id        = "githubAppIDB64"
-      value            = var.sdv_gh_app_id_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "argocd"
-          sa = "argocd-sa"
-        },
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
+  sdv_gcp_secrets_map = merge(
+    local.sdv_gcp_common_secrets_map,
+    var.github_auth_method == "app" ? local.sdv_gcp_github_app_secrets_map : local.sdv_gcp_github_pat_secrets_map
+  )
+
+  sdv_gcp_parameters_map = {
+    p1 = {
+      parameter_id         = "sdv_environment"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_env_name)
     }
-    s2 = {
-      secret_id        = "githubAppInstallationIDB64"
-      value            = var.sdv_gh_installation_id_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "argocd"
-          sa = "argocd-sa"
-        },
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
+    p2 = {
+      parameter_id         = "sdv_root_domain"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_root_domain)
     }
-    s3 = {
-      secret_id        = "githubAppPrivateKeyB64"
-      value            = var.sdv_gh_app_key_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "argocd"
-          sa = "argocd-sa"
-        },
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
+    p3 = {
+      parameter_id         = "sdv_project_id"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_gcp_project_id)
     }
-    s4 = {
-      secret_id        = "keycloakIdpCredentials"
-      value            = "dummy"
-      use_github_value = false
-      gke_access = [
-        {
-          ns = "keycloak"
-          sa = "keycloak-sa"
-        }
-      ]
+    p4 = {
+      parameter_id         = "sdv_gcp_region"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_gcp_region)
     }
-    s5 = {
-      secret_id        = "argocdInitialPasswordB64"
-      value            = var.sdv_gh_argocd_initial_password_bcrypt_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "argocd"
-          sa = "argocd-sa"
-        },
-      ]
+    p5 = {
+      parameter_id         = "sdv_gcp_zone"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_gcp_zone)
     }
-    s6 = {
-      secret_id        = "jenkinsInitialPasswordB64"
-      value            = var.sdv_gh_jenkins_initial_password_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        },
-      ]
+    p6 = {
+      parameter_id         = "sdv_gcp_compute_sa_email"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_gcp_compute_sa_email)
     }
-    s7 = {
-      secret_id        = "keycloakInitialPasswordB64"
-      value            = var.sdv_gh_keycloak_initial_password_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "keycloak"
-          sa = "keycloak-sa"
-        },
-      ]
+    p7 = {
+      parameter_id         = "sdv_gcp_backend_bucket"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_gcp_backend_bucket)
     }
-    s8 = {
-      secret_id        = "githubAppPrivateKeyPKCS8B64"
-      value            = var.sdv_gh_app_key_pkcs8_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "jenkins"
-          sa = "jenkins"
-        }
-      ]
+    p8 = {
+      parameter_id         = "sdv_github_repo_name"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_github_repo_name)
     }
-    # GCP secret name:  gerrit-admin-initial-password
-    # WI to GKE at ns/gerrit/sa/gerrit-sa.
-    s9 = {
-      secret_id        = "gerritAdminInitialPasswordB64"
-      value            = var.sdv_gh_gerrit_admin_initial_password_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "gerrit"
-          sa = "gerrit-sa"
-        }
-      ]
+    p9 = {
+      parameter_id         = "sdv_github_repo_branch"
+      parameter_version_id = "v1"
+      value                = base64encode(var.sdv_github_repo_branch)
     }
-    # GCP secret name:  gh-gerrit-admin-private-key
-    # WI to GKE at ns/gerrit/sa/gerrit-sa.
-    s10 = {
-      secret_id        = "gerritAdminPrivateKeyB64"
-      value            = var.sdv_gh_gerrit_admin_private_key_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "gerrit"
-          sa = "gerrit-sa"
-        }
-      ]
-    }
-    # GCP secret name:  gh-keycloak-horizon-admin-password
-    # WI to GKE at ns/jenkins/sa/jenkins-sa.
-    s11 = {
-      secret_id        = "keycloakHorizonAdminPasswordB64"
-      value            = var.sdv_gh_keycloak_horizon_admin_password_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
-    }
-    # GCP secret name:  gh-cuttlefish-vm-ssh-private-key
-    # WI to GKE at ns/jenkins/sa/jenkins-sa.
-    s12 = {
-      secret_id        = "jenkinsCuttlefishVmSshPrivateKeyB64"
-      value            = var.sdv_gh_cuttlefish_vm_ssh_private_key_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
-    }
-    # GCP secret name:  gh_abfs_license_b64
-    # WI to GKE at ns/jenkins/sa/jenkins-sa.
-    s13 = {
-      secret_id        = "jenkinsABFSLicenseB64"
-      value            = var.sdv_gh_abfs_license_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
-    }
-    s14 = {
-      secret_id        = "grafanaInitialPasswordB64"
-      value            = var.sdv_gh_grafana_initial_password_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "monitoring"
-          sa = "monitoring-sa"
-        },
-      ]
-    }
-    s15 = {
-      secret_id        = "mcpGatewayRegistryInitialPasswordB64"
-      value            = var.sdv_gh_mcp_gateway_registry_initial_password_b64
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "mcp-gateway-registry"
-          sa = "mcp-gateway-registry-sa"
-        },
-      ]
+    p10 = {
+      parameter_id         = "sdv_github_auth_method"
+      parameter_version_id = "v1"
+      value                = base64encode(var.github_auth_method)
     }
   }
-
-  sdv_bastion_host_bash_command = <<EOT
-    export GITHUB_ACCESS_TOKEN=${var.sdv_gh_access_token}
-    echo $GITHUB_ACCESS_TOKEN
-    export GITHUB_REPO_NAME=${var.sdv_gh_repo_name}
-    echo $GITHUB_REPO_NAME
-    export GITHUB_ENV_NAME=${var.sdv_gh_env_name}
-    echo $GITHUB_ENV_NAME
-    export GITHUB_DOMAIN_NAME=${local.decoded.domain_name}
-    echo $GITHUB_DOMAIN_NAME
-    export GCP_PROJECT_ID=${local.decoded.project_id}
-    echo $GCP_PROJECT_ID
-    export GCP_COMPUTER_SA=${local.decoded.computer_sa}
-    echo $GCP_COMPUTER_SA
-    export GCP_CLOUD_REGION=${local.decoded.region}
-    echo $GCP_CLOUD_REGION
-    export GCP_CLOUD_ZONE=${local.decoded.zone}
-    echo $GCP_CLOUD_ZONE
-    export GCP_BACKEND_BUCKET_NAME=${local.decoded.bucket_name}
-    echo $GCP_BACKEND_BUCKET_NAME
-    cd bash-scripts
-    chmod +x stage1.sh
-    ./stage1.sh
-    cd -
-  EOT
 
   #ARM64_ENABLEMENT
   enable_arm64 = var.enable_arm64

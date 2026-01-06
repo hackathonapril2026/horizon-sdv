@@ -51,9 +51,9 @@ variable "arm64_subnetwork" {
 }
 
 variable "arm64_pods_range" {
-  type        = string
+  type = string
 }
 
 variable "arm64_services_range" {
-  type        = string
+  type = string
 }

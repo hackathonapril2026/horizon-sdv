@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ resource "google_container_cluster" "sdv_cluster" {
   remove_default_node_pool = true
   initial_node_count       = 1
   fleet {
-    project = "${var.project_id}"
+    project = var.project_id
   }
 
   # Set `deletion_protection` to `true` will ensure that one cannot
@@ -98,7 +98,7 @@ resource "google_container_cluster" "sdv_cluster" {
     enable_components = ["SYSTEM_COMPONENTS", "APISERVER", "SCHEDULER", "CONTROLLER_MANAGER", "CADVISOR", "KUBELET"]
     # DISABLED monitoring for Kube state metrics : STORAGE, POD, DEPLOYMENT, STATEFULSET, DAEMONSET, JOBSET
 
-  # Control Plane Metrics enabled
+    # Control Plane Metrics enabled
     managed_prometheus {
       enabled = true
     }

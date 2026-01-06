@@ -5,7 +5,7 @@
 - [GitOps in Horizon SDV project](#gitops-in-horizon-sdv-project)
 - [GitOps deployment process](#gitops-deployment-process)
 - [ArgoCD overview](#argocd-overview)
-- [Aplications](#aplications)
+- [Applications](#applications)
     - [Keycloak](#keycloak)
     - [Jenkins](#jenkins)
     - [Gerrit](#gerrit)
@@ -19,6 +19,9 @@
     - [MongoDB](#mongodb)
     - [Gerrit Operator](#gerrit-operator)
     - [External Secrets](#external-secrets)
+    - [External DNS](#external-dns)
+    - [OAuth2 Proxy](#oauth-proxy)
+    - [Token Injector](#token-injector)
     - [Post Jobs](#post-jobs)
 
 ## GitOps overview
@@ -28,38 +31,38 @@ GitOps is a deployment approach that uses git as the source of truth for infrast
 
 ## GitOps in Horizon SDV project
 
-In the Horizon SDV platform, GitOps is used to manage applications and their dependencies using ArgoCD. The platform includes applications such as Keycloak, Gerrit, Jenkins, MTK Connect, and LandingPage, along with dependencies like Dynamic PVC Provisioner and Releaser, PostgreSQL, Zookeeper, MongoDB, Gerrit Operator, and several custom Post Jobs. By managing these components within a GitOps workflow, the platform ensures consistent, automated, and scalable deployments.
+In the Horizon SDV platform, GitOps is used to manage applications and their dependencies using ArgoCD. The platform includes applications such as Keycloak, Gerrit, Jenkins, MTK Connect, and LandingPage, along with dependencies like Dynamic PVC Provisioner and Releaser, PostgreSQL, Zookeeper, MongoDB, Gerrit Operator, External DNS, OAuth2 Proxy, Token Injector and several custom Post Jobs. By managing these components within a GitOps workflow, the platform ensures consistent, automated, and scalable deployments.
 
 
 ## GitOps deployment process
 
 Project executes successively following files and performs operations defined inside.
 
-1. Execute file `terraform/bash-scripts/stage1.sh`:
-    1. perform initial operations done by Terraform,
-    2. clone git repository and checkout on branch pointed by variable `GITHUB_ENV_NAME`.
-2. Execute `gitops/env/stage2/configs/build.sh`:
-    1. dockerize scripts that are stored in `gitops/env/stage2/configs` path.
-3. Execute `gitops/env/stage1/deploy.sh`:
-    1. add the ArgoCD and External Secrets Helm repositories to Helm and update the local repository index to fetch the latest chart versions,
-    2. update variables values in `argocd-secrets.yaml`, `argocd-values.yaml`, `argocd-config.yaml` files.
-4. Apply kubernetes resource in file `argocd-secrets.yaml`:
-    1. configure basic secrets configuration in `argocd` namespace.
-5. Apply kubernetes resource in file `argocd-config.yaml`:
-    1. define configuration of ArgoCD aplication,
-    2. ArgoCD looks in path `gitops/env/stage2` for Kubernetes manifests,
-    3. if aplication sync fails, system retries to sync up to 5 times.
-6. The project uses Helm to manage Kubernetes configurations. Source files are stored in `gitops/env/stage2`:
+1. Create `terraform.tfvars` file at path `terraform/env/` if it does not exist already by copying `terraform/env/terraform.tfvars.sample` file.
+2. Update `terraform.tfvars` with actual configuration values.
+3. Execute file `tools/scripts/deployment/deploy.sh`:
+    1. Check if the tools with required versions have been installed.
+    2. Create `terraform.tfvars` file if missing. It is required to update this file with actual configuration values.
+    3. Check if authenticate to Google Cloud Platform via `gcloud` CLI.
+    4. Initialize Terraform.
+    5. Execute `terraform apply` or `terraform destroy` based on supplied argument.
+4. The Terraform module `terraform/modules/sdv-container-images`
+    1. dockerize scripts that are stored in `terraform/modules/sdv-container-images/images` path.
+5. The Terraform module `terraform/modules/sdv-gke-apps`
+    1. Deploy Argo CD and External Secrets via Helm.
+    2. Create required namespaces, secrets, service accounts, external secrets, secret stores.
+    3. Create required Argo CD Application Project and create `horizon-sdv` Argo CD Application.
+6. The project uses Helm to manage Kubernetes configurations. Source files are stored in `gitops/`:
     1. file `Chart.yaml` defines the Helm chart (name, version etc.),
     2. file `values.yaml` contains default configuration values,
-    3. `gitops/env/stage2/templates` - contains Kubernetes resource definitions (Deployments, Jobs, Service Accounts, etc.).
-
+    3. `gitops/templates` - contains Kubernetes resource definitions (Deployments, Jobs, Service Accounts, etc.).
 
 ### Input parameters
 
 To start GitOps deployment process it is required to provide list of configure parameters. They are used to create applications in the Horizon SDV platform. These parameters are provided as environment variables. List of input configuration parameters is provided below:
 
 - GITHUB_REPO_NAME (repository name, without https://github.com prefix)
+- GITHUB_REPO_BRANCH_NAME (repository branch to be used for deployment)
 - GCP_PROJECT_ID (GCP Project ID)
 - GCP_CLOUD_REGION (GCP Cloud Region)
 - GCP_CLOUD_ZONE (GCP Cloud Zone)
@@ -91,7 +94,7 @@ Additionally, ArgoCD utilizes sync waves, a feature that allows defining the ord
 |           |            |                  |                          | Keycloak Aplication      | Headlamp Application    |                       |                     |           |                      |
 
 
-## Aplications
+## Applications
 
 ### Landing Page
 
@@ -226,11 +229,7 @@ It is particularly useful for developers, DevOps engineers to manage Kubernetes 
 Headlamp is deployed by helm chart. During installation, an initial configuration is applied. Additionally kubescape is installed as a dependency.
 
 #### Configuration
-To authenticate to headlamp is needed token. Token should be generated via bastion host :
-`kubectl create token headlamp-admin -n headlamp` 
-
-Then just copy generated token and paste it on headlamp login sceen. Access should be possible. Token is valid 1h for first time login.
-SSO autentication is planned in future releases.
+To Enable authentication via Keycloak (SSO), the `keycloak-post-headlamp` post-job is executed, creates and configures required client, client scopes, user groups on Keycloak to enable SSO authentication. This is enabled by using OAuth2 Proxy and a custom Nginx based token injector solution.
 
 ## Dependencies
 
@@ -251,6 +250,15 @@ A management tool designed to simplify the installation and configuration of Ger
 
 ### External Secrets
 While not directly visible in ArgoCD, External Secrets plays a crucial role in synchronizing secrets between GCP Secret Manager and Kubernetes Secrets.
+
+### External DNS
+Creates, configures and manages DNS records for GCP Cloud DNS Zone based on the set hostname values for gateway-httproute resources.
+
+### OAuth Proxy
+Headlamp is dependant on headlamp-oauth2-proxy for enabling Keycloak based authentication.
+
+### Token Injector
+Headlamp is dependant on headlamp-token-injector for fetching and injecting service account token into authorization header to enable Kubernetes API access to fetch and display required data on the headlamp UI.
 
 ### Post Jobs
 A collection of scripts that handle application-specific configurations when standard methods are insufficient. They also ensure seamless integration between applications.

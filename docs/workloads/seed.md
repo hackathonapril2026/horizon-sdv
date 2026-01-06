@@ -173,7 +173,7 @@ Then the workload stages append their unique replacements, e.g.
 > Environment variables can be referenced in Groovy files, but they are replaced with their actual values before the Groovy files are executed by the seed job. This approach avoids the need for explicit script approval, which is required when using the `getProperty` Groovy method to resolve environment variables.
 > The replacement of environment variables with their actual values is performed in the _"Prepare Groovy files"_ stage of the seed job. Therefore, it is crucial to update the replacements list in the Jenkinsfile whenever new environment variables are added to Groovy scripts.
 > To ensure that environment variables are properly replaced, please refer to the [Seed Workloads](seed.md#groovymethods) documentation for more information on how to update the replacements list in the Jenkinsfile.
-> Environment variables are defined in the `gitops/env/stage2/workloads/values-jenkins.yaml` file (CasC).
+> Environment variables are defined in the `gitops/workloads/values-jenkins.yaml` file (CasC).
 
 To make changes to pipeline jobs (or folders):
 
