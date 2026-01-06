@@ -61,9 +61,10 @@ function gcs_bucket() {
                 # Check whether we have created a contents from a directory.
                 if [ -d "${file}" ]; then
                     copycmd="cp -r"
-                    gcloud storage ls "${STORAGE_BUCKET_DESTINATION}/${file##*/}" | grep -q "/$"
+                    directory=$(basename "$file")
+                    gcloud storage ls "${STORAGE_BUCKET_DESTINATION}/${directory}" | grep -q "/$"
                     if [ "${PIPESTATUS[0]}" -eq 0 ]; then
-                        echo "Folder ${STORAGE_BUCKET_DESTINATION}/${file##*/}  exists and is not empty, skip."
+                        echo "Folder ${STORAGE_BUCKET_DESTINATION}/${directory}  exists and is not empty, skip."
                         continue;
                     fi
                 fi

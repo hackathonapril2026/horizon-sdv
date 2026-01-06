@@ -48,22 +48,6 @@ SUMMARY_FILE="${WORKSPACE}/cts_execution_parameters.txt"
 SHARD_COUNT=$(echo "${SHARD_COUNT}" | xargs)
 SHARD_COUNT=${SHARD_COUNT:-8}
 
-# Declare artifact array.
-declare -a CTS_ARTIFACT_LIST=(
-    "${WORKSPACE}/android-cts-results/"
-    "${WORKSPACE}/android-cts-results-html/"
-)
-
-# Gemini AI assistant: used to determine storage
-GEMINI_AI_ASSISTANT=${GEMINI_AI_ASSISTANT:-false}
-
-if [[ "${GEMINI_AI_ASSISTANT}" == "true" ]]; then
-    CTS_ARTIFACT_LIST+=(
-      "${WORKSPACE}/headless_output*.json"
-      "${WORKSPACE}/gemini-assist/"
-    )
-fi
-
 if [ -z "${WORKSPACE}" ]; then
     WORKSPACE="${HOME}"
 fi

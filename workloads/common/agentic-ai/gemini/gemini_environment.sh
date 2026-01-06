@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+
+# Copyright (c) 2026 Accenture, All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#         http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Description:
+# Common variables for Gemini CLI AI Assistant.
+#
+# Parameters:
+#
+#   Mandatory:
+#   GOOGLE_CLOUD_PROJECT: prpject identifier
+#   GOOGLE_CLOUD_LOCATION: project cloud location
+#   GEMINI_ARTIFACT_ROOT_NAME: Storage URL
+#
+#   Optional:
+#   GEMINI_API_KEY: Android AI Studio or project API key. Default Vertex AI.
+#   GOOGLE_GENAI_USE_VERTEXAI: Use Vertex AI (default: true)
+#   GEMINI_PROMPT_FILE: AI prompt file for use with AI assistant. If undefined,
+#     default version in repo will be used.
+#   GEMINI_COMMAND_LINE: Gemini CLI command line.
+#   GEMINI_CLI_VERSION: default version of gemini-cli to install.
+#   GEMINI_OUTPUT_FILE_NAME: File to capture gemini-cli command output.
+#   GEMINI_ANALYSIS_PATH: Path in which to start gemini cli.
+#   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
+#
+GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt/*.txt}
+GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE:-gemini --yolo --debug --output-format json}
+GEMINI_CLI_VERSION=${GEMINI_CLI_VERSION:-}
+GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME:-headless_output_$(date +%Y%m%d_%H%M%S).json}
+# Workspace and artifact storage paths
+if [ -z "${WORKSPACE}" ]; then
+    WORKSPACE="${HOME}"
+fi
+GEMINI_ANALYSIS_PATH=${GEMINI_ANALYSIS_PATH:-${WORKSPACE}}
+GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION:-GCS_BUCKET}
+
+# Options that must be env variables for gemini cli to operate.
+export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
+export GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-}
+export GEMINI_API_KEY=${GEMINI_API_KEY:-}
+export GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI:-true}
+
+if [ -n "${GEMINI_API_KEY}" ]; then
+    echo "${GREEN}Using GEMINI_API_KEY${NC}"
+else
+    echo "${GREEN}Unset GEMINI_API_KEY${NC}"
+    unset GEMINI_API_KEY
+fi
+
+# Store BUILD_NUMBER and JOB_NAME for path in storage.
+# shellcheck disable=SC2034
+BUILD_NUMBER=${BUILD_NUMBER:-00}
+JOB_NAME=${JOB_NAME:-aaos}
+
+# Colours for logging.
+GREEN='\033[1;32m'
+# shellcheck disable=SC2034
+ORANGE='\033[1;33m'
+# shellcheck disable=SC2034
+RED='\033[1;31m'
+NC='\033[0m'
+
+# Declare artifact array.
+declare -a GEMINI_ARTIFACT_LIST=()
+GEMINI_ARTIFACT_LIST+=(
+  "${WORKSPACE}/headless_output*.json"
+  "${WORKSPACE}/gemini-assist/"
+)
+
+# Show variables that are applicable to each script.
+VARIABLES="Environment:
+"
+
+case "$0" in
+    *environment.sh)
+        VARIABLES+="
+        GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT}
+        GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION}
+        "
+        ;;
+    *initialise.sh)
+        VARIABLES+="
+        GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT}
+        GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION}
+        GEMINI_CLI_VERSION=${GEMINI_CLI_VERSION}
+        GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI}
+        "
+        ;;
+    *execution.sh)
+        VARIABLES+="
+        GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE}
+        GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE}
+        GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME}
+        "
+        ;;
+    *storage.sh)
+        VARIABLES+="
+        GEMINI_ARTIFACT_ROOT_NAME=${GEMINI_ARTIFACT_ROOT_NAME}
+        GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION}
+
+        BUILD_NUMBER=${BUILD_NUMBER}
+        JOB_NAME=${JOB_NAME}
+        "
+        ;;
+    *)
+        ;;
+esac
+
+VARIABLES+="
+        WORKSPACE=${WORKSPACE}
+        hostname=$(hostname)
+
+        Kernel Revision: $(uname -r)
+"
+
+echo "${VARIABLES}"

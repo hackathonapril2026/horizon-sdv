@@ -124,7 +124,17 @@ cvdPipeline(
               target: 'test-results/'
             )
             sh '''
-              echo "NOOP"
+              export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+              export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
+              export GEMINI_API_KEY="${GEMINI_API_KEY}"
+              export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-./workloads/android/pipelines/tests/cts_execution/prompt/cts_prompt.txt}"
+              export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
+              ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
+              ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
+              export GEMINI_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
+              export GEMINI_ARTIFACT_STORAGE_SOLUTION="${CTS_ARTIFACT_STORAGE_SOLUTION}"
+              export STORAGE_LABELS="${STORAGE_LABELS}"
+              ./workloads/common/agentic-ai/gemini/gemini_storage.sh
             '''
           }
           archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

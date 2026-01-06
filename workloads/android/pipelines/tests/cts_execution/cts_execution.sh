@@ -117,7 +117,9 @@ function cts_store_results() {
 
 function cts_failure_check() {
     # Extract the number after "FAILED            : "
-    return "$(grep "FAILED " android-cts-results/invocation_summary.txt | awk '{print $NF}')"
+    cd "${WORKSPACE}"/android-cts-results || exit
+    return "$(grep "FAILED " invocation_summary.txt | awk '{print $NF}')"
+    cd - || true
 }
 
 # Main

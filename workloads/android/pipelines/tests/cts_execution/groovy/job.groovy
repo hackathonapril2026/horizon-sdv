@@ -199,8 +199,8 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
     }
 
     separator {
-      name('Gemini AI Assistant')
-      sectionHeader('Gemini AI Assistant')
+      name('Agentic AI: Configuration')
+      sectionHeader('Agentic AI: Configuration')
       sectionHeaderStyle("${HEADER_STYLE}")
       separatorStyle("${SEPARATOR_STYLE}")
     }
@@ -229,6 +229,39 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
     nonStoredPassword {
       name('GEMINI_API_KEY')
       description('''<p>Optional API key.</code>.</p>''')
+    }
+
+    separator {
+      name('Agentic AI: Storage Options')
+      sectionHeader('Agentic AI: Storage Options')
+      sectionHeaderStyle("${HEADER_STYLE}")
+      separatorStyle("${SEPARATOR_STYLE}")
+    }
+
+    stringParam {
+      name('CTS_ARTIFACT_STORAGE_SOLUTION')
+      defaultValue('GCS_BUCKET')
+      description('''<p>CTS Artifact Storage:<br/>
+        <ul><li>GCS_BUCKET will store to cloud bucket storage</li>
+        <li>Empty will result in nothing stored</li></ul></p>''')
+      trim(true)
+    }
+
+    stringParam {
+      name('STORAGE_BUCKET_DESTINATION')
+      defaultValue('')
+      description('''<p>Storage bucket destination:<br/>
+        Leave empty for build to create default, e.g. gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Tests/CTS_Execution/<BUILD_NUMBER><br/>
+        Alternatively, override path, e.g gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Releases/010129</p>''')
+      trim(true)
+    }
+
+    stringParam {
+      name('STORAGE_LABELS')
+      defaultValue('')
+      description('''<p>Optional, list one or more labels to be applied to the artifacts being uploaded to storage.
+      <br>Use spaces or commas to seperate. Neither keys nor values should contain spaces. (e.g. Release=X.Y.Z,Workload=Android)</p>''')
+      trim(true)
     }
   }
 

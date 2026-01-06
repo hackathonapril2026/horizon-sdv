@@ -15,12 +15,16 @@
 # limitations under the License.
 
 # Description:
-# Store CTS results to artifact area.
+# Store Gemini outputs to artifact area.
 #
-
+# Parameters:
+#   Mandatory:
+#     GEMINI_ARTIFACT_ROOT_NAME: GCS bucket URL.
+#     GEMINI_ARTIFACT_STORAGE_SOLUTION: storage type, eg GCS_BUCKET
+#
 # Include common functions and variables.
 # shellcheck disable=SC1091
-source "$(dirname "${BASH_SOURCE[0]}")"/cts_environment.sh "$0"
+source "$(dirname "${BASH_SOURCE[0]}")"/gemini_environment.sh "$0"
 
 # Format STORAGE_PATH as a zero-padded two-digit string (e.g. 7/aaa -> 07/aaa, 7 -> 07)
 # shellcheck disable=SC2329
@@ -37,27 +41,26 @@ function pad_first_number_if_numeric() {
 
 # Replace spaces in Jenkins Job Name
 BUCKET_FOLDER="${JOB_NAME// /_}"
-STORAGE_PATH=$(pad_first_number_if_numeric 2 "${CTS_BUILD_NUMBER}")
+STORAGE_PATH=$(pad_first_number_if_numeric 2 "${BUILD_NUMBER}")
 # Use default or use your own
-export STORAGE_BUCKET_DESTINATION=${STORAGE_BUCKET_DESTINATION:-gs://${CTS_ARTIFACT_ROOT_NAME}/${BUCKET_FOLDER}/${STORAGE_PATH}}
+export STORAGE_BUCKET_DESTINATION=${STORAGE_BUCKET_DESTINATION:-gs://${GEMINI_ARTIFACT_ROOT_NAME}/${BUCKET_FOLDER}/${STORAGE_PATH}}
 export BUCKET_RELATIVE_DESTINATION="${STORAGE_BUCKET_DESTINATION#gs://}"
 export STORAGE_CLOUD_URL=${STORAGE_CLOUD_URL:-https://console.cloud.google.com/storage/browser/${BUCKET_RELATIVE_DESTINATION}}
 
-export ARTIFACT_LIST="${CTS_ARTIFACT_LIST[*]}"
-export ARTIFACT_SUMMARY="${WORKSPACE}/cts-artifacts.txt"
+export ARTIFACT_LIST="${GEMINI_ARTIFACT_LIST[*]}"
+export ARTIFACT_SUMMARY="${WORKSPACE}/gemini-artifacts.txt"
 POST_CLEANUP_STRING=""
 export POST_CLEANUP_STRING
 POST_CLEANUP_STRING="$(printf "%s\n" "${POST_STORAGE_COMMANDS[@]}")"
-export ARTIFACT_STORAGE_SOLUTION="${CTS_ARTIFACT_STORAGE_SOLUTION}"
-export WORKSPACE="${ORIG_WORKSPACE}"
-"${ORIG_WORKSPACE}"/workloads/common/storage/storage.sh
+export ARTIFACT_STORAGE_SOLUTION="${GEMINI_ARTIFACT_STORAGE_SOLUTION}"
+"${WORKSPACE}"/workloads/common/storage/storage.sh
 
 export STORAGE_LABELS="${STORAGE_LABELS}"
 case "${ARTIFACT_STORAGE_SOLUTION}" in
     GCS_BUCKET)
         export URL_PATH="${STORAGE_BUCKET_DESTINATION}/"
         export KEYVALUE_PAIRS="${STORAGE_LABELS}"
-        "${ORIG_WORKSPACE}"/workloads/common/storage/gcs_utilities.sh ADD_OBJECT_METADATA || true
+        "${WORKSPACE}"/workloads/common/storage/gcs_utilities.sh ADD_OBJECT_METADATA || true
         ;;
     *)
         echo "Utility to add metadata using $ARTIFACT_STORAGE_SOLUTION not available"
