@@ -33,7 +33,7 @@ RUN git clone --quiet --depth 1 --branch $NOVNC_BRANCH https://github.com/novnc/
 # Main container
 FROM us-west1-docker.pkg.dev/cloud-workstations-images/predefined/base
 
-ARG ANDROID_STUDIO_VERSION=2024.3.2.6
+ARG ANDROID_STUDIO_VERSION=2025.2.3.7
 ARG COMMAND_LINE_TOOLS_VERSION=11076708
 ARG HORIZON_DOMAIN
 

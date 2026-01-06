@@ -187,7 +187,7 @@ RUN apt-get update && apt-get install -y \
 
 # Install Android Studio for Platform. Here we are using the canary channel
 # which comes presintalled with Gemini Code Assist.
-ARG ASFP_VERSION=stable
+ARG ASFP_VERSION=canary
 
 # Install Android Studio for Platform
 RUN \
