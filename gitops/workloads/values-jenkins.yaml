@@ -16,7 +16,7 @@ config:
   workloads:
     android:
       cuttlefish:
-        tag: "v1350"
+        tag: "v1370"
       mirror:
         workloadEnv:
           image: "horizon-sdv/mirror-workloads/env"

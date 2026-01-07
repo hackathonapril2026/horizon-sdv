@@ -225,6 +225,7 @@ pipeline {
               maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
+                    set +x
                     export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"

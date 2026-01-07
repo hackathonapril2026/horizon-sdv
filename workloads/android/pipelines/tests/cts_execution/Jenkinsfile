@@ -39,12 +39,6 @@ cvdPipeline(
     "env.CUTTLEFISH_DOWNLOAD_URL",
     "env.CTS_TEST_LISTS_ONLY == 'false'"
   ],
-  gemini_condition: [
-    "env.CUTTLEFISH_DOWNLOAD_URL",
-    "env.CTS_TEST_LISTS_ONLY == 'false'",
-    "currentBuild.currentResult == 'FAILURE'",
-    "env.ENABLE_GEMINI_AI_ASSISTANT == 'true'"
-  ],
   customStageOne: [
     [
       name: 'List Tests',
@@ -114,31 +108,41 @@ cvdPipeline(
     [
       name: 'AI Review',
       steps: {
-        maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
-          catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-            copyArtifacts(
-              projectName: env.JOB_NAME,
-              selector: specific(env.BUILD_NUMBER),
-              filter: 'android-cts-results/*',
-              flatten: true,
-              target: 'test-results/'
-            )
-            sh '''
-              export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
-              export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
-              export GEMINI_API_KEY="${GEMINI_API_KEY}"
-              export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-./workloads/android/pipelines/tests/cts_execution/prompt/cts_prompt.txt}"
-              export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
-              ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
-              ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
-              export GEMINI_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
-              export GEMINI_ARTIFACT_STORAGE_SOLUTION="${CTS_ARTIFACT_STORAGE_SOLUTION}"
-              export STORAGE_LABELS="${STORAGE_LABELS}"
-              ./workloads/common/agentic-ai/gemini/gemini_storage.sh
-            '''
+        if (env.CTS_TEST_LISTS_ONLY == 'false' &&
+            env.ENABLE_GEMINI_AI_ASSISTANT == 'true' &&
+            currentBuild.currentResult == 'FAILURE' ) {
+          maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+              copyArtifacts(
+                projectName: env.JOB_NAME,
+                selector: specific(env.BUILD_NUMBER),
+                filter: 'android-cts-results/**,android-cts-results-html/**,**/wifi*.log,cts_execution_parameters.txt,**/cuttlefish_logs*.zip',
+                flatten: true,
+                optional: true,
+                target: 'test-results/'
+              )
+              sh '''
+                set +x
+                # Include cuttlefish kernel logs for analysis, if they exist.
+                unzip test-results/cuttlefish_logs-${BUILD_NUMBER}.zip -d test-results/cvd > /dev/null 2>&1 || true
+                rm -f test-results/cuttlefish_logs-${BUILD_NUMBER}.zip || true
+                export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
+                export GEMINI_API_KEY="${GEMINI_API_KEY}"
+                export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-./workloads/android/pipelines/tests/cts_execution/prompt/cts_prompt.txt}"
+                export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
+                ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
+                ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                export GEMINI_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
+                export GEMINI_ARTIFACT_STORAGE_SOLUTION="${CTS_ARTIFACT_STORAGE_SOLUTION}"
+                export STORAGE_LABELS="${STORAGE_LABELS}"
+                ./workloads/common/agentic-ai/gemini/gemini_storage.sh
+              '''
+            }
+            archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
           }
-          archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-          archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
         }
       }
     ]
