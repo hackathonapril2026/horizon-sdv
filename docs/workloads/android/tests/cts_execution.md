@@ -174,7 +174,8 @@ The prompt file to use with Gemini, if undefined it will use the version within 
 ### `GEMINI_COMMAND_LINE`
 
 Interface for the headless [gemini-cli](https://geminicli.com/docs/cli/headless/).
-Use this to specify settings such as the [Gemini model](https://ai.google.dev/gemini-api/docs/models) etc.
+Use this to specify settings such as the [Gemini model](https://ai.google.dev/gemini-api/docs/models) etc, e.g.
+`--debug` to include debug output.
 Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
 
 ## Example Usage <a name="examples"></a>

@@ -407,6 +407,7 @@ pipeline {
                   ./workloads/openbsw/pipelines/builds/bsw_builder/bsw_storage.sh
                 '''
                 archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                archiveArtifacts artifacts: 'bsw-build*.log', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
               }
             }
           }
