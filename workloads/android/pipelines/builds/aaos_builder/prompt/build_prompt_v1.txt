@@ -9,21 +9,21 @@ Instructions:
     * Review only the last 2000 lines.
 
 2. Summarize Errors:
-    * Provide a concise, human-readable summary of the failures. For each failure, include the project name, the error message, and a snippet of the error if available.
+    * Provide a concise, human-readable summary of the failures. For each failure, include the Android project name, the error message, and a snippet of the error if available.
 
 3. Root Cause Analysis:
     * For each distinct failure, perform a root cause analysis.
     * Use code search within the project path under the source directory to find the exact source code related to the failure.
-    * If source/ is empty, consider the source vanilla AOSP (code)
+    * If /source is empty, consider the source vanilla AOSP (code)
       * Use web search to query for similar error patterns on Android Code Search (e.g., https://cs.android.com/ main branch).
-    * for each relevance source, capture it for later adding into the "References" section of the code fix summaries.
+    * For each relevant source, capture it for later adding into the "References" section of the code fix summaries.
     * For each error, provide and Error Class: (e.g., Build Logic, Syntax, or Compatibility)
     * For each error, provide the "Why": Why is this happening? (e.g., "The CarUserManager API was deprecated in API 33 but is still being called here").
 
 4. Propose Code Fixes:
     * Based on your analysis, propose specific code fixes.
     * Use the /gemini-assist directory (use existing or create new if not exist).
-    * For each issue, create a single local file named gemini_proposed_fixes_{error_ID/unique_identifier}_{timestamp}.md.
+    * For each issue, create a single local file named gemini_proposed_fix_{error_ID/unique_identifier}_{timestamp}.md and store in /gemini-assist.
     * For each proposed fix, include the file path, the original code block, the suggested replacement code block, and references used for this finding.
     * Do not attempt to create a pull request, commit, or apply the changes directly.
 

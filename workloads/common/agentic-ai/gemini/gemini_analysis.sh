@@ -17,6 +17,8 @@
 # Description:
 # Use gemini AI assistant in headless mode.
 #
+set -o pipefail
+
 source "$(dirname "${BASH_SOURCE[0]}")"/gemini_environment.sh "$0"
 
 RESULT=0
@@ -43,11 +45,12 @@ function gemini_analysis() {
     if [ -n "${GEMINI_ANALYSIS_PATH}" ]; then
         cd "${GEMINI_ANALYSIS_PATH}" || exit
     fi
-    if ! eval "cat ${prompt_file} | ${GEMINI_COMMAND_LINE} > ${GEMINI_OUTPUT_FILE_NAME}"; then
-        RESULT="$?"
-        echo -e "${RED}ERROR: analysis failed.${NC}"
-    else
+    cat "${prompt_file}" | eval "${GEMINI_COMMAND_LINE}" | tee "${GEMINI_OUTPUT_FILE_NAME}"
+    RESULT=$?
+    if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
+    else
+        echo -e "${RED}ERROR: analysis failed.${NC}"
     fi
     if [ -n "${GEMINI_ANALYSIS_PATH}" ]; then
         cd - || exit

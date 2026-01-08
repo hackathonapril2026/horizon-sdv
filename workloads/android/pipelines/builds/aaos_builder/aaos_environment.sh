@@ -162,7 +162,7 @@ else
 fi
 
 # Disk space ceiling, remove older build targets if insufficient space.
-DISK_SPACE_WATERMARK=${DISK_SPACE_WATERMARK:-88}
+DISK_SPACE_WATERMARK=${DISK_SPACE_WATERMARK:-85}
 if [[ "${AAOS_LUNCH_TARGET}" =~ "rpi" ]]; then
     DISK_SPACE_WATERMARK=78
 fi
