@@ -226,6 +226,11 @@ pipeline {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
                     set +x
+                    if [ "${ABFS_CACHED_BUILD}" = "true" ]; then
+                      ln -sf /aaos-cache/abfs source
+                    else
+                      ln -sf /abfs source
+                    fi
                     export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
@@ -233,6 +238,12 @@ pipeline {
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
+
+                    if [ ! -d gemini-assist ]; then
+                      echo "ERROR: analysis did not create the gemini-assist content"
+                      ls -la
+                      exit 1
+                    fi
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

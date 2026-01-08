@@ -133,6 +133,13 @@ cvdPipeline(
                 export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                 ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
                 ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
+
+                if [ ! -d gemini-assist ]; then
+                  echo "ERROR: analysis did not create the gemini-assist content"
+                  ls -la
+                  exit 1
+                fi
+
                 export GEMINI_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
                 export GEMINI_ARTIFACT_STORAGE_SOLUTION="${CTS_ARTIFACT_STORAGE_SOLUTION}"
                 export STORAGE_LABELS="${STORAGE_LABELS}"

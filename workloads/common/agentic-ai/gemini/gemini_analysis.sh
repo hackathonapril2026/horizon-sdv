@@ -46,7 +46,7 @@ function gemini_analysis() {
         cd "${GEMINI_ANALYSIS_PATH}" || exit
     fi
     cat "${prompt_file}" | eval "${GEMINI_COMMAND_LINE}" | tee "${GEMINI_OUTPUT_FILE_NAME}"
-    RESULT=$?
+    RESULT=${PIPESTATUS[1]}
     if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
     else
