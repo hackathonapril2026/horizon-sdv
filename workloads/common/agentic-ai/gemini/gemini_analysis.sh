@@ -47,11 +47,13 @@ function gemini_analysis() {
     if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
         if [ ! -d "${WORKSPACE}"/gemini-assist ]; then
-            echo "ERROR: analysis did not create the gemini-assist content"
+            echo -e "${RED}ERROR: analysis did not create the gemini-assist content${NC}"
+            ls -la
             RESULT=1
         fi
-    else
-        echo -e "${RED}ERROR: analysis failed, refer to gemini-client-error.json.${NC}"
+    fi
+    if [ "${RESULT}" -ne 0 ]; then
+        echo -e "${RED}ERROR: analysis failed.${NC}"
         cp -f /tmp/gemini-client-error-*.json "${WORKSPACE}"/gemini-client-error.json || true
     fi
 }

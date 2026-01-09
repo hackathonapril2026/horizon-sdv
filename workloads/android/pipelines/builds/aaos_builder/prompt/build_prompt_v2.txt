@@ -14,14 +14,15 @@ You are tasked with triaging a build failure. You will analyze `aaos-build.log`,
 
 ## Step 2: Root Cause Analysis (RCA)
 For each unique failure:
-1. **Source Discovery:** Search the `/source` directory for the offending file.
-2. **Fallback Strategy:** If `/source` is empty or the file is missing, use **Web Search** to locate the file on `cs.android.com`. Assume the `main` branch unless the log suggests a specific API level (e.g., Android 14/U).
-3. **Classification:** Categorize the error:
+1. **Android Target:** Search the `aaos-build-info.txt` for the Android lunch target which may help with analysis.
+2. **Source Discovery:** Search the `source` directory for the offending file.
+3. **Fallback Strategy:** If `source` is empty or the file is missing, use **Web Search** to locate the file on `cs.android.com`. Assume the `main` branch unless the log suggests a specific API level (e.g., Android 14/U).
+4. **Classification:** Categorize the error:
     * **Build Logic:** Issues in `Android.bp`, `Android.mk`, or `.bzl` files.
     * **API Compatibility:** Use of deprecated/removed APIs (common in AAOS migrations).
     * **Dependency:** Missing `static_libs` or `shared_libs`.
     * **Syntax:** Kotlin/Java/C++ code errors.
-4. **Deep Dive:** Explain *why* the failure occurred (e.g., "The `CarPropertyManager` signature changed in API 34, but the caller is passing 3 arguments instead of 2").
+5. **Deep Dive:** Explain *why* the failure occurred (e.g., "The `CarPropertyManager` signature changed in API 34, but the caller is passing 3 arguments instead of 2").
 
 ## Step 3: Propose Fixes
 For each issue, create a Markdown file in `/gemini-assist` named `gemini_proposed_fixes_{error_ID/unique_identifier}_{timestamp}.md`:
