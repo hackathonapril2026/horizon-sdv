@@ -27,6 +27,7 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
   - [Section #3f - Argo CD Access via Keycloak Groups](#section-3f---argo-cd-access-via-keycloak-groups)
   - [Section #3g - Headlamp Access via Keycloak Groups](#section-3g---headlamp-access-via-keycloak-groups)
   - [Section #3h - Grafana Access via Keycloak Groups](#section-3h---grafana-access-via-keycloak-groups)
+  - [Section #3i - MCP Gateway Registry Access via Keycloak Groups](#section-3i---mcp-gateway-registry-access-via-keycloak-groups)
 - [Section #4 - Run Cluster Apps](#section-4---run-cluster-apps)
   - [Section #4a - Horizon Landing Page](#section-4a---horizon-landing-page)
   - [Section #4b - Argo CD](#section-4b---argo-cd)
@@ -36,6 +37,7 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
   - [Section #4f - MTK connect](#section-4f---mtk-connect)
   - [Section #4g - Headlamp](#section-4g---headlamp)
   - [Section #4h - Grafana](#section-4h---grafana)
+  - [Section #4i - MCP Gateway Registry](#section-4i---mcp-gateway-registry)
 - [Section #5 - Troubleshooting](#section-5---troubleshooting)
   - [Section #5a - Keycloak sign-in failure](#section-5a---keycloak-sign-in-failure)
   - [Section #5b - Terraform destroy failure](#section-5b---terraform-destroy-failure)
@@ -555,6 +557,41 @@ Follow the below steps to assign a user to required Keycloak group,
 4. Verify Group Assignment
    - The group should now appear under the user's "Group Membership".
 
+### Section #3i - MCP Gateway Registry Access via Keycloak Groups
+This section includes the steps to assign a user to a Keycloak group to enable MCP Gateway Registry access. Group membership determines the level of access granted to the user.
+
+#### Available Groups
+Below table details the Keycloak to MCP Gateway Registry mapping with their access level granted to users within the respective groups.
+
+| Keycloak Group                                 | Access Level                                                                   |
+|------------------------------------------------|--------------------------------------------------------------------------------|
+| `horizon-mcp-gateway-registry-admins`  | Full admin access for both UI and API. Add new or Edit registered MCP servers and agents, and other admin permissions        |
+| `horizon-mcp-gateway-registry-users`         | View-only access for UI to view existing MCP Servers and agents added by admins. Full usage access for MCP servers and agents. Read-only access for API.               |
+
+#### Steps to Assign a User to a Group
+>[!NOTE]
+>Users not assigned to any group can log in to Web UI but cannot see any MCP servers or agents.
+
+Follow the below steps to assign a user to required Keycloak group,
+
+1. Keycloak UI can be accessed here from the Landing page under 'Admin Applications': `https://<SUB_DOMAIN>.<HORIZON_DOMAIN>`
+   - Login to Keycloak as admin.   
+      <img src="images/keycloak_launch.png" width="325" />
+2. Find the User
+   - Go to `Users` in the left sidebar.
+   - Use the search bar to locate the user.
+   - Click on the username to open their details.
+3. Assign the Group
+   - **horizon-mcp-gateway-registry-admins** or **horizon-mcp-gateway-registry-users**
+      - Click on the **Groups** tab.
+      - Click on **Join Group** which opens a new pop-up window.
+      - Select the group `horizon-mcp-gateway-registry-admins` or `horizon-mcp-gateway-registry-users`.
+      - Click **Join**.   
+         <img src="images/keycloak_mcp_gateway_registry_groups.png" width="325" />
+4. Verify Group Assignment
+   - The group should now appear under the user's "Group Membership".
+
+
 ## Section #4 - Run Cluster Apps
 This section details how to sign in to and use cluster applications, including their functionalities within the cluster environment.
 
@@ -677,6 +714,19 @@ Grafana is an open-source platform for monitoring and observability that enables
 
 Below is a view of the Grafana homepage,   
 <img src="images/grafana_home.png" width="750" />
+
+### Section #4i - MCP Gateway Registry
+MCP Gateway Registry is a centralized platform for managing, monitoring and authenticating to MCP (Model Context Protocol) servers and agents deployed in Horizon cluster or other environments.
+
+1. To Access MCP Gateway Registry, directly go to `https://mcp.<SUB_DOMAIN>.<HORIZON_DOMAIN>`.
+2. Click on "Login with Keycloak" button.   
+   <img src="images/mcp_gateway_registry_login_page.png" width="325" />
+3. Login using google sign-in.   
+   <img src="images/horizon_login_with_google.png" width="300" /> 
+
+Below is a view of the MCP Gateway Registry homepage where you should see the pre-registered gerrit-mcp-server,   
+<img src="images/mcp_gateway_registry_home_page.png" width="750" />
+
 
 ## Section #5 - Troubleshooting
 

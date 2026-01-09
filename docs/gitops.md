@@ -11,6 +11,8 @@
     - [Gerrit](#gerrit)
     - [MTK Connect](#mtk-connect)
     - [Headlamp](#headlamp)
+    - [Gerrit MCP Server](#gerrit-mcp-server)
+    - [MCP Gateway Registry](#mcp-gateway-registry)
     - [Landing Page](#landing-page)
 - [Dependencies](#dependencies)
     - [Dynamic PVC Provisioner and Releaser](#dynamic-pvc-provisioner-and-releaser)
@@ -18,6 +20,7 @@
     - [Zookeeper](#zookeeper)
     - [MongoDB](#mongodb)
     - [Gerrit Operator](#gerrit-operator)
+    - [Gerrit MCP Server](#gerrit-mcp-server)
     - [External Secrets](#external-secrets)
     - [External DNS](#external-dns)
     - [OAuth2 Proxy](#oauth-proxy)
@@ -31,7 +34,7 @@ GitOps is a deployment approach that uses git as the source of truth for infrast
 
 ## GitOps in Horizon SDV project
 
-In the Horizon SDV platform, GitOps is used to manage applications and their dependencies using ArgoCD. The platform includes applications such as Keycloak, Gerrit, Jenkins, MTK Connect, and LandingPage, along with dependencies like Dynamic PVC Provisioner and Releaser, PostgreSQL, Zookeeper, MongoDB, Gerrit Operator, External DNS, OAuth2 Proxy, Token Injector and several custom Post Jobs. By managing these components within a GitOps workflow, the platform ensures consistent, automated, and scalable deployments.
+In the Horizon SDV platform, GitOps is used to manage applications and their dependencies using ArgoCD. The platform includes applications such as Keycloak, Gerrit, Jenkins, MTK Connect, MCP Gateway Registry and LandingPage, along with dependencies like Dynamic PVC Provisioner and Releaser, PostgreSQL, Zookeeper, MongoDB, Gerrit Operator, Gerrit MCP Server, External DNS, OAuth2 Proxy, Token Injector and several custom Post Jobs. By managing these components within a GitOps workflow, the platform ensures consistent, automated, and scalable deployments.
 
 
 ## GitOps deployment process
@@ -231,6 +234,48 @@ Headlamp is deployed by helm chart. During installation, an initial configuratio
 #### Configuration
 To Enable authentication via Keycloak (SSO), the `keycloak-post-headlamp` post-job is executed, creates and configures required client, client scopes, user groups on Keycloak to enable SSO authentication. This is enabled by using OAuth2 Proxy and a custom Nginx based token injector solution.
 
+
+### Gerrit MCP Server
+
+#### URL
+This app is not exposed via a public URL.
+
+#### Purpose
+Gerrit MCP Server is used to facilitate communication between AI tools and the Gerrit code review system. It provides a standardized API interface for AI tools to perform operations such as code reviews, submissions, and other interactions with Gerrit.
+
+#### Installation
+Gerrit MCP Server is built from [source code](https://gerrit.googlesource.com/gerrit-mcp-server) during platform infra deployment using `terraform/modules/sdv-container-images` module and deployed as an application using a custom Helm chart config `gitops/templates/gerrit-mcp-server.yaml` and `gitops/apps/gerrit-mcp-server`, created for Horizon SDV project.
+
+#### Configuration
+No additional configuration or integration with other applications is required.
+
+Note that Gerrit MCP Server depends on Gerrit being installed and configured. Also, since it does not have any authentication mechanism of its own, it relies on MCP Gateway Registry's authentication and authorization system to control access.
+
+
+### MCP Gateway Registry
+
+#### URL
+https://mcp.<ENV_NAME>.<HORIZON_DOMAIN>
+
+Ex: https://mcp.demo.horizon-sdv.com
+
+#### Purpose
+MCP Gateway Registry is a centralized application for managing, monitoring and authenticating to MCP (Model Context Protocol) servers and agents deployed in Horizon platform or other environments.
+
+#### Installation
+MCP Gateway Registry is deployed using official prebuilt [container images](https://hub.docker.com/u/mcpgateway), with a custom helm chart config `gitops/templates/mcp-gateway-registry.yaml` and `gitops/apps/mcp-gateway-registry`, created for Horizon SDV project.
+
+It uses the folowing container images:
+- mcpgateway/registry:v1.6.0
+- mcpgateway/auth-server:v1.6.0
+- mcpgateway/mcpgw-server:v1.6.0
+
+During installation, an initial configuration is applied to setup required resources using `gitops/templates/mcp-gateway-registry-init.yaml`.
+
+#### Configuration
+To enable authentication via Keycloak, the `keycloak-post-mcp-gateway-registry` post-job is executed, which creates and configures the necessary clients, admin user, groups, and client mappers in Keycloak. It also generates and updates the required client secrets in Kubernetes for secure communication.
+
+
 ## Dependencies
 
 ### Dynamic PVC Provisioner and Releaser
@@ -268,6 +313,7 @@ A collection of scripts that handle application-specific configurations when sta
 - **keycloak-post-jenkins** – Configures Jenkins authentication with Keycloak by generating and updating the necessary secret in Kubernetes for secure communication.
 - **keycloak-post-gerrit** – Prepares a gerrit-admin service account in Keycloak for Gerrit authentication.
 - **keycloak-post-mtk-connect** – Integrates Keycloak with MTK Connect using SAML for centralized authentication.
+- **keycloak-post-mcp-gateway-registry** – Configures authentication with Keycloak by creating and updating the necessary clients, admin user, groups and client mappers in Keycloak. Then generating and updating the necessary client secrets in Kubernetes for secure communication.
 - **mtk-connect-post** – Configures MTK Connect after installation, ensuring it is properly set up for use.
 - **mtk-connect-post-key** – Generates and configures necessary API keys for MTK Connect.
 - **gerrit-post** – Uses the gerrit-admin account to perform the initial setup and configuration of Gerrit.
