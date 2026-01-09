@@ -42,18 +42,17 @@ function gemini_analysis() {
 
     # Start analysis
     echo -e "${GREEN}Starting analysis using ${prompt_file}${NC}"
-    if [ -n "${GEMINI_ANALYSIS_PATH}" ]; then
-        cd "${GEMINI_ANALYSIS_PATH}" || exit
-    fi
     cat "${prompt_file}" | eval "${GEMINI_COMMAND_LINE}" | tee "${GEMINI_OUTPUT_FILE_NAME}"
     RESULT=${PIPESTATUS[1]}
     if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
+        if [ ! -d "${WORKSPACE}"/gemini-assist ]; then
+            echo "ERROR: analysis did not create the gemini-assist content"
+            RESULT=1
+        fi
     else
-        echo -e "${RED}ERROR: analysis failed.${NC}"
-    fi
-    if [ -n "${GEMINI_ANALYSIS_PATH}" ]; then
-        cd - || exit
+        echo -e "${RED}ERROR: analysis failed, refer to gemini-client-error.json.${NC}"
+        cp -f /tmp/gemini-client-error-*.json "${WORKSPACE}"/gemini-client-error.json || true
     fi
 }
 

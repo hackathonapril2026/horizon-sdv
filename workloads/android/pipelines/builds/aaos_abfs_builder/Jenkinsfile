@@ -238,16 +238,11 @@ pipeline {
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
-
-                    if [ ! -d gemini-assist ]; then
-                      echo "ERROR: analysis did not create the gemini-assist content"
-                      ls -la
-                      exit 1
-                    fi
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
                 archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                archiveArtifacts artifacts: 'gemini-client-error-*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
               }
             }
           }

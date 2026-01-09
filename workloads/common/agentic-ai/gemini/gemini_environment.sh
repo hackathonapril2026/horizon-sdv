@@ -32,7 +32,6 @@
 #   GEMINI_COMMAND_LINE: Gemini CLI command line.
 #   GEMINI_CLI_VERSION: default version of gemini-cli to install.
 #   GEMINI_OUTPUT_FILE_NAME: File to capture gemini-cli command output.
-#   GEMINI_ANALYSIS_PATH: Path in which to start gemini cli.
 #   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
 #
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt.txt}
@@ -43,7 +42,6 @@ GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME:-headless_output_$(date +%Y%m%
 if [ -z "${WORKSPACE}" ]; then
     WORKSPACE="${HOME}"
 fi
-GEMINI_ANALYSIS_PATH=${GEMINI_ANALYSIS_PATH:-${WORKSPACE}}
 GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION:-GCS_BUCKET}
 
 # Options that must be env variables for gemini cli to operate.
