@@ -46,10 +46,19 @@ function gemini_analysis() {
     RESULT=${PIPESTATUS[1]}
     if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
-        if [ ! -d "${WORKSPACE}"/gemini-assist ]; then
-            echo -e "${RED}ERROR: analysis did not create the gemini-assist content${NC}"
-            ls -la
-            RESULT=1
+        if [ ! -d "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}" ]; then
+            echo "${ORANGE}Directory ${GEMINI_ARTIFACT_PATH} missing, check if analysis just forgot ....${NC}"
+            # Check if a file matching expected analysis file format.
+            if compgen -G "${GEMINI_ARTIFACT_FILES_WILDCARD}" > /dev/null; then
+                mkdir -p "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
+                mv "${GEMINI_ARTIFACT_FILES_WILDCARD}" "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
+                echo "${ORANGE}Directory ${GEMINI_ARTIFACT_PATH} created and file(s) moved:.${NC}"
+                ls "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
+            else
+                echo -e "${RED}ERROR: analysis did not create the gemini-assist content${NC}"
+                ls -la
+                RESULT=1
+            fi
         fi
     fi
     if [ "${RESULT}" -ne 0 ]; then

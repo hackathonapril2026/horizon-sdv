@@ -33,6 +33,8 @@
 #   GEMINI_CLI_VERSION: default version of gemini-cli to install.
 #   GEMINI_OUTPUT_FILE_NAME: File to capture gemini-cli command output.
 #   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
+#   GEMINI_ARTIFACT_PATH: Directory for Gemini to create analysis results.
+#   GEMINI_ARTIFACT_FILES_WILDCARD: Wildcard in case gemini fails to create the analysis in correct path.
 #
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt.txt}
 GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE:-gemini --yolo --debug --output-format json}
@@ -43,6 +45,8 @@ if [ -z "${WORKSPACE}" ]; then
     WORKSPACE="${HOME}"
 fi
 GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION:-GCS_BUCKET}
+GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH:-gemini-assist}
+GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD:-gemini*.md}
 
 # Options that must be env variables for gemini cli to operate.
 export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
@@ -107,6 +111,9 @@ case "$0" in
         VARIABLES+="
         GEMINI_ARTIFACT_ROOT_NAME=${GEMINI_ARTIFACT_ROOT_NAME}
         GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION}
+
+        GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH}
+        GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD}
 
         BUILD_NUMBER=${BUILD_NUMBER}
         JOB_NAME=${JOB_NAME}
