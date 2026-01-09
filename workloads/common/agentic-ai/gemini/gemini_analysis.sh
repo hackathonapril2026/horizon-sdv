@@ -47,16 +47,18 @@ function gemini_analysis() {
     if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
         if [ ! -d "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}" ]; then
-            echo "${ORANGE}Directory ${GEMINI_ARTIFACT_PATH} missing, check if analysis just forgot ....${NC}"
+            echo -e "${ORANGE}Directory ${GEMINI_ARTIFACT_PATH} missing, check if analysis just forgot ....${NC}"
             # Check if a file matching expected analysis file format.
             if compgen -G "${GEMINI_ARTIFACT_FILES_WILDCARD}" > /dev/null; then
                 mkdir -p "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
-                mv "${GEMINI_ARTIFACT_FILES_WILDCARD}" "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
-                echo "${ORANGE}Directory ${GEMINI_ARTIFACT_PATH} created and file(s) moved:.${NC}"
+                # shellcheck disable=SC2086
+                mv ${GEMINI_ARTIFACT_FILES_WILDCARD} "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
+                echo -e "${ORANGE}Directory ${GEMINI_ARTIFACT_PATH} created and file(s) moved:.${NC}"
                 ls "${WORKSPACE}"/"${GEMINI_ARTIFACT_PATH}"
             else
-                echo -e "${RED}ERROR: analysis did not create the gemini-assist content${NC}"
-                ls -la
+                echo -e "${RED}ERROR: analysis did not create the ${GEMINI_ARTIFACT_PATH} content${NC}"
+                echo -e "${RED}Review directory content for non-standard markdown reports:${NC}"
+                ls -l
                 RESULT=1
             fi
         fi
