@@ -184,8 +184,8 @@ git fetch https://android.googlesource.com/platform/build/soong refs/changes/92/
     }
 
     separator {
-      name('Agentic AI: Configuration')
-      sectionHeader('Agentic AI: Configuration')
+      name('Agentic AI: Configuration (Experimental)')
+      sectionHeader('Agentic AI: Configuration (Experimental)')
       sectionHeaderStyle("${HEADER_STYLE}")
       separatorStyle("${SEPARATOR_STYLE}")
     }

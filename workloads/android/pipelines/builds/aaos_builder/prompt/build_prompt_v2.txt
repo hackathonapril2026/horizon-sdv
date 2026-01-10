@@ -15,7 +15,9 @@ You are tasked with triaging a build failure. You will analyze `aaos-build.log`,
 ## Step 2: Root Cause Analysis (RCA)
 For each unique failure:
 1. **Android Target:** Search the `aaos-build-info.txt` for the Android lunch target which may help with analysis.
-2. **Source Discovery:** Search the `source` directory for the offending file.
+2. **Source Discovery:** Use the vanilla AOSP (code) to search for the problematic source code and file.
+    * Use web search to query for similar error patterns on Android Code Search (e.g., https://cs.android.com/ main branch).
+    * For each relevant file, capture it for later adding into the "References" section of the code fix summaries.
 3. **Fallback Strategy:** If `source` is empty or the file is missing, use **Web Search** to locate the file on `cs.android.com`. Assume the `main` branch unless the log suggests a specific API level (e.g., Android 14/U).
 4. **Classification:** Categorize the error:
     * **Build Logic:** Issues in `Android.bp`, `Android.mk`, or `.bzl` files.

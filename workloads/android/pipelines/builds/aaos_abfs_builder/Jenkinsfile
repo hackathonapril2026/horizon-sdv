@@ -225,12 +225,6 @@ pipeline {
               maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
-                    set +x
-                    if [ "${ABFS_CACHED_BUILD}" = "true" ]; then
-                      ln -sf /aaos-cache/abfs source
-                    else
-                      ln -sf /abfs source
-                    fi
                     export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"

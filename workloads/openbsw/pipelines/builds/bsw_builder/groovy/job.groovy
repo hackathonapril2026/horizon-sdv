@@ -274,8 +274,8 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
     }
 
     separator {
-      name('Agentic AI: Configuration')
-      sectionHeader('Agentic AI: Configuration')
+      name('Agentic AI: Configuration (Experimental)')
+      sectionHeader('Agentic AI: Configuration (Experimental)')
       sectionHeaderStyle("${HEADER_STYLE}")
       separatorStyle("${SEPARATOR_STYLE}")
     }

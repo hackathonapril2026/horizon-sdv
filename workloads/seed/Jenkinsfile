@@ -196,8 +196,8 @@ pipeline {
            trim: true)
 
     separator(
-      name: "Agentic-AI",
-      sectionHeader: "Agentic-AI",
+      name: 'Agentic AI: Configuration (Experimental)',
+      sectionHeader: 'Agentic AI: Configuration (Experimental)',
       separatorStyle: "${SEPARATOR_STYLE}",
       sectionHeaderStyle: "${HEADER_STYLE}"
     )
