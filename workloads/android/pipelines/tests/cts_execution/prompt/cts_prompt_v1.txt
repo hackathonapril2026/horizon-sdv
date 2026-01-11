@@ -5,11 +5,6 @@ Instructions:
 
 1. Review Test Results:
     * The test results are located in the directory: /test-results.
-    * The zip archive in /test-results contains the full CTS results.
-    * The summary results are available in /test-results/invocation_summary.txt together with /test-results/test_result_failures_suite.html
-    * The Wifi status is available within /test-results/wifi_connection_status.log.
-    * The /test-results/cts_execution_parameters.txt provides details of parameters and runtime, including Android and CTS versions.
-    * Use /test-results/cvd directories to review status of Cuttlefish Virtual Devices and device kernel logs.
     * Assume the results are in a standard format (XML, HTML or plain text).
 
 2. Categorize Failures:
@@ -17,11 +12,13 @@ Instructions:
 
 3. Summarize Errors:
     * Provide a concise, human-readable summary of the failures. For each failure, include the test name, the error message, and a snippet of the stack trace if available.
+    * Ensure references have correct links for MarkDown.
 
 4. Root Cause Analysis:
     * For each distinct failure, perform a root cause analysis.
     * Use web search to query for similar error patterns or stack traces on Android Code Search (e.g., https://cs.android.com/).
-    * Use code search within the source vanilla AOSP (code) and Android Issue Tracker
+    * Use local file and code search within the project path /source to find the exact source code related to the failure.
+    * If /source is empty, consider the source vanilla AOSP (code)
     * for each relevance source, capture it for later adding into the "References" section of the code fix summaries.
 
 5. Propose Code Fixes:
@@ -49,4 +46,4 @@ Example Output Format for `gemini_proposed_fixes_{error_ID/unique_identifier}_{t
 3 
 4 # References:
 5 - [AOSP Code Search - File.java](https://cs.android.com/android/platform/superproject/main/+/main:development/gki/Android.bp) 
-6 - [Android Issue Tracker](https://issuetracker.google.com/issues?q=status:open%20componentid:190923&s=created_time:desc)
+6  

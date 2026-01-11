@@ -287,15 +287,15 @@ pipeline {
                     export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                    export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-./workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt}"
+                    export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt}"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
-                    ./workloads/common/agentic-ai/gemini/gemini_initialise.sh
-                    ./workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                    "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
+                    "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
                 archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                archiveArtifacts artifacts: 'gemini-client-error-*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
               }
             }
           }

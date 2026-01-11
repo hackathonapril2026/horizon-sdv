@@ -65,9 +65,7 @@ function gemini_analysis() {
     fi
     if [ "${RESULT}" -ne 0 ]; then
         echo -e "${RED}ERROR: analysis failed.${NC}"
-        ls -l /tmp/gemini-client-error-*.json
-        cp -f /tmp/gemini-client-error-*.json "${WORKSPACE}"/gemini-client-error.json || true
-        ls -l "${WORKSPACE}"
+        zip "${WORKSPACE}"/gemini-client-error.zip /tmp/gemini-client-error-*.json || true
     fi
 }
 
