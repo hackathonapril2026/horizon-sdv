@@ -22,12 +22,12 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
   - [Section #3a - Terraform Workflow Prerequisites](#section-3a---terraform-workflow-prerequisites)
   - [Section #3b - Setup Terraform Workflow](#section-3b---setup-terraform-workflow)
   - [Section #3c - Post Terraform Workflow Setup](#section-3c---post-terraform-workflow-setup)
-  - [Section #3d - Setup Keycloak](#section-3d---setup-keycloak)
-  - [Section #3e - Jenkins Access via Keycloak Groups](#section-3e---jenkins-access-via-keycloak-groups)
-  - [Section #3f - Argo CD Access via Keycloak Groups](#section-3f---argo-cd-access-via-keycloak-groups)
-  - [Section #3g - Headlamp Access via Keycloak Groups](#section-3g---headlamp-access-via-keycloak-groups)
-  - [Section #3h - Grafana Access via Keycloak Groups](#section-3h---grafana-access-via-keycloak-groups)
-  - [Section #3i - MCP Gateway Registry Access via Keycloak Groups](#section-3i---mcp-gateway-registry-access-via-keycloak-groups)
+  - [Section #3d - Connect to GKE via Connect Gateway](#section-3d---connect-to-gke-via-connect-gateway)
+  - [Section #3e - Setup Keycloak](#section-3d---setup-keycloak)
+  - [Section #3f - Jenkins Access via Keycloak Groups](#section-3e---jenkins-access-via-keycloak-groups)
+  - [Section #3g - Argo CD Access via Keycloak Groups](#section-3f---argo-cd-access-via-keycloak-groups)
+  - [Section #3h - Headlamp Access via Keycloak Groups](#section-3g---headlamp-access-via-keycloak-groups)
+  - [Section #3i - Grafana Access via Keycloak Groups](#section-3h---grafana-access-via-keycloak-groups)
 - [Section #4 - Run Cluster Apps](#section-4---run-cluster-apps)
   - [Section #4a - Horizon Landing Page](#section-4a---horizon-landing-page)
   - [Section #4b - Argo CD](#section-4b---argo-cd)
@@ -251,10 +251,36 @@ Once in APIs & Services, click on OAuth consent screen to start the setup proces
 4. Provide Name as "Horizon".
 5. Under Authorized redirect URIs enter the URI which points google endpoint of Keycloak.   
    Example: `https://<SUB_DOMAIN>.<HORIZON_DOMAIN>/auth/realms/horizon/broker/google/endpoint`.
-6. Clicking on CREATE opens a pop-up window containing client ID and secret which can be copied and saved locally to a file or download the credential detail as a JSON file. Click on OK for the pop-up window to close.    
+6. Clicking on CREATE opens a pop-up window containing client ID and secret which can be copied and saved locally to a file or download the credential detail as a JSON file. Click on OK for the pop-up window to close.  
+   > **Note:** Please ensure you save the client secret immediately. For security reasons, the secret will be hidden later and cannot be copied again.   
    <img src="images/gcp_oauth_client_details.png" width="325" />
 7. The credential will appear Under OAuth 2.0 Client IDs as below and credential details can be viewed and edited by clicking on the Name of the OAuth 2.0 Client ID.   
    <img src="images/gcp_oauth_client_list.png" width="325" />
+
+<details>
+<summary><strong>Managing Client Secret (Rotation & Storage)</strong></summary>
+
+<br>
+
+**If you lose the secret or need to rotate it:**
+1. Naviagte to **APIs & Services** and click on **Credentials**.
+2. Click on the name of your OAuth 2.0 Client ID (Horizon - SDV) in the Credentials list.
+3. Click the **Add secret** button.
+4. Copy the new **Client secret** and save it for future use.
+5. Click on **Disable** and **Delete** (Bin icon) the old Client secret.
+6. Click **Save**.
+7. This will immediately revoke the old client secret and generate a new one.
+
+**Store in GCP Secret Manager:**
+1.  Navigate to **Security** > **Secret Manager** in the GCP Console.
+2.  Click **CREATE SECRET**.
+3.  Name the secret (e.g., `oauth2-client-secret`).
+4.  In the **Secret value** field, paste the Client Secret you copied earlier.
+5.  Click **Create secret**.
+   
+> **Important:** If you reset the OAuth Client secret manually in the future, you must manually add a new version to this Secret in Secret Manager with the new value. Terraform will not automatically update this value as the secret is generated outside of Terraform.
+
+</details>
 
 ## Section #3 - Terraform Workflow
 This section covers the steps for deploying Horizon platform by running Terraform workflow.
@@ -346,7 +372,24 @@ To make your Cloud DNS zone active and reachable on the internet, you must updat
 
 The process may differ based on your Domain Registrar.
 
-### Section #3d - Setup Keycloak
+### Section #3d - Connect to GKE via Connect Gateway
+Follow the steps mentioned in this section to connect to the GKE cluster using the Connect Gateway.   
+
+1. Install the pre-requisite tools `gcloud` (with `gke-gcloud-auth-plugin` component) and `kubectl` CLI tools.
+2. Authenticate to Google Cloud using below command,
+    ```
+    gcloud auth login
+    ```
+3. Use the Fleet membership name to generate the credentials. Replace `<MEMBERSHIP_NAME>` with your GKE cluster name.
+    ```
+    gcloud container fleet memberships get-credentials <MEMBERSHIP_NAME> --project=<GCP_PROJECT_ID>
+    ```
+4. Verify the connection using below command,
+    ```
+    kubectl get nodes
+    ```
+
+### Section #3e - Setup Keycloak
 Follow the steps mentioned in this section once the cluster is provisioned and is running successfully to configure Keycloak.
 
 #### Login as Horizon admin
@@ -406,7 +449,7 @@ After logging in as the Horizon admin, follow these steps to create a human user
 
 Repeat the above steps to add additional users with the required access privilege level.
 
-### Section #3e - Jenkins Access via Keycloak Groups
+### Section #3f - Jenkins Access via Keycloak Groups
 >[!NOTE]
 >Admin access to Keycloak is required for this section.
 
@@ -457,7 +500,7 @@ Follow the below steps to assign a user to required Keycloak group,
 4. Verify Group Assignment
    - The group should now appear under the user's "Group Membership".
 
-### Section #3f - Argo CD Access via Keycloak Groups
+### Section #3g - Argo CD Access via Keycloak Groups
 This section includes the steps to assign a user to a Keycloak group to enable Argo CD access. Group membership determines the level of access granted to the user.
 
 #### Available Groups
@@ -490,7 +533,7 @@ Follow the below steps to assign a user to required Keycloak group,
 4. Verify Group Assignment
    - The group should now appear under the user's "Group Membership".
 
-### Section #3g - Headlamp Access via Keycloak Groups
+### Section #3h - Headlamp Access via Keycloak Groups
 This section includes the steps to assign a user to a Keycloak group to enable Headlamp access. Group membership determines the level of access granted to the user.
 
 #### Available Groups
@@ -523,7 +566,7 @@ Follow the below steps to assign a user to required Keycloak group,
 4. Verify Group Assignment
    - The group should now appear under the user's "Group Membership".
 
-### Section #3h - Grafana Access via Keycloak Groups
+### Section #3i - Grafana Access via Keycloak Groups
 This section includes the steps to assign a user to a Keycloak group to enable Grafana access. Group membership determines the level of access granted to the user. 
 
 #### Available Groups

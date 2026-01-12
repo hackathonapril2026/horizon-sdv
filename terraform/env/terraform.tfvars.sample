@@ -19,8 +19,6 @@
 #  
 #  Create a new file with name "terraform.tfvars" in the current directory.
 #  Enter the Secrets and other required details in "terraform.tfvars".
-#
-#  Base64 encoding is required for all variables with "b64" suffix.
 # =========================================================================
 
 # GCP Configuration 
