@@ -51,7 +51,7 @@ RUN apt-get update -y && \
     git-core gnupg graphviz htop iproute2 iputils-ping kmod less \
     lcov ninja-build python"${PYTHON_VERSION}" python3-full \
     python3-setuptools python3-pip python3-requests python3-venv \
-    python3-virtualenv rsync ruby-rubygems ssh sudo tar tmux unzip \
+    python3-virtualenv procps rsync ruby-rubygems ssh sudo tar tmux unzip \
     vim wget xz-utils zip && \
     apt-get update -y && apt install -y npm && \
     rm -rf /var/lib/apt/lists/*

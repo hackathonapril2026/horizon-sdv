@@ -1,4 +1,4 @@
-# Copyright (c) 2025 Accenture, All Rights Reserved.
+# Copyright (c) 2025-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -25,14 +25,22 @@ ARG TERRAFORM_CATEGORY=""
 ARG GCLOUD_CLI_VERSION="latest"
 ARG KUBECTL_VERSION="latest"
 
-# Install packages required for building AAOSP targets.
+# NODE required for gemini
+ARG NODEJS_VERSION
+
+# Install gemini-cli if enabled.
+ARG ENABLE_GEMINI_AI_ASSISTANT="false"
+ARG GEMINI_CLI_VERSION="latest"
+
+# Install common packages.
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends apt-utils && \
     apt-get -y upgrade && \
     apt-get install -y --no-install-recommends \
     apt-transport-https ca-certificates \
-    gnupg software-properties-common curl git sudo jq openssh-client && \
-    apt-get update -y && \
+    gnupg software-properties-common curl git sudo jq openssh-client procps \
+    zip unzip && \
+    apt-get update -y &&  apt install -y npm && \
     rm -rf /var/lib/apt/lists/*
 
 # The following installs gcloud sdk including gcloud storage required for uploading
@@ -76,3 +84,13 @@ WORKDIR /home/${USER}
 RUN git config --global user.email "abfs.jenkins@dummy.com" && \
     git config --global user.name "ABFS Jenkins" && \
     git config --global color.ui false
+
+# Node version manager
+RUN if [ "$ENABLE_GEMINI_AI_ASSISTANT" = "true" ]; then \
+      echo "\033[1;32mInstalling gemini-cli@${GEMINI_CLI_VERSION}\033[0m" && \
+      sudo npm cache clean -f && \
+      sudo npm install -g n && \
+      sudo n "${NODEJS_VERSION}" && \
+      sudo ln -sf /usr/local/bin/node /usr/local/bin/nodejs || true && \
+      sudo npm install -g @google/gemini-cli@${GEMINI_CLI_VERSION}; \
+    fi

@@ -35,6 +35,7 @@
 #   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
 #   GEMINI_ARTIFACT_PATH: Directory for Gemini to create analysis results.
 #   GEMINI_ARTIFACT_FILES_WILDCARD: Wildcard in case gemini fails to create the analysis in correct path.
+#   GEMINI_ADDITIONAL_ARTIFACTS: additional artifacts to store, eg. test-results
 #
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt.txt}
 GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE:-gemini --yolo --debug --output-format json}
@@ -47,6 +48,7 @@ fi
 GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION:-GCS_BUCKET}
 GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH:-gemini-assist}
 GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD:-gemini*.md}
+GEMINI_ADDITIONAL_ARTIFACTS=${GEMINI_ADDITIONAL_ARTIFACTS:-}
 
 # Options that must be env variables for gemini cli to operate.
 export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
@@ -81,6 +83,12 @@ GEMINI_ARTIFACT_LIST+=(
   "${WORKSPACE}/*.json"
 )
 
+# Store additional artifacts.
+if [ -n "${GEMINI_ADDITIONAL_ARTIFACTS}" ]; then
+    GEMINI_ARTIFACT_LIST+=(
+        "${GEMINI_ADDITIONAL_ARTIFACTS}"
+    )
+fi
 # Show variables that are applicable to each script.
 VARIABLES="Environment:
 "
@@ -114,6 +122,7 @@ case "$0" in
 
         GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH}
         GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD}
+        GEMINI_ADDITIONAL_ARTIFACTS=${GEMINI_ADDITIONAL_ARTIFACTS}
 
         BUILD_NUMBER=${BUILD_NUMBER}
         JOB_NAME=${JOB_NAME}

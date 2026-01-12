@@ -366,11 +366,15 @@ pipeline {
             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
               script {
                 replacements += [
+                  ['${ANDROID_BUILD_BUCKET_ROOT_NAME}', "${ANDROID_BUILD_BUCKET_ROOT_NAME}"],
                   ['${BUILDKIT_RELEASE_TAG}', "${BUILDKIT_RELEASE_TAG}"],
                   ['${GCLOUD_CLI_VERSION}', "${GCLOUD_CLI_VERSION}"],
                   ['${KUBECTL_VERSION}', "${KUBECTL_VERSION}"],
                   ['${DOCKER_CREDENTIALS_URL}', "${DOCKER_CREDENTIALS_URL}"],
-                  ['${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}', "${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}"]
+                  ['${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}', "${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}"],
+                  ['${ENABLE_GEMINI_AI_ASSISTANT}', "${ENABLE_GEMINI_AI_ASSISTANT}"],
+                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"],
+                  ['${NODEJS_VERSION}', "${NODEJS_VERSION}"]
                 ]
 
                 def files = sh(returnStdout: true, script: "find workloads/utilities -name '*.groovy'").trim().split('\n')

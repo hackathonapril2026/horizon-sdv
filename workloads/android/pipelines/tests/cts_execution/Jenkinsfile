@@ -129,8 +129,9 @@ cvdPipeline(
                 export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                 export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                 export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/tests/cts_execution/prompt/cts_prompt_v3.txt}"
+                export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/tests/cts_execution/prompt/cts_prompt_v1.txt}"
                 export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
+                export GEMINI_ADDITIONAL_ARTIFACTS="${WORKSPACE}/test-results/"
                 "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                 "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
                 export GEMINI_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
