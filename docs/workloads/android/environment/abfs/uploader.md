@@ -38,6 +38,10 @@ The action to perform to create, destroy, stop, start, restart server.
 - `DESTROY`: use this to delete the instance.
 - `STOP`|`START`|`RESTART`: useful for stopping expensive instances and starting when required.
 
+### `ABFS_LICENSE_B64`
+
+Google provided license file converted to base64. This is mandatory for `ABFS_TERRAFORM_ACTION` `APPLY` actions. Without this license, the ABFS uploaders will not be functional.
+
 ### `UPLOADER_COUNT`
 
 This defines the number of uploader instances to create in order to seed the server with the specific Android version.
@@ -87,10 +91,6 @@ The URL for Google Terraform modules for ABFS.
 ### `TERRAFORM_GITHUB_VERSION`
 
 The sha1 for Google Terraform modules for ABFS.
-
-### `ABFS_LICENSE_B64`
-
-This is a local override of the ABFS license that was created in GitHub environment secrets and stored as a kubernetes secret. It's purpose is to allow users test license updates locally, prior to updating GitHub, Terraform and ArgoCD to apply the license formally to the project.
 
 ### `ABFS_COS_IMAGE_REF`
 Defines the ABFS Containerized OS images used on server and uploader instances.

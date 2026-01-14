@@ -35,6 +35,11 @@ pipelineJob('Android/Environment/ABFS/Uploader Administration/Uploader Operation
         Use `APPLY` to create the server or update based on any changes made below.</p>''')
     }
 
+    nonStoredPassword {
+      name('ABFS_LICENSE_B64')
+      description('''<p><b>Mandatory:</b> Base64-encoded ABFS license file (required for <code>APPLY</code> actions).</p>''')
+    }
+
     stringParam {
       name('UPLOADER_COUNT')
       defaultValue('3')
@@ -109,13 +114,6 @@ pipelineJob('Android/Environment/ABFS/Uploader Administration/Uploader Operation
       name('TERRAFORM_GITHUB_VERSION')
       defaultValue('961f5aa3c3be87a242597cbd4bc08821f28a7085')
       description('''<p>ABFS Terraform GitHub repo sha1 version.</p>''')
-      trim(true)
-    }
-
-    stringParam {
-      name('ABFS_LICENSE_B64')
-      defaultValue('')
-      description('''<p>Optional: Base64 encoded version of the ABFS license file.</p>''')
       trim(true)
     }
 
