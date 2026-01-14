@@ -17,6 +17,15 @@
 # project ID, region, zone, network etc. Set up service accounts and
 # the required secrets.
 
+# Convert GitHub App private key to PKCS#8 format
+data "external" "pkcs8_converter" {
+  program = ["bash", "-c", "jq -r .key | openssl pkcs8 -topk8 -inform PEM -outform PEM -nocrypt | jq -Rs '{result: .}'"]
+
+  query = {
+    key = var.sdv_github_app_private_key
+  }
+}
+
 resource "random_password" "pw" {
   for_each = {
     for k in local.ids_to_generate : k => local.secret_password_specs[k]
@@ -80,15 +89,6 @@ resource "terraform_data" "validate_github_auth" {
         !can(regex("paste content here", var.sdv_github_app_private_key))
       )
       error_message = "Selected 'app' auth but 'sdv_github_app_private_key' set to default sample. Replace it with your actual private key."
-    }
-
-    precondition {
-      condition = var.github_auth_method != "app" || (
-        var.github_auth_method == "app" &&
-        length(var.sdv_github_app_private_key_pkcs8) > 50 &&
-        !can(regex("paste content here", var.sdv_github_app_private_key_pkcs8))
-      )
-      error_message = "Selected 'app' auth but 'sdv_github_app_private_key_pkcs8' set to default sample. Jenkins requires correct key format."
     }
   }
 }

@@ -338,7 +338,6 @@ This sections covers the steps to be performed before Terraform workflow is run.
            - `https://github.com/organizations/<GH-ORG-NAME>/settings/installations/<INSTALLATION_ID>`
            - Enter the value of `<INSTALLATION_ID>`
          - `sdv_github_app_private_key`: GitHub App Private key downloaded from [Section #1c - Create and Install GitHub Application](#section-1c---create-and-install-github-application). Paste the content between `-----BEGIN RSA PRIVATE KEY-----` and `-----END RSA PRIVATE KEY-----`.
-         - `sdv_github_app_private_key_pkcs8`: PKCS8 Format of the GitHub App private key above. Command to create the key file is provided in the sample `terraform.tfvars.sample` file. Paste the content between `-----BEGIN RSA PRIVATE KEY-----` and `-----END RSA PRIVATE KEY-----`.
   - Required Admin Secrets
     - `sdv_keycloak_admin_password`: Plain text value follwing the required password rules mentioned above.
     - `sdv_keycloak_horizon_admin_password`: Plain text value follwing the required password rules mentioned above.

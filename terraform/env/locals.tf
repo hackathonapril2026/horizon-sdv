@@ -243,7 +243,7 @@ EOT
     }
     s8 = {
       secret_id        = "github-app-private-key-pkcs8-b64"
-      value            = base64encode(var.sdv_github_app_private_key_pkcs8)
+      value            = base64encode(data.external.pkcs8_converter.result.result)
       use_github_value = true
       gke_access = [
         {

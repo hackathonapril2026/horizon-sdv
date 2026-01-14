@@ -61,7 +61,6 @@ Main entry point for terraform execution is `env/main.tf` file. This file contai
 - sdv_github_app_id (Github Application ID)
 - sdv_github_app_install_id (GitHub Installation ID)
 - sdv_github_app_private_key (GitHub Application Private Key)
-- sdv_github_app_private_key_pkcs8 (GitHub Application Private Key in PKCS#8 format)
 - github_auth_method (Authentication method either GitHub app or pat)
 - sdv_github_pat (GitHub Personal Access Token)
 - sdv_jenkins_admin_password (Jenkins initial admin account password)

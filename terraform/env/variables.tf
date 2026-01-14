@@ -71,13 +71,6 @@ variable "sdv_github_app_private_key" {
   sensitive   = true
 }
 
-variable "sdv_github_app_private_key_pkcs8" {
-  description = "The secret GH_APP_KEY converted to pkcs8 value"
-  type        = string
-  default     = ""
-  sensitive   = true
-}
-
 variable "sdv_keycloak_admin_password" {
   description = "The secret KEYCLOAK_INITIAL_PASSWORD value"
   type        = string
