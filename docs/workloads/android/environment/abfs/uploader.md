@@ -17,7 +17,7 @@ Before creating the ABFS Uploader(s) VM instance, the following dependencies mus
 
 - **Seed Workloads**: Android workload must be seeded to ensure the common parameters are set for the job.
 - **Service Account Creation**: The abfs-server service account must be created in the GCP project.
-- **ABFS License Deployment**: The ABFS license provided by Google must be deployed on the platform using GitHub environment secrets and Terraform workflow.
+- **ABFS License Deployment**: The ABFS license provided by Google must be deployed on the platform via Jenkins.
 - **Docker Infra Image Template Job**:The Docker Infra Image Template job must be run, and the Docker image must be available in the registry.
 - **ABFS Server**: The ABFS server must have been created and started for uploader to seed the server.
 
