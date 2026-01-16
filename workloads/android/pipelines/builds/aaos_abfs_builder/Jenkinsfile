@@ -208,6 +208,7 @@ pipeline {
                   ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh
                 '''
               }
+              archiveArtifacts artifacts: 'aaos-build*.log', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
             }
           }
         }

@@ -63,6 +63,7 @@
 # Include common functions and variables.
 # shellcheck disable=SC1091
 source "$(dirname "${BASH_SOURCE[0]}")"/aaos_environment.sh "$0"
+declare PROJECT_PATH=""
 
 # Initialise the repository
 function initialise_repo() {
@@ -127,6 +128,47 @@ function initialise_repo() {
     echo "SUCCESS: repo sync complete."
 }
 
+# Determine the true project path
+function set_repo_path() {
+    local project=$1
+
+    if [[ "${ABFS_BUILDER}" == "false" ]]; then
+        # Use standard git fetch to retrieve the change.
+        # Find the project name from the manifest.
+        if [[ -n "${GERRIT_TOPIC}" ]]; then
+            PROJECT_PATH=$(repo list -p "${project}")
+        else
+            PROJECT_PATH=$(grep "name=\"${project}\"" .repo/manifests/default.xml | sed -r 's/.*path="([^"]+)".*/\1/')
+        fi
+    else
+
+        # Make this common to topic.
+        # Find the path from manifest
+        mkdir -p "${HOME}"/manifest
+        cd "${HOME}"/manifest || exit
+
+        # FIXME: fix branch (demo only)
+        if [[ "${AAOS_GERRIT_MANIFEST_URL}" =~ "horizon" ]]; then
+            if [[ ! "${AAOS_REVISION}" =~ "horizon" ]]; then
+                AAOS_REVISION=horizon/"${AAOS_REVISION}"
+            fi
+        fi
+
+        # FIXME: will use clone in future but for now this is just convenience for commonality.
+        if ! repo init -u "${AAOS_GERRIT_MANIFEST_URL}" -b "${AAOS_REVISION}" --depth=1
+        then
+            echo -e "\033[1;31mERROR: repo init failed, exit!\033[0m"
+            exit 1
+        fi
+
+        PROJECT_PATH=$(grep "name=\"${project}\"" .repo/manifests/default.xml | sed -r 's/.*path="([^"]+)".*/\1/')
+        rm -rf  "${HOME}"/manifest
+        cd - || exit
+    fi
+
+    echo "Repo path: $PROJECT_PATH"
+}
+
 # Fetch and apply all changes based on GERRIT_TOPIC
 function fetch_from_topic() {
     echo "Fetching ${GERRIT_TOPIC}"
@@ -144,7 +186,8 @@ function fetch_from_topic() {
         echo "Current Revision  | $rev"
 
         # Derive project path from manifest
-        PROJECT_PATH=$(grep "name=\"${project}\"" .repo/manifests/default.xml | sed -r 's/.*path="([^"]+)".*/\1/')
+        set_repo_path "${project}"
+
         # Create the command to apply the patchset from topic.
         REPO_CMD="cd ${PROJECT_PATH} && git fetch ${url} ${ref} && git cherry-pick FETCH_HEAD && cd -"
         echo "Running: ${REPO_CMD}"
@@ -178,33 +221,7 @@ function fetch_patchset() {
     if [[ -n "${GERRIT_TOPIC}" ]]; then
         fetch_from_topic
     elif [[ -n "${GERRIT_PROJECT}" && -n "${GERRIT_CHANGE_NUMBER}" && -n "${GERRIT_PATCHSET_NUMBER}" ]]; then
-        if [[ "${ABFS_BUILDER}" == "false" ]]; then
-            # Use standard git fetch to retrieve the change.
-            # Find the project name from the manifest.
-            PROJECT_PATH=$(repo list -p "${GERRIT_PROJECT}")
-        else
-            # Find the path from manifest
-            mkdir -p "${HOME}"/manifest
-            cd "${HOME}"/manifest || exit
-
-            # FIXME: fix branch (demo only)
-            if [[ "${AAOS_GERRIT_MANIFEST_URL}" =~ "horizon" ]]; then
-                if [[ ! "${AAOS_REVISION}" =~ "horizon" ]]; then
-                    AAOS_REVISION=horizon/"${AAOS_REVISION}"
-                fi
-            fi
-
-            # FIXME: will use clone in future but for now this is just convenience for commonality.
-            if ! repo init -u "${AAOS_GERRIT_MANIFEST_URL}" -b "${AAOS_REVISION}" --depth=1
-            then
-                echo -e "\033[1;31mERROR: repo init failed, exit!\033[0m"
-                exit 1
-            fi
-
-            PROJECT_PATH=$(grep "name=\"${GERRIT_PROJECT}\"" .repo/manifests/default.xml | sed -r 's/.*path="([^"]+)".*/\1/')
-            rm -rf  "${HOME}"/manifest
-            cd - || exit
-        fi
+        set_repo_path "${GERRIT_PROJECT}"
 
         # Derive the Gerrit URL from the manifest URL.
         #   Horizon SDV uses path based URL whereas Google Android does not.
