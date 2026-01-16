@@ -310,7 +310,7 @@ function abfs_initialise() {
     # shellcheck disable=SC2086
     abfs ${ABFS_CMD_FLAGS} --remote-servers abfs-server:50051 --tunnel-ports 0 --manifest-server ${UPLOADER_MANIFEST_SERVER} config -w
     # shellcheck disable=SC2086
-    abfs ${ABFS_CMD_FLAGS} cacheman run -l /home/builder/.abfs/logs/cacheman &
+    abfs ${ABFS_CMD_FLAGS} cacheman run -l /home/jenkins/.abfs/logs/cacheman &
     sleep 5
 
     # shellcheck disable=SC2086

@@ -142,11 +142,27 @@ pipelineJob('Android/Builds/AAOS Builder') {
 
     stringParam {
       name('GEMINI_COMMAND_LINE')
-      defaultValue("gemini --yolo --output-format json")
+      defaultValue("gemini --yolo --debug --output-format json")
       description('''<p>The headless <a href="https://geminicli.com/docs/cli/headless/" target="_blank">gemini cli</a>.</p>
         <p>Use this to define such things as <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank">Gemini model</a> to use.</p>
         <p><b>Note:</b> We use <b>stdin</b> to pipe the prompt to gemini-cli and redirect output to json file.</p>''')
       trim(true)
+    }
+
+    stringParam {
+      name('GEMINI_DEEP_SCAN_PATH')
+      defaultValue('/aaos-cache/aaos_builds')
+      description(''''<p>Specify a path to include the full source tree in the AI context. This enables cross-file referencing for higher-quality error resolution and more accurate fixes.</p>
+        <p><b>Note:</b> Comprehensive scanning increases processing time. <i>Leave blank to analyze build artifacts only.</i></p>''')
+      trim(true)
+    }
+
+    choiceParam {
+      name('GEMINI_AI_EXECUTION_TIMEOUT')
+      description('''
+        <p>Maximum duration allowed for the Gemini assistant to run before automatic termination.</p>
+        <p><i>Note: This safety limit prevents hung processes and optimizes resource usage.</i></p>''')
+      choices(['1', '2', '4', '8'])
     }
 
     nonStoredPassword {

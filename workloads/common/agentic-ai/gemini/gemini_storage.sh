@@ -57,14 +57,19 @@ export ARTIFACT_STORAGE_SOLUTION="${GEMINI_ARTIFACT_STORAGE_SOLUTION}"
 "${WORKSPACE}"/workloads/common/storage/storage.sh
 
 export STORAGE_LABELS="${STORAGE_LABELS}"
-case "${ARTIFACT_STORAGE_SOLUTION}" in
-    GCS_BUCKET)
-        export URL_PATH="${STORAGE_BUCKET_DESTINATION}/"
-        export KEYVALUE_PAIRS="${STORAGE_LABELS}"
-        "${WORKSPACE}"/workloads/common/storage/gcs_utilities.sh ADD_OBJECT_METADATA || true
-        ;;
-    *)
-        echo "Utility to add metadata using $ARTIFACT_STORAGE_SOLUTION not available"
-        ;;
-esac
+
+if [ -n "${STORAGE_LABELS}" ]; then
+    case "${ARTIFACT_STORAGE_SOLUTION}" in
+        GCS_BUCKET)
+            export URL_PATH="${STORAGE_BUCKET_DESTINATION}/"
+            export KEYVALUE_PAIRS="${STORAGE_LABELS}"
+            "${WORKSPACE}"/workloads/common/storage/gcs_utilities.sh ADD_OBJECT_METADATA || true
+            ;;
+        *)
+            echo "Utility to add metadata using $ARTIFACT_STORAGE_SOLUTION not available"
+            ;;
+    esac
+else
+    echo "STORAGE_LABELS empty, ignoring"
+fi
 exit "$?"

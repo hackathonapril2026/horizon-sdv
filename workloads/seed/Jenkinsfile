@@ -204,7 +204,7 @@ pipeline {
 
     booleanParam(name: 'ENABLE_GEMINI_AI_ASSISTANT',
                  defaultValue: true,
-                 description: '''<p>Enable Gemini AI to support in diagnose of build and test failures.</p>''')
+                 description: '''<p>Enable Gemini AI to support in diagnosis of build and test failures.</p>''')
 
     string(name: 'GEMINI_CLI_VERSION',
            defaultValue: 'latest',

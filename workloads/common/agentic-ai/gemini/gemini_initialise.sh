@@ -39,16 +39,34 @@ function gemini_install() {
     fi
 }
 
+# Cleanup ahead of analysis (precautionary).
+function gemini_cleanup() {
+    echo -e "${GREEN}Cleaning up old artifacts...${NC}"
+    rm -rf "${GEMINI_ARTIFACT_PATH}"
+    rm -rf .gemini
+    local files=()
+    for f in $GEMINI_ARTIFACT_FILES_WILDCARD; do
+        [[ -e "$f" ]] && files+=("$f")
+    done
+    # shellcheck disable=SC2086
+    rm -f ${GEMINI_OUTPUT_FILE_WILDCARD}
+    rm -f "${GEMINI_PROMPT_FILENAME}"
+    echo -e "${GREEN}Cleaned up old artifacts.${NC}"
+}
+
 # Setup authentication
 function gemini_authentication() {
     if [[ "${GOOGLE_GENAI_USE_VERTEXAI}" == "true" ]]; then
         echo -e "${GREEN}Setup Vertex AI in non-interactive mode${NC}"
         export GOOGLE_GENAI_USE_VERTEXAI="${GOOGLE_GENAI_USE_VERTEXAI}"
-        mkdir -p "${HOME}"/.gemini && echo '{ "security": { "auth": { "selectedType": "vertex-ai" } } }' > "${HOME}"/.gemini/settings.json
+        # Gemini 1st looks to current directory before ${HOME} etc. This benefits Jenkins when running
+        # from within a workspace.
+        mkdir -p .gemini && echo '{ "security": { "auth": { "selectedType": "vertex-ai" } } }' > .gemini/settings.json
     fi
 }
 
 # Main
+gemini_cleanup
 gemini_install
 gemini_authentication
 exit "$RESULT"

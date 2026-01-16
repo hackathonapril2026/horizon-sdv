@@ -96,8 +96,8 @@ pipelineJob('Android/Environment/ABFS/Docker Image Template') {
       trim(true)
     }
     separator {
-      name('Agentic-AI')
-      sectionHeader('Agentic-AI')
+      name('Agentic AI: Configuration (Experimental)')
+      sectionHeader('Agentic AI: Configuration (Experimental)')
       sectionHeaderStyle("${HEADER_STYLE}")
       separatorStyle("${SEPARATOR_STYLE}")
     }

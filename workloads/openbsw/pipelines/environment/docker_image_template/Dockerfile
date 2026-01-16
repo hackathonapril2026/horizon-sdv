@@ -102,7 +102,7 @@ RUN curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | \
 # GCS:END
 
 # Add USER and provide sudo access.
-ARG USER=builder
+ARG USER=jenkins
 RUN userdel $(awk -F: '$3==1000{print $1}' /etc/passwd) || true && \
     useradd -u 1000 -ms /bin/bash ${USER} && \
     passwd -d ${USER} && \

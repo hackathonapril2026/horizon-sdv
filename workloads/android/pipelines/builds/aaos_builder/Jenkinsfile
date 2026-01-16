@@ -74,7 +74,7 @@ pipeline {
         containers:
         - name: builder
           image: ${CLOUD_REGION}-docker.pkg.dev/${CLOUD_PROJECT}/${ANDROID_BUILD_DOCKER_ARTIFACT_PATH_NAME}:latest
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           securityContext:
             privileged: true
             appArmorProfile:
@@ -222,6 +222,7 @@ pipeline {
                     set +x
                     echo "AAOS CACHE Persistent Volume Claim: ${NODE_NAME}-aaos-cache" | tee -a build_cache_volume.txt
                     /usr/bin/kubectl get pod ${NODE_NAME} -n jenkins -o=jsonpath='{.spec.nodeName}' | xargs -I {} gcloud compute instances describe {} --zone=${CLOUD_ZONE} | grep 'deviceName: pvc' | awk '{print "AAOS CACHE Persistent Volume: " $2}' | tee -a build_cache_volume.txt || true
+
                   '''
                   sh '''
                     git config --global credential.helper store
@@ -283,19 +284,48 @@ pipeline {
               maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
-                    set +x
+                    set +ex
+                    if [ -n "${GEMINI_DEEP_SCAN_PATH}" ]; then
+                      echo "DEEP Scan on ${GEMINI_DEEP_SCAN_PATH}"
+                      # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
+                      cp -f aaos-build*.* "${GEMINI_DEEP_SCAN_PATH%/}/" || true
+                      cd "${GEMINI_DEEP_SCAN_PATH%/}" || true
+                      export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_deep_v3.txt}"
+                    else
+                      export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v3.txt}"
+                    fi
+
+                    # Analysis
                     export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                    export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt}"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
-                    "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                    timeout "${GEMINI_AI_EXECUTION_TIMEOUT}"h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                    GEMINI_EXIT_CODE="$?"
+
+                    # Restore order to cache/PV and workspace.
+                    if [ -n "${GEMINI_DEEP_SCAN_PATH}" ]; then
+                      # Avoid gemini deafness and it applying changes, cleanup!
+                      repo forall -c 'git checkout -- .; git clean -xfd;' >/dev/null 2>&1
+                      rm -f aaos-build*.*
+
+                      cd - || true
+                      bash -c 'source \"${WORKSPACE}/workloads/common/agentic-ai/gemini/gemini_environment.sh\" && \
+                               move_gemini_artifacts \"${GEMINI_DEEP_SCAN_PATH%/}\" \"${WORKSPACE}\"' || true
+                    fi
+
+                    set -e
+                    exit ${GEMINI_EXIT_CODE}
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
                 archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                script {
+                  if (fileExists('gemini-client-error.zip')) {
+                    archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                  }
+                }
               }
             }
           }

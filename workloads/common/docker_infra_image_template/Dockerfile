@@ -70,7 +70,7 @@ RUN if [ -n "${TERRAFORM_CATEGORY}" ]; then \
 RUN $(gcloud info --format="value(basic.python_location)") -m pip install numpy
 
 # Add USER and provide sudo access.
-ARG USER=builder
+ARG USER=jenkins
 RUN useradd -u 1000 -ms /bin/bash ${USER} && \
     passwd -d ${USER} && \
     usermod -aG sudo ${USER} && \

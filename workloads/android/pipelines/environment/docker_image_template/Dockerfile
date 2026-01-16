@@ -79,7 +79,7 @@ RUN if [ "$ABFS" = "true" ]; then \
     fi
 
 # Add USER and provide sudo access.
-ARG USER=builder
+ARG USER=jenkins
 RUN useradd -u 1000 -ms /bin/bash ${USER} && \
     passwd -d ${USER} && \
     usermod -aG sudo ${USER} && \

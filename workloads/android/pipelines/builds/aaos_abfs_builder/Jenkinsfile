@@ -232,12 +232,16 @@ pipeline {
                     export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt}"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
-                    "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                    timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
                 archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                script {
+                  if (fileExists('gemini-client-error.zip')) {
+                    archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                  }
+                }
               }
             }
           }
@@ -251,6 +255,7 @@ pipeline {
               anyOf {
                 expression { currentBuild.currentResult == 'SUCCESS' }
                 expression { env.ENABLE_GEMINI_AI_ASSISTANT == 'true' }
+              }
             }
           }
           steps {

@@ -133,7 +133,7 @@ cvdPipeline(
                 export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                 export GEMINI_ADDITIONAL_ARTIFACTS="${WORKSPACE}/test-results/"
                 "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
-                "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
                 export GEMINI_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
                 export GEMINI_ARTIFACT_STORAGE_SOLUTION="${CTS_ARTIFACT_STORAGE_SOLUTION}"
                 export STORAGE_LABELS="${STORAGE_LABELS}"
@@ -143,7 +143,11 @@ cvdPipeline(
             archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
             archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
             archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-            archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            script {
+              if (fileExists('gemini-client-error.zip')) {
+                archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+              }
+            }
           }
         }
       }

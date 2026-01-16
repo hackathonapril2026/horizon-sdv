@@ -32,7 +32,7 @@ pipeline {
           containers:
           - name: builder
             image: ${CLOUD_REGION}-docker.pkg.dev/${CLOUD_PROJECT}/${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}:latest
-            imagePullPolicy: IfNotPresent
+            imagePullPolicy: Always
             command:
             - sleep
             args:
@@ -61,8 +61,6 @@ pipeline {
                 if [ -n "${GEMINI_ARTIFACTS_COMMAND}" ]; then
                   eval "${GEMINI_ARTIFACTS_COMMAND}"
                 fi
-                # Ensure pgrep is available.
-                sudo apt install -y procps > /dev/null 2>&1
                 export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                 export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                 export GEMINI_API_KEY="${GEMINI_API_KEY}"
@@ -74,7 +72,11 @@ pipeline {
             }
             archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
             archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-            archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            script {
+              if (fileExists('gemini-client-error.zip')) {
+                archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+              }
+            }
           }
         }
       }

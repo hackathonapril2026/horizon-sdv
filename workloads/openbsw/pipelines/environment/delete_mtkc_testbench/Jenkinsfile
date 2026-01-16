@@ -32,7 +32,7 @@ pipeline {
           containers:
           - name: builder
             image: ${CLOUD_REGION}-docker.pkg.dev/${CLOUD_PROJECT}/${OPENBSW_BUILD_DOCKER_ARTIFACT_PATH_NAME}:${IMAGE_TAG}
-            imagePullPolicy: IfNotPresent
+            imagePullPolicy: Always
             command:
             - sleep
             args:

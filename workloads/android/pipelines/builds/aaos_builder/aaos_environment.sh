@@ -170,7 +170,7 @@ fi
 if [ -d "${AAOS_CACHE_DIRECTORY}" ]; then
     # Ensure PVC has correct privileges.
     # Note: builder Dockerfile defines USER name
-    sudo chown builder:builder /"${AAOS_CACHE_DIRECTORY}"
+    sudo chown jenkins:jenkins /"${AAOS_CACHE_DIRECTORY}"
     sudo chmod g+s /"${AAOS_CACHE_DIRECTORY}"
 
     if [[ "${ABFS_BUILDER}" == "true" ]]; then
@@ -700,7 +700,7 @@ function create_workspace() {
     else
         if [[ "${ABFS_CACHED_BUILD}" == "false" ]]; then
             sudo mkdir -p "/${ABFS_MOUNT_POINT}"
-            sudo chown builder:builder "/${ABFS_MOUNT_POINT}"
+            sudo chown jenkins:jenkins "/${ABFS_MOUNT_POINT}"
         fi
     fi
     cd "${WORKSPACE}" || true

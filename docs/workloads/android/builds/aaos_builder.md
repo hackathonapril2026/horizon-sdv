@@ -139,6 +139,42 @@ Reference [Fleet management](https://docs.cloud.google.com/kubernetes-engine/ent
 - `gcloud container fleet memberships list`
 - `gcloud container fleet memberships get-credentials sdv-cluster`
 
+### `ENABLE_GEMINI_AI_ASSISTANT`
+
+Enable Gemini AI to support in diagnosis of build and test failures.
+
+### `GEMINI_PROMPT_FILE`
+
+The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
+
+### `GEMINI_COMMAND_LINE`
+
+Interface for the headless [gemini-cli](https://geminicli.com/docs/cli/headless/).
+Use this to specify settings such as the [Gemini model](https://ai.google.dev/gemini-api/docs/models) etc, e.g.
+`--debug` to include debug output.
+Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
+
+### `GEMINI_DEEP_SCAN`
+
+Deep Source Analysis
+
+When a path is provided, the full source tree is included in the **AI context window**. This enables Gemini to cross-reference files and provide more accurate fixes for build errors.
+
+* **Note:** This may increase processing time.
+* **To disable:** Leave this field empty to analyze only the immediate build artifacts.
+
+### `GEMINI_AI_EXECUTION_TIMEOUT`
+
+AI Execution Timeout (Hours)
+Set the maximum duration for the Gemini AI assistant.
+
+* Prevents jobs from hanging indefinitely.
+* Automatically terminates runaway processes to save build resources.
+
+### `GEMINI_API_KEY`
+
+Optional API Key to authenticate with Google AI services.
+
 ### `AAOS_ARTIFACT_STORAGE_SOLUTION`
 
 Define storage solution used to push artifacts.
@@ -180,21 +216,6 @@ This defines the directory name on the Filestore volume where the Mirror is loca
 ### `GERRIT_PROJECT` / `GERRIT_CHANGE_NUMBER / GERRIT_PATCHSET_NUMBER / GERRIT_TOPIC`
 
 These are optional but allow the user to fetch a specific Gerrit patchset if required.
-
-### `ENABLE_GEMINI_AI_ASSISTANT`
-
-Enable Gemini AI to support in diagnosis of build and test failures.
-
-### `GEMINI_PROMPT_FILE`
-
-The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
-
-### `GEMINI_COMMAND_LINE`
-
-Interface for the headless [gemini-cli](https://geminicli.com/docs/cli/headless/).
-Use this to specify settings such as the [Gemini model](https://ai.google.dev/gemini-api/docs/models) etc, e.g.
-`--debug` to include debug output.
-Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
 
 ## Example Usage <a name="examples"></a>
 

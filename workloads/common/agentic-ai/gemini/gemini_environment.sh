@@ -36,19 +36,21 @@
 #   GEMINI_ARTIFACT_PATH: Directory for Gemini to create analysis results.
 #   GEMINI_ARTIFACT_FILES_WILDCARD: Wildcard in case gemini fails to create the analysis in correct path.
 #   GEMINI_ADDITIONAL_ARTIFACTS: additional artifacts to store, eg. test-results
-#
-GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-./prompt.txt}
+GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME:-prompt_file.txt}
+GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-${GEMINI_PROMPT_FILENAME}}
 GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE:-gemini --yolo --debug --output-format json}
 GEMINI_CLI_VERSION=${GEMINI_CLI_VERSION:-}
 GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME:-headless_output_$(date +%Y%m%d_%H%M%S).json}
+GEMINI_OUTPUT_FILE_WILDCARD=${GEMINI_OUTPUT_FILE_WILDCARD:-headless_output*.json}
+GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION:-GCS_BUCKET}
+GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH:-gemini-assist}
+GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD:-"gemini*.md"}
+GEMINI_ADDITIONAL_ARTIFACTS=${GEMINI_ADDITIONAL_ARTIFACTS:-}
+
 # Workspace and artifact storage paths
 if [ -z "${WORKSPACE}" ]; then
     WORKSPACE="${HOME}"
 fi
-GEMINI_ARTIFACT_STORAGE_SOLUTION=${GEMINI_ARTIFACT_STORAGE_SOLUTION:-GCS_BUCKET}
-GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH:-gemini-assist}
-GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD:-gemini*.md}
-GEMINI_ADDITIONAL_ARTIFACTS=${GEMINI_ADDITIONAL_ARTIFACTS:-}
 
 # Options that must be env variables for gemini cli to operate.
 export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
@@ -89,6 +91,25 @@ if [ -n "${GEMINI_ADDITIONAL_ARTIFACTS}" ]; then
         "${GEMINI_ADDITIONAL_ARTIFACTS}"
     )
 fi
+
+# Move artifacts back into workspace. Only required
+# if working outside workspaces.
+function move_gemini_artifacts() {
+    local src_dir="$1"
+    local target_dir="$2"
+
+    if [[ -z "$src_dir" || -z "$target_dir" ]]; then
+        echo -e "${RED}ERROR: Usage: move_gemini_artifacts <src_dir> <target_dir>${NC}"
+        return 1
+    fi
+
+    echo -e "${GREEN}Transferring artifacts from ${src_dir} to ${target_dir}${NC}"
+    mv "${src_dir}"/"${GEMINI_ARTIFACT_PATH}" "${target_dir}/" >/dev/null 2>&1 || true
+
+    # shellcheck disable=SC2086
+    mv "${src_dir}"/${GEMINI_OUTPUT_FILE_WILDCARD} "${target_dir}" >/dev/null 2>&1 || true
+}
+
 # Show variables that are applicable to each script.
 VARIABLES="Environment:
 "
@@ -106,11 +127,16 @@ case "$0" in
         GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION}
         GEMINI_CLI_VERSION=${GEMINI_CLI_VERSION}
         GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI}
+
+        GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME}
+        GEMINI_ARTIFACT_PATH=${GEMINI_ARTIFACT_PATH}
+        GEMINI_OUTPUT_FILE_WILDCARD=${GEMINI_OUTPUT_FILE_WILDCARD}
         "
         ;;
     *analysis.sh)
         VARIABLES+="
         GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE}
+        GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME}
         GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE}
         GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME}
         "

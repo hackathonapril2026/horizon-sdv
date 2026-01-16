@@ -232,7 +232,7 @@ async function configureDevice(i) {
               'name': 'HOST',
               'driver': 'spawn',
               'command': 'bash',
-              'args': ['-c', '[ -d /home/builder ] && { cd /home/builder; su builder; bash --login; } || { cd /home/jenkins; su jenkins; bash --login; }', '']
+              'args': ['-c', '[ -d /home/jenkins ] && { cd /home/jenkins; su jenkins; bash --login; } || { cd /home/jenkins; su jenkins; bash --login; }', '']
             }
           ]
         }
@@ -240,8 +240,8 @@ async function configureDevice(i) {
     }
 
     if (MTK_CONNECT_LAUNCH_APPLICATION_NAME) {
-      console.log('openbsw app name');
-      data.interface.terminal.types[0].args = ['-c', 'cd /home/builder; su builder -c "eval ${MTK_CONNECT_LAUNCH_APPLICATION_NAME}"', ''];
+      console.log(`Launch application: ${MTK_CONNECT_LAUNCH_APPLICATION_NAME}`);
+      data.interface.terminal.types[0].args = ['-c', 'cd /home/jenkins; su jenkins -c "eval ${MTK_CONNECT_LAUNCH_APPLICATION_NAME}"', ''];
     }
     await axios.patch(`/api/v1/agents/${agent.id}/devices/${index}`, data);
   }
