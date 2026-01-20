@@ -91,12 +91,6 @@ variable "sdv_keycloak_horizon_admin_password" {
   }
 }
 
-variable "sdv_abfs_license_key_b64" {
-  description = "The secret Github ABFS_LICENSE_B64 value"
-  type        = string
-  default     = "dummy"
-}
-
 variable "sdv_github_pat" {
   description = "Github access token"
   type        = string

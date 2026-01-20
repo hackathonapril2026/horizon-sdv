@@ -170,19 +170,6 @@ EOT
         }
       ]
     }
-    # GCP secret name:  gh_abfs_license_b64
-    # WI to GKE at ns/jenkins/sa/jenkins-sa.
-    s15 = {
-      secret_id        = "jenkins-abfs-license-b64"
-      value            = "dummy"
-      use_github_value = true
-      gke_access = [
-        {
-          ns = "jenkins"
-          sa = "jenkins-sa"
-        }
-      ]
-    }
     s17 = {
       secret_id        = "mcp-gateway-registry-admin-password-b64"
       value            = base64encode(local.resolved_secret_values["s17"])

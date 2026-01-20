@@ -169,7 +169,6 @@ module "base" {
   sdv_ssl_certificate_name   = "horizon-sdv"
   sdv_ssl_certificate_domain = "${var.sdv_env_name}.${var.sdv_root_domain}"
 
-  sdv_abfs_license_key_b64 = var.sdv_abfs_license_key_b64
   #
   # To create a new SA with access from GKE to GC, add a new saN block.
   #

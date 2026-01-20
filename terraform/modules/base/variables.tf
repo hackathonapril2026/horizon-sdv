@@ -280,11 +280,6 @@ variable "sdv_list_of_apis" {
   type        = set(string)
 }
 
-variable "sdv_abfs_license_key_b64" {
-  description = "ABFS license base64"
-  type        = string
-}
-
 # Define Parameters map
 variable "sdv_gcp_parameters_map" {
   description = "Map of parameters for Parameter Manager"
