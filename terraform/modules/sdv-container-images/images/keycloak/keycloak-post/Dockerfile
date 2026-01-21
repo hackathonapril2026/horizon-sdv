@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM node:22.13.0
+FROM --platform=linux/amd64 node:22.13.0
 WORKDIR /usr/src/app
 RUN chown node:node ./
 USER node

@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # --- Stage 1: Build Stage (for installing dependencies) ---
-FROM python:3.12-slim-bookworm AS build
+FROM --platform=linux/amd64 python:3.12-slim-bookworm AS build
 
 # Install necessary tools
 RUN apt-get update && apt-get install -y \
@@ -33,7 +33,7 @@ RUN chmod +x configure.sh &&\
     ./configure.sh
 
 # --- Stage 2: Final Runtime Image ---
-FROM python:3.12-slim-bookworm AS final
+FROM --platform=linux/amd64 python:3.12-slim-bookworm AS final
 
 # Install required system tools (curl for REST API calls)
 RUN apt-get update && apt-get install -y \

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM debian:12.9
+FROM --platform=linux/amd64 debian:12.9
 ADD configure.sh /root
 ADD gerrit-secret.json /root
 ADD jenkins-gerrit-secret.json /root

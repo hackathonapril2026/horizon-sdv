@@ -32,7 +32,7 @@ variable "manual_secrets" {
   validation {
     condition = alltrue([
       for k, v in var.manual_secrets : (
-        length(v) > 12 &&             # At least 12 characters
+        length(v) >= 12 &&            # At least 12 characters
         v != "Change_Me_123" &&       # Not default value ("Change_Me_123")
         can(regex("[A-Z]", v)) &&     # At least one Uppercase
         can(regex("[0-9]", v)) &&     # At least one Number
