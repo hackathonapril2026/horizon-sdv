@@ -61,6 +61,16 @@ the repo credentials, i.e.
       trim(true)
     }
 
+    booleanParam {
+      name('ANDROID_CUTTLEFISH_PREBUILT')
+      defaultValue(true)
+      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
+       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
+       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
+       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
+    }
+
+
     stringParam {
       name('CUTTLEFISH_INSTANCE_NAME')
       defaultValue('')
@@ -99,15 +109,6 @@ the repo credentials, i.e.
         <ul><li>Cherry pick: <code>git cherry-pick b3e4bd9</code></li>
             <li>Checkout commit: <code>git checkout 655de58f</code></li></ul></p>''')
       trim(true)
-    }
-
-    booleanParam {
-      name('ANDROID_CUTTLEFISH_PREBUILT')
-      defaultValue(true)
-      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
-       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
-       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
-       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
     }
 
     booleanParam {
