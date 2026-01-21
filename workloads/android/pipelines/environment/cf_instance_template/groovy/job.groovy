@@ -51,8 +51,8 @@ the repo credentials, i.e.
       defaultValue('')
       description('''<p>The branch/tag version of Android Cuttlefish to use, e.g.</p>
         <ul>
-          <li>v1.37.0</li>
           <li>main</li>
+          <li>v1.37.0</li>
           <li>horizon/main</li>
           <li>horizon/v1.37.0</li>
         </ul>
@@ -103,7 +103,7 @@ the repo credentials, i.e.
 
     booleanParam {
       name('ANDROID_CUTTLEFISH_PREBUILT')
-      defaultValue(false)
+      defaultValue(true)
       description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
        <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
        <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
