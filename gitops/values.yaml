@@ -29,7 +29,7 @@ config:
   workloads:
     android:
       helm:
-        version: '5.8.115'
+        version: '5.8.122'
 spec:
   destination:
     server: https://kubernetes.default.svc
