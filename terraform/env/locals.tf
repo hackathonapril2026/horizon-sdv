@@ -128,7 +128,8 @@ EOT
     # WI to GKE at ns/jenkins/sa/jenkins-sa.
     s11 = {
       secret_id        = "jenkins-cuttlefish-ssh-key-b64"
-      value            = base64encode(module.cuttlefish_key.private_key_openssh)
+      # SSH compatibility to adhere to POSIX compliance (newline).
+      value            = base64encode(format("%s\n", module.cuttlefish_key.private_key_openssh))
       use_github_value = false
       gke_access = [
         {
