@@ -51,8 +51,8 @@ the repo credentials, i.e.
       defaultValue('')
       description('''<p>The branch/tag version of Android Cuttlefish to use, e.g.</p>
         <ul>
-          <li>main</li>
           <li>v1.37.0</li>
+          <li>main</li>
           <li>horizon/main</li>
           <li>horizon/v1.37.0</li>
         </ul>
@@ -60,16 +60,6 @@ the repo credentials, i.e.
         <p>Reference: <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a></p>''')
       trim(true)
     }
-
-    booleanParam {
-      name('ANDROID_CUTTLEFISH_PREBUILT')
-      defaultValue(true)
-      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
-       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
-       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
-       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
-    }
-
 
     stringParam {
       name('CUTTLEFISH_INSTANCE_NAME')
@@ -109,6 +99,15 @@ the repo credentials, i.e.
         <ul><li>Cherry pick: <code>git cherry-pick b3e4bd9</code></li>
             <li>Checkout commit: <code>git checkout 655de58f</code></li></ul></p>''')
       trim(true)
+    }
+
+    booleanParam {
+      name('ANDROID_CUTTLEFISH_PREBUILT')
+      defaultValue(false)
+      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
+       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
+       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
+       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
     }
 
     booleanParam {

@@ -50,23 +50,14 @@ the repo credentials, i.e.
       defaultValue('')
       description('''<p>The branch/tag version of Android Cuttlefish to use, e.g.</p>
         <ul>
-          <li>main</li>
           <li>v1.37.0</li>
+          <li>main</li>
           <li>horizon/main</li>
           <li>horizon/v1.37.0</li>
         </ul>
         <p>Mandatory for instance creation, not applicable for deletion if <code>CUTTLEFISH_INSTANCE_NAME</code> is defined.</p>
         <p>Reference: <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a></p>''')
       trim(true)
-    }
-
-    booleanParam {
-      name('ANDROID_CUTTLEFISH_PREBUILT')
-      defaultValue(true)
-      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
-       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
-       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
-       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
     }
 
     stringParam {
@@ -107,6 +98,15 @@ the repo credentials, i.e.
         <ul><li>Cherry pick: <code>git cherry-pick b3e4bd9</code></li>
             <li>Checkout commit: <code>git checkout 655de58f</code></li></ul></p>''')
       trim(true)
+    }
+
+    booleanParam {
+      name('ANDROID_CUTTLEFISH_PREBUILT')
+      defaultValue(false)
+      description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
+       <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
+       <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
+       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
     }
 
     booleanParam {
@@ -222,7 +222,7 @@ the repo credentials, i.e.
 
     stringParam {
       name('OS_VERSION')
-      defaultValue('ubuntu-2404-noble-arm64-v20260117')
+      defaultValue('ubuntu-2204-jammy-arm64-v20251212')
       description('''<p>ARM64 Disk image OS version.<br/>
         Select the OS version name based on project and family, e.g <code>`gcloud compute images list</code>`<br/>
         Reference: <a href="https://cloud.google.com/sdk/gcloud/reference/compute/instance-templates/create" target="_blank">gcloud compute instance-templates create</a>, i.e. <i>--create-disk</i></p>''')
