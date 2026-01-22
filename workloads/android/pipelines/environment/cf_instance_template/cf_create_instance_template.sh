@@ -452,24 +452,22 @@ function install_host_tools() {
 }
 
 # Add SSH key for Jenkins.
-# - Ensure the private key is added to Jenkins credentials that are
-#   used for GCE plugin and SSH for Cuttlefish template instances.
 function create_ssh_key() {
     echo_formatted "4. Create jenkins SSH Key on VM instance"
 
-    # Jenkins will extract from credentials and if not present, extract
-    # from k8s secrets. Useful for running locally outside of Jenkins.
+    # Extract from k8s secrets. Otherwise you may already have a public key, so
+    # can bypass.
     if [ ! -f "${JENKINS_SSH_PUB_KEY_FILE}" ]; then
         echo -e "${GREEN}Extracting public key ${JENKINS_SSH_PUB_KEY_FILE}${NC}"
         # Extract the public key from the private key.
         # - Use template arg to extract the private key and decode the base64.
-        # - Append new line and correct file permissions so ssh-keygen
+        # - Append new line, if missing and correct file permissions so ssh-keygen
         #   can read and extract the public key.
         # shellcheck disable=SC1083
         kubectl get secrets -n "${JENKINS_NAMESPACE}" "${JENKINS_PRIVATE_SSH_KEY_NAME}" \
-            --template={{.data.privateKey}} | base64 -d | \
-            awk '1; END {print ""}' > jenkins_rsa || true
-        chmod 400 jenkins_rsa || true
+            --template={{.data.privateKey}} | base64 -d > jenkins_rsa || true
+        [ -n "$(tail -c1 jenkins_rsa)" ] && echo "" >> jenkins_rsa
+        chmod 600 jenkins_rsa
 
         ssh-keygen -y -f jenkins_rsa > "${JENKINS_SSH_PUB_KEY_FILE}" || true
         rm -f jenkins_rsa || true
@@ -486,18 +484,18 @@ function create_ssh_key() {
     cat "${JENKINS_SSH_PUB_KEY_FILE}"
 
     gcloud compute ssh --quiet --zone="${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" --command="" --ssh-flag="-T" || true
-    gcloud compute ssh --zone "${ZONE}" "${vm_base_instance}" --tunnel-through-iap \
-        --project "${PROJECT}" \
-        --command='sudo rm -rf /home/jenkins/.ssh && sudo mkdir /home/jenkins/.ssh && sudo chmod 700 /home/jenkins/.ssh && sudo chown jenkins:jenkins /home/jenkins/.ssh' >/dev/null &
-    progress_spinner "$!"
-
-    gcloud compute scp "${JENKINS_SSH_PUB_KEY_FILE}" "${vm_base_instance}":/tmp/authorized_keys \
+    gcloud compute scp "${JENKINS_SSH_PUB_KEY_FILE}" "${vm_base_instance}":/tmp/jenkins_key_tmp \
         --zone="${ZONE}" >/dev/null --tunnel-through-iap --project "${PROJECT}" &
     progress_spinner "$!"
 
-    gcloud compute ssh --zone "${ZONE}" "${vm_base_instance}" --tunnel-through-iap \
-        --project "${PROJECT}" \
-        --command='sudo mv /tmp/authorized_keys /home/jenkins/.ssh/authorized_keys && sudo chown -R jenkins:jenkins /home/jenkins/.ssh' >/dev/null &
+    gcloud compute ssh "${vm_base_instance}" --zone "${ZONE}" --tunnel-through-iap --project "${PROJECT}" \
+        --command="sudo mkdir -p /home/jenkins/.ssh
+        sudo chmod 700 /home/jenkins/.ssh
+        cat /tmp/jenkins_key_tmp | sudo tee -a /home/jenkins/.ssh/authorized_keys > /dev/null
+        sudo chmod 600 /home/jenkins/.ssh/authorized_keys
+        sudo chown -R jenkins:jenkins /home/jenkins/.ssh
+        rm /tmp/jenkins_key_tmp
+        sync" >/dev/null &
     progress_spinner "$!"
 
     # Clean up
