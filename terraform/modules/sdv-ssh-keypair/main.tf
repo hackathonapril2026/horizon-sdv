@@ -46,13 +46,29 @@ resource "local_sensitive_file" "private_pem" {
 
 
 # 4) Convert that private key file to OpenSSH format (-o) IN PLACE
-resource "null_resource" "to_openssh" {
+# Force an idempotent conversion check on every run to guarantee key
+# converted. Skip for ed25519 private keys which are already emitted.
+resource "terraform_data" "to_openssh" {
   count      = var.write_files && var.convert_to_openssh ? 1 : 0
   depends_on = [local_sensitive_file.private_pem]
 
+  triggers_replace = {
+    always_run = timestamp()
+  }
+
   provisioner "local-exec" {
-    #command = "ssh-keygen -p -f ./cuttlefish_vm_keys/my_cuttlefish_vm_ssh_key -N \"\" -o"
-    command     = "ssh-keygen -p -f ${local.private_path} -N \"\" -o"
+    # 1. Check if the file is already OpenSSH to prevent double-processing
+    # 2. Use -p (change passphrase) to force a format rewrite (-o)
+    # 3. Use -P "" to ensure it never waits on input (hang)
+    # 4. Append the POSIX newline manually because ssh-keygen might strip it
+    # 5. Ensure errors are caught.
+    command = <<EOT
+      set -euo pipefail
+      if ! grep -q "BEGIN OPENSSH PRIVATE KEY" "${local.private_path}"; then
+        ssh-keygen -p -P "" -f "${local.private_path}" -N "" -o
+        printf "\n" >> "${local.private_path}"
+      fi
+    EOT
     interpreter = ["bash", "-c"]
   }
 }
