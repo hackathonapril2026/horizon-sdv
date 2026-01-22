@@ -85,7 +85,7 @@ controller:
     - git:5.8.1
     - github-api:1.330-492.v3941a_032db_2a_
     - github:1.45.0
-    - google-oauth-plugin:1.343.vf0691e62f605
+    - google-oauth-plugin:1.346.v712b_a_e0d1e60
     - gson-api:2.13.2-173.va_a_092315913c
     - instance-identity:203.v15e81a_1b_7a_38
     - ionicons-api:94.vcc3065403257
@@ -126,7 +126,7 @@ controller:
     - pipeline-stage-tags-metadata:2.2277.v00573e73ddf1
     - plain-credentials:199.v9f8e1f741799
     - plugin-util-api:6.1192.v30fe6e2837ff
-    - prism-api:1.30.0-630.va_e19d17f83b_0
+    - prism-api:1.30.0-701.vf8f8f1f3fd55
     - scm-api:724.v7d839074eb_5c
     - script-security:1385.v7d2d9ec4d909
     - snakeyaml-api:2.5-143.v93b_c004f89de
