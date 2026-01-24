@@ -389,9 +389,13 @@ function install_host_tools() {
         sleep 1m
     done
 
-    gcloud compute ssh --quiet --zone="${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" --command="" --ssh-flag="-T" >/dev/null 2>&1 || true
     echo -e "${GREEN}Create CF directory for scripts${NC}"
-    gcloud compute ssh --zone "${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" \
+    gcloud compute ssh "${vm_base_instance}" \
+        --quiet \
+        --tunnel-through-iap \
+        --project "${PROJECT}" \
+        --zone="${ZONE}" \
+        --ssh-flag="-T" \
         --command='mkdir -p cf' >/dev/null &
     progress_spinner "$!"
 
@@ -402,37 +406,53 @@ function install_host_tools() {
 
     # Keep debug so we can see what's happening.
     echo -e "${GREEN}Installing CF host ....${NC}"
-    if ! gcloud compute ssh --zone "${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" \
+    if ! gcloud compute ssh "${vm_base_instance}" \
+        --quiet \
+        --tunnel-through-iap \
+        --project "${PROJECT}" \
+        --zone="${ZONE}" \
+        --ssh-flag="-T" \
         --command="CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION} \
-        ANDROID_CUTTLEFISH_PREBUILT=${ANDROID_CUTTLEFISH_PREBUILT} \
-        ARCHITECTURE=${ARCHITECTURE} \
-        CURL_UPDATE_COMMAND=\"${CURL_UPDATE_COMMAND}\" \
-        CTS_ANDROID_16_URL=${CTS_ANDROID_16_URL} \
-        CTS_ANDROID_15_URL=${CTS_ANDROID_15_URL} \
-        CTS_ANDROID_14_URL=${CTS_ANDROID_14_URL} \
-        CUTTLEFISH_POST_COMMAND=\"${CUTTLEFISH_POST_COMMAND}\" \
-        CUTTLEFISH_URL=${CUTTLEFISH_URL} \
-        CUTTLEFISH_REPO_URL=${CUTTLEFISH_REPO_URL} \
-        JAVA_VERSION=${JAVA_VERSION} \
-        NODEJS_VERSION=${NODEJS_VERSION} \
-        OS_VERSION=${OS_VERSION} \
-        REPO_USERNAME=${REPO_USERNAME} \
-        REPO_PASSWORD=${REPO_PASSWORD} \
-        WORKSPACE=\"${WORKSPACE}\" \
-        ./cf/cf_host_initialise.sh; exit \$?"; then
+            ANDROID_CUTTLEFISH_PREBUILT=${ANDROID_CUTTLEFISH_PREBUILT} \
+            ARCHITECTURE=${ARCHITECTURE} \
+            CURL_UPDATE_COMMAND=\"${CURL_UPDATE_COMMAND}\" \
+            CTS_ANDROID_16_URL=${CTS_ANDROID_16_URL} \
+            CTS_ANDROID_15_URL=${CTS_ANDROID_15_URL} \
+            CTS_ANDROID_14_URL=${CTS_ANDROID_14_URL} \
+            CUTTLEFISH_POST_COMMAND=\"${CUTTLEFISH_POST_COMMAND}\" \
+            CUTTLEFISH_URL=${CUTTLEFISH_URL} \
+            CUTTLEFISH_REPO_URL=${CUTTLEFISH_REPO_URL} \
+            JAVA_VERSION=${JAVA_VERSION} \
+            NODEJS_VERSION=${NODEJS_VERSION} \
+            OS_VERSION=${OS_VERSION} \
+            REPO_USERNAME=${REPO_USERNAME} \
+            REPO_PASSWORD=${REPO_PASSWORD} \
+            WORKSPACE=\"${WORKSPACE}\" \
+            ./cf/cf_host_initialise.sh; exit \$?"; then
         echo -e "${RED}Installing CF host failed.${NC}"
         delete_instances
         exit 1
     fi
     echo -e "${GREEN}Installing CF host completed.${NC}"
 
-    gcloud compute ssh --quiet --zone="${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" --command="sudo ufw allow 22 || true" --ssh-flag="-T"  >/dev/null 2>&1|| true
+    gcloud compute ssh "${vm_base_instance}" \
+        --quiet \
+        --tunnel-through-iap \
+        --project "${PROJECT}" \
+        --zone="${ZONE}" \
+        --ssh-flag="-T" \
+        --command="sudo ufw allow 22 || true"  >/dev/null 2>&1|| true
     echo -e "${GREEN}Copying ${CUTTLEFISH_LATEST_SHA1_FILENAME}${NC}"
     gcloud compute scp "${vm_base_instance}":~/"${CUTTLEFISH_LATEST_SHA1_FILENAME}" "${WORKSPACE}"/ --zone="${ZONE}" \
          --tunnel-through-iap --project "${PROJECT}" >/dev/null 2>&1 || true
 
     echo -e "${GREEN}Cleanup CF host files.${NC}"
-    gcloud compute ssh --zone "${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" \
+    gcloud compute ssh "${vm_base_instance}" \
+        --quiet \
+        --tunnel-through-iap \
+        --project "${PROJECT}" \
+        --zone="${ZONE}" \
+        --ssh-flag="-T" \
         --command="rm -rf ~/cf && sudo ufw allow 22 || true" >/dev/null 2>&1 || true
 
     # Alternative to reboot instance. Must be rebooted/restarted to ensure
@@ -480,22 +500,19 @@ function create_ssh_key() {
         echo -e "${GREEN}Using local public key ${JENKINS_SSH_PUB_KEY_FILE}${NC}"
     fi
 
-    echo -e "${GREEN}SSH Public key:${NC}"
-    cat "${JENKINS_SSH_PUB_KEY_FILE}"
-
-    gcloud compute ssh --quiet --zone="${ZONE}" "${vm_base_instance}" --tunnel-through-iap --project "${PROJECT}" --command="" --ssh-flag="-T" || true
-    gcloud compute scp "${JENKINS_SSH_PUB_KEY_FILE}" "${vm_base_instance}":/tmp/jenkins_key_tmp \
-        --zone="${ZONE}" >/dev/null --tunnel-through-iap --project "${PROJECT}" &
-    progress_spinner "$!"
-
-    gcloud compute ssh "${vm_base_instance}" --zone "${ZONE}" --tunnel-through-iap --project "${PROJECT}" \
-        --command="sudo mkdir -p /home/jenkins/.ssh
-        sudo chmod 700 /home/jenkins/.ssh
-        cat /tmp/jenkins_key_tmp | sudo tee -a /home/jenkins/.ssh/authorized_keys > /dev/null
-        sudo chmod 600 /home/jenkins/.ssh/authorized_keys
-        sudo chown -R jenkins:jenkins /home/jenkins/.ssh
-        rm /tmp/jenkins_key_tmp
-        sync" >/dev/null &
+    echo -e "${GREEN}SSH Public key: ${NC} $(cat ${JENKINS_SSH_PUB_KEY_FILE})"
+    cat "${JENKINS_SSH_PUB_KEY_FILE}" | gcloud compute ssh "${vm_base_instance}" \
+        --quiet \
+        --tunnel-through-iap \
+        --project "${PROJECT}" \
+        --zone="${ZONE}" \
+        --ssh-flag="-T" \
+        --command="sudo mkdir -p /home/jenkins/.ssh && \
+            sudo tee -a /home/jenkins/.ssh/authorized_keys > /dev/null && \
+            sudo chmod 700 /home/jenkins/.ssh && \
+            sudo chmod 600 /home/jenkins/.ssh/authorized_keys && \
+            sudo chown -R jenkins:jenkins /home/jenkins/.ssh && \
+            sync" >/dev/null &
     progress_spinner "$!"
 
     # Clean up
@@ -618,6 +635,7 @@ function delete_instances() {
 
 # Main: run all or allow the user to select which steps to run.
 function main() {
+    echo -e "${GREEN}HOSTNAME: ${NC} $(hostname -I || true)"
     echo_environment
     check_environment
     case "$1" in
