@@ -35,11 +35,17 @@ resource "null_resource" "mkdir" {
   }
 }
 
-# 3) Save private key (PEM)
+# 3) Save private key:
+# If algorithm is ED25519, or RSA, use the OpenSSH attribute to get the correct key
+# to avoid conversion issues.
 resource "local_sensitive_file" "private_pem" {
   count           = var.write_files ? 1 : 0
   depends_on      = [null_resource.mkdir]
-  content         = tls_private_key.this.private_key_pem
+  content = (
+    contains(["ED25519", "RSA"], var.algorithm)
+    ? tls_private_key.this.private_key_openssh
+    : tls_private_key.this.private_key_pem
+  )
   filename        = local.private_path
   file_permission = "0600"
 }
@@ -47,9 +53,12 @@ resource "local_sensitive_file" "private_pem" {
 
 # 4) Convert that private key file to OpenSSH format (-o) IN PLACE
 # Force an idempotent conversion check on every run to guarantee key
-# converted. Skip for ed25519 private keys which are already emitted.
+# converted.
+# Skip for RSA and ed25519 private keys which are already emitted
+# The conversion is not suitable for ed25519 and for RSA it causes issues
+# in conversion with public key creation.
 resource "terraform_data" "to_openssh" {
-  count      = var.write_files && var.convert_to_openssh ? 1 : 0
+  count      = var.write_files && var.convert_to_openssh && var.algorithm != "ED25519" && var.algorithm != "RSA" ? 1 : 0
   depends_on = [local_sensitive_file.private_pem]
 
   triggers_replace = {

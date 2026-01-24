@@ -48,13 +48,16 @@
 #  - JENKINS_NAMESPACE: k8s namespace. Default: jenkins
 #  - JENKINS_PRIVATE_SSH_KEY_NAME: SSH key name to extract public key from
 #        Private key would be created similar to:
-#        ssh-keygen -t rsa -b 4096 -C "jenkins" -f jenkins_rsa -q -N ""
+#        ssh-keygen -t rsa -b 4096 -C "jenkins" -f jenkins_private_key -q -N ""
+#        Ensure new line:
+#        echo "" >> jenkins_private_key
 #        -C: comment 'jenkins'
 #        -N: no passphrase
+#        This should produce an OpenSSH private and public key.
 #        Then added to k8s secrets and defined in Jenkins credentials.
 #        Default: jenkins-cuttlefish-vm-ssh-private-key
 #  - JENKINS_SSH_PUB_KEY_FILE: Public key file name.
-#        Default: jenkins_rsa.pub
+#        Default: jenkins_private_key.pub
 #  - MACHINE_TYPE: The machine type to create instance templates for.
 #       If undefined, the CUSTOM_ parameters must be.
 #  - MAX_RUN_DURATION: Limits how long this VM instance can run. Default: 10h
@@ -131,7 +134,7 @@ CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND:-}
 JAVA_VERSION=${JAVA_VERSION:-openjdk-17-jdk-headless}
 JENKINS_NAMESPACE=${JENKINS_NAMESPACE:-jenkins}
 JENKINS_PRIVATE_SSH_KEY_NAME=${JENKINS_PRIVATE_SSH_KEY_NAME:-jenkins-cuttlefish-vm-ssh-private-key}
-JENKINS_SSH_PUB_KEY_FILE=${JENKINS_SSH_PUB_KEY_FILE:-jenkins_rsa.pub}
+JENKINS_SSH_PUB_KEY_FILE=${JENKINS_SSH_PUB_KEY_FILE:-jenkins_private_key.pub}
 MACHINE_TYPE=${MACHINE_TYPE:-}
 MACHINE_TYPE=$(echo "${MACHINE_TYPE}" | xargs)
 MAX_RUN_DURATION=${MAX_RUN_DURATION:-10h}
@@ -485,12 +488,11 @@ function create_ssh_key() {
         #   can read and extract the public key.
         # shellcheck disable=SC1083
         kubectl get secrets -n "${JENKINS_NAMESPACE}" "${JENKINS_PRIVATE_SSH_KEY_NAME}" \
-            --template={{.data.privateKey}} | base64 -d > jenkins_rsa || true
-        [ -n "$(tail -c1 jenkins_rsa)" ] && echo "" >> jenkins_rsa
-        chmod 600 jenkins_rsa
+            --template={{.data.privateKey}} | base64 -d > jenkins_private_key
+        chmod 600 jenkins_private_key
 
-        ssh-keygen -y -f jenkins_rsa > "${JENKINS_SSH_PUB_KEY_FILE}" || true
-        rm -f jenkins_rsa || true
+        ssh-keygen -y -f jenkins_private_key > "${JENKINS_SSH_PUB_KEY_FILE}" || true
+        rm -f jenkins_private_key || true
 
         if [ ! -f "${JENKINS_SSH_PUB_KEY_FILE}" ]; then
             echo -e "${RED}ERROR: Failed to extract public key from private key${NC}"
@@ -500,7 +502,8 @@ function create_ssh_key() {
         echo -e "${GREEN}Using local public key ${JENKINS_SSH_PUB_KEY_FILE}${NC}"
     fi
 
-    echo -e "${GREEN}SSH Public key: ${NC} $(cat ${JENKINS_SSH_PUB_KEY_FILE})"
+    echo -e "${GREEN}SSH Public key:${NC}"
+    cat "${JENKINS_SSH_PUB_KEY_FILE}"
     cat "${JENKINS_SSH_PUB_KEY_FILE}" | gcloud compute ssh "${vm_base_instance}" \
         --quiet \
         --tunnel-through-iap \
@@ -635,7 +638,7 @@ function delete_instances() {
 
 # Main: run all or allow the user to select which steps to run.
 function main() {
-    echo -e "${GREEN}HOSTNAME: ${NC} $(hostname -I || true)"
+    echo -e "${GREEN}HOST IP: ${NC} $(hostname -I || true)"
     echo_environment
     check_environment
     case "$1" in
