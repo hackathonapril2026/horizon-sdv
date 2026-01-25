@@ -73,6 +73,8 @@
 #  - SUBNET: The name of the subnet. Default: sdv-subnet
 #  - CUTTLEFISH_INSTANCE_NAME: The name used to identify the instance.
 #        Default: cuttlefish-vm-<branch-name>
+#  - UPDATE_SSH_AUTHORIZED_KEYS: set to true to only update the VM instance
+#        templates SSH keys.
 #  - VM_INSTANCE_CREATE: If 'true', then create a stopped VM instance from
 #        the final instance template. Useful for devs to experiment with the
 #        VM instances. May be disabled to reduce managed disk costs.
@@ -153,6 +155,7 @@ REPO_PASSWORD=${REPO_PASSWORD:-}
 REPO_PASSWORD=$(echo "${REPO_PASSWORD}" | xargs)
 SERVICE_ACCOUNT=${SERVICE_ACCOUNT:-$(gcloud projects describe "${PROJECT}" --format='get(projectNumber)')-compute@developer.gserviceaccount.com}
 SUBNET=${SUBNET:-sdv-subnet}
+UPDATE_SSH_AUTHORIZED_KEYS=${UPDATE_SSH_AUTHORIZED_KEYS:-false}
 VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE:-true}
 ZONE=${ZONE:-europe-west1-d}
 
@@ -277,6 +280,7 @@ function echo_environment() {
     echo "REGION=${REGION}"
     echo "SERVICE_ACCOUNT=${SERVICE_ACCOUNT}"
     echo "SUBNET=${SUBNET}"
+    echo "UPDATE_SSH_AUTHORIZED_KEYS=${UPDATE_SSH_AUTHORIZED_KEYS}"
     echo "VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE}"
     echo "VM_SUFFIX=${VM_SUFFIX}"
     echo "WORKSPACE=${WORKSPACE}"
@@ -314,6 +318,7 @@ function print_usage() {
       REGION=${REGION} \\
       SERVICE_ACCOUNT=${SERVICE_ACCOUNT} \\
       SUBNET=${SUBNET} \\
+      UPDATE_SSH_AUTHORIZED_KEYS=${UPDATE_SSH_AUTHORIZED_KEYS} \
       VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE} \\
       VM_SUFFIX=${VM_SUFFIX} \\
       WORKSPACE=${WORKSPACE} \\
@@ -365,12 +370,16 @@ function create_base_template_instance() {
 # Create a VM instance from the base tenplate instance.
 function create_vm_instance() {
     echo_formatted "2. Create VM Instance from base template"
+
+    local instance_template
+    [ "${UPDATE_SSH_AUTHORIZED_KEYS}" = true ] && instance_template="${vm_cuttlefish_instance_template}" || instance_template="${vm_base_instance_template}"
+
     yes Y | gcloud compute instances delete "${vm_base_instance}" \
         --zone="${ZONE}" >/dev/null 2>&1 || true &
     progress_spinner "$!"
 
     gcloud compute instances create "${vm_base_instance}" \
-        --source-instance-template "${vm_base_instance_template}" \
+        --source-instance-template "${instance_template}" \
         --zone="${ZONE}" &
     progress_spinner "$!"
 

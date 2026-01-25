@@ -25,6 +25,10 @@ pipelineJob('Android/Environment/CF Instance Template ARM64') {
         <li><code>CUSTOM_MEMORY</code></li></ul>
     <h4 style="margin-bottom: 10px;">Updating and Deleting Outdated Instances</h4>
     <p>This job can also be used to update and replace existing instances or delete outdated instances and associated artifacts.</p>
+    <h4 style="margin-bottom: 10px;">Troubleshooting Connectivity Issues</h4>
+    <p>Access to the instance requires the correct SSH keys. If those keys changed during platform deployment, you have two options:
+    <ul><li><b>SSH Key Update:</b> Enable <code>UPDATE_SSH_AUTHORIZED_KEYS</code> and select the <code>ANDROID_CUTTLEFISH_REVISION</code>. This is preferable to rebuilding the instance.</li>
+        <li><b>Recreate the instance:</b> Alternatively, rebuild the instance using the standard creation process.</li></ul></p>
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
 
   parameters {
@@ -76,7 +80,17 @@ the repo credentials, i.e.
         Useful for removing old instances to reduce costs.<br/>
         <b>Note:</b>
           <ul><li>Define the <code>CUTTLEFISH_INSTANCE_NAME</code> parameter if non-standard instance is to be deleted</li>
-              <li>Define the <code>ANDROID_CUTTLEFISH_REVISION</code> revision for standard instance deletion.</li></ul></p>''')
+              <li>Define the <code>ANDROID_CUTTLEFISH_REVISION</code> revision for standard instance deletion.</li></ul></p>
+        <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>''')
+    }
+
+    booleanParam {
+      name('UPDATE_SSH_AUTHORIZED_KEYS')
+      defaultValue(false)
+      description('''<p>Check this box to refresh SSH keys on existing templates after a key rotation to keep access working.
+        <br/><b>Optimization:</b> It updates keys in place, avoiding the time and cost of rebuilding the instance.
+        <br/><b>Note:</b> You need only provide the <code>ANDROID_CUTTLEFISH_REVISION</code>; the job will locate the correct instance and handle the key update automatically.</p>
+        <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>''')
     }
 
     stringParam {
@@ -106,7 +120,8 @@ the repo credentials, i.e.
       description('''<p>Use Google Cuttlefish prebuilt packages.<br/>
        <p>Choose whether to download and install Google prebuilt version instead of building from the <code>ANDROID_CUTTLEFISH_REPO_URL</code> repository.</p>
        <p>If disabled, cuttlefish is built and installed, if enabled and versions exist, then cuttlefish prebuilt packages are installed.</p>
-       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>''')
+       <p><b>Note:</b> this is only applicable to <code>ANDROID_CUTTLEFISH_REVISION=main</code>. If packages are not available, cuttlefish will be built from scratch.<br/></p>
+       <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>''')
     }
 
     booleanParam {

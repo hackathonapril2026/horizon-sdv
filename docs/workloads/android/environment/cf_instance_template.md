@@ -100,6 +100,13 @@ If user is deleting a uniquely-created instance template (i.e. name specified by
 - `DELETE`: This ensures the instance template, disk image and VM instance are deleted.
 - `Build` : trigger build to delete all artifacts.
 
+### `UPDATE_SSH_AUTHORIZED_KEYS`
+Refresh SSH keys for current templates which is essential after any key rotation.
+
+Updates keys on existing instances, saving the significant time and cost associated with a full instance recreation.
+Key replacement is managed by the job and only needs to know the `ANDROID_CUTTLEFISH_REVISION` to derive the instance to
+update.
+
 ### `REPO_USERNAME`
 
 Required if using a private repository defined in `ANDROID_CUTTLEFISH_REPO_URL`.
