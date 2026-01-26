@@ -80,6 +80,8 @@ module "sdv_network" {
   subnetwork           = var.sdv_subnetwork
   region               = var.sdv_region
   router_name          = var.sdv_network_egress_router_name
+  pods_range           = var.pods_range
+  services_range       = var.services_range
   enable_arm64         = var.enable_arm64
   arm64_region         = var.arm64_region
   arm64_subnetwork     = var.arm64_subnetwork
@@ -311,7 +313,7 @@ module "sdv_iam_service_account_user" {
 # allow tcp port 22 for compute_sa
 
 resource "google_compute_firewall" "allow_tcp_22" {
-  name    = "cuttflefish-allow-tcp-22"
+  name    = "cuttlefish-allow-tcp-22"
   network = var.sdv_network
 
   allow {
@@ -319,8 +321,11 @@ resource "google_compute_firewall" "allow_tcp_22" {
     ports    = ["22"]
   }
 
-  #source_ranges = ["10.1.0.0/24"]
-  source_ranges = ["0.0.0.0/0"]
+  source_ranges = concat(
+    ["35.235.240.0/20"],                           # Google Identity-Aware Proxy (IAP): required for IAP SSH 
+    [var.pods_range],                              # Internal VPC Ranges
+    var.enable_arm64 ? [var.arm64_pods_range] : [] # Secondary for ARM64 instances
+  )
 
   target_service_accounts = [var.sdv_gcp_compute_sa_email]
 

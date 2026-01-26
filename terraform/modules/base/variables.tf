@@ -303,6 +303,17 @@ variable "arm64_subnetwork" {
   default     = "sdv-subnet-us"
 }
 
+variable "pods_range" {
+  description = "pod CIDR"
+  type        = string
+  default     = "10.10.0.0/16"
+}
+
+variable "services_range" {
+  description = "service CIDR"
+  type        = string
+  default     = "10.12.0.0/16"
+}
 variable "arm64_pods_range" {
   description = "ARM64 pod CIDR"
   type        = string
@@ -314,3 +325,4 @@ variable "arm64_services_range" {
   type        = string
   default     = "10.22.0.0/16"
 }
+
