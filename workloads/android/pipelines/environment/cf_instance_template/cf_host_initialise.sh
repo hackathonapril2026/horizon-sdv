@@ -25,7 +25,7 @@
 # shellcheck disable=SC1091
 source "$(dirname "${BASH_SOURCE[0]}")"/cf_environment.sh "$0"
 
-declare -r JENKINS_USER="jenkins"
+DEFAULT_USER=${DEFAULT_USER:-jenkins}
 declare -r sha1File="${HOME}/${CUTTLEFISH_LATEST_SHA1_FILENAME}"
 
 # Colours for logging.
@@ -112,16 +112,16 @@ function download_cts() {
     if [[ "${url}" == gs://* ]]; then
         CMD="gcloud storage cp ${url} ${dest}"
         echo "Download $CMD"
-        su -l "${JENKINS_USER}" -c "eval $CMD"
+        su -l "${DEFAULT_USER}" -c "eval $CMD"
     elif [[ "${url}" == http*  ]]; then
         CMD="wget -nv ${url} -O ${dest}"
         echo "Download $CMD"
-        su -l "${JENKINS_USER}" -c "eval $CMD"
+        su -l "${DEFAULT_USER}" -c "eval $CMD"
     else
         echo "echo 'Unknown URL scheme (${url})."
         exit 1
     fi
-    su -l "${JENKINS_USER}" -c "du -sh ${dest}"
+    su -l "${DEFAULT_USER}" -c "du -sh ${dest}"
 }
 
 # Install CTS test harness on instance to avoid lengthy CTS runs.
@@ -136,34 +136,34 @@ function cuttlefish_install_cts() {
     local start=$SECONDS
 
     if [ ! -z "${CTS_ANDROID_16_URL}" ]; then
-        su -l "${JENKINS_USER}" -c "mkdir -p android-cts_16"
+        su -l "${DEFAULT_USER}" -c "mkdir -p android-cts_16"
         echo -e "${GREEN}Downloading.${NC} ${CTS_ANDROID_16_URL}. ${ORANGE}This can take several minutes to complete, please wait!${NC}"
         download_cts  "${CTS_ANDROID_16_URL}" android-cts_16.zip
         echo -e "${GREEN}Unpacking.${NC} android-cts_16.zip. ${ORANGE}This can take several minutes to complete, please wait!${NC}"
-        su -l "${JENKINS_USER}" -c "unzip -q android-cts_16.zip -d android-cts_16"
-        su -l "${JENKINS_USER}" -c "rm -f android-cts_16.zip"
+        su -l "${DEFAULT_USER}" -c "unzip -q android-cts_16.zip -d android-cts_16"
+        su -l "${DEFAULT_USER}" -c "rm -f android-cts_16.zip"
     else
         echo -e "${ORANGE} Skipped Android 16 CTS, nothing to install.${NC}"
     fi
 
     if [ ! -z "${CTS_ANDROID_15_URL}" ]; then
-        su -l "${JENKINS_USER}" -c "mkdir -p android-cts_15"
+        su -l "${DEFAULT_USER}" -c "mkdir -p android-cts_15"
         echo -e "${GREEN}Downloading.${NC} ${CTS_ANDROID_15_URL}. ${ORANGE}This can take several minutes to complete, please wait!${NC}"
         download_cts  "${CTS_ANDROID_15_URL}" android-cts_15.zip
         echo -e "${GREEN}Unpacking.${NC} android-cts_15.zip. ${ORANGE}This can take several minutes to complete, please wait!${NC}"
-        su -l "${JENKINS_USER}" -c "unzip -q android-cts_15.zip -d android-cts_15"
-        su -l "${JENKINS_USER}" -c "rm -f android-cts_15.zip"
+        su -l "${DEFAULT_USER}" -c "unzip -q android-cts_15.zip -d android-cts_15"
+        su -l "${DEFAULT_USER}" -c "rm -f android-cts_15.zip"
     else
         echo -e "${ORANGE} Skipped Android 15 CTS, nothing to install.${NC}"
     fi
 
     if [ ! -z "${CTS_ANDROID_14_URL}" ]; then
-        su -l "${JENKINS_USER}" -c "mkdir -p android-cts_14"
+        su -l "${DEFAULT_USER}" -c "mkdir -p android-cts_14"
         echo -e "${GREEN}Downloading.${NC} ${CTS_ANDROID_14_URL}. ${ORANGE}This can take several minutes to complete, please wait!${NC}"
         download_cts  "${CTS_ANDROID_14_URL}" android-cts_14.zip
         echo -e "${GREEN}Unpacking.${NC} android-cts_14.zip. ${ORANGE}This can take several minutes to complete, please wait!${NC}"
-        su -l "${JENKINS_USER}" -c "unzip -q android-cts_14.zip -d android-cts_14"
-        su -l "${JENKINS_USER}" -c "rm -f android-cts_14.zip"
+        su -l "${DEFAULT_USER}" -c "unzip -q android-cts_14.zip -d android-cts_14"
+        su -l "${DEFAULT_USER}" -c "rm -f android-cts_14.zip"
     else
         echo -e "${ORANGE} Skipped Android 14 CTS, nothing to install.${NC}"
     fi
@@ -216,7 +216,7 @@ function update_sudoers() {
     if ! getent group google-sudoers; then
         # TAA-1216: workaround for debian updates from 20251014, google-sudoers
         # group not created from gcloud compute instance create and as such
-        # jenkins can't access the instance without being added to the standard
+        # users can't access the instance without being added to the standard
         # sudoers file. Referred to Google but workaround appears to resolve this
         # regression.
         echo -e "${ORANGE}Group google-sudoers missing, use sudoers instead for user $1.${NC}"
@@ -227,15 +227,15 @@ function update_sudoers() {
     fi
 }
 
-function cuttlefish_jenkins_user() {
+function cuttlefish_default_user() {
     if [[ "$OS_VERSION" == *ubuntu* ]]; then
         # Delete any ubuntu default user (1000)
         # shellcheck disable=SC2046
         sudo userdel $(awk -F: '$3==1000{print $1}' /etc/passwd) > /dev/null 2>&1 || true
     fi
-    sudo useradd -u 1000 -ms /bin/bash ${JENKINS_USER} > /dev/null 2>&1
-    sudo passwd -d ${JENKINS_USER} > /dev/null 2>&1
-    update_sudoers ${JENKINS_USER}
+    sudo useradd -u 1000 -ms /bin/bash "${DEFAULT_USER}" > /dev/null 2>&1
+    sudo passwd -d "${DEFAULT_USER}" > /dev/null 2>&1
+    update_sudoers "${DEFAULT_USER}"
 }
 
 function cuttlefish_cleanup() {
@@ -318,7 +318,7 @@ function cuttlefish_build() {
         fi
 
         # Add groups to the user and also root.
-        declare -a cf_ids=("$(whoami)" "${JENKINS_USER}" "root")
+        declare -a cf_ids=("$(whoami)" "${DEFAULT_USER}" "root")
         for username in "${cf_ids[@]}"; do
             cuttlefish_user_groups "${username}"
         done
@@ -335,8 +335,8 @@ function cuttlefish_install() {
     # Install additional packages
     cuttlefish_install_additional_packages
 
-    # Add jenkins user
-    cuttlefish_jenkins_user
+    # Add default user
+    cuttlefish_default_user
 
     # Build cuttlefish
     cuttlefish_build

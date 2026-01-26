@@ -16,7 +16,7 @@
 #
 # Description:
 # Create the Cuttlefish boilerplate template instance for use with Jenkins
-# GCE plugin.
+# GCE plugin and standalone gcloud compute CLI.
 #
 # To run, ensure gcloud is set up, authenticated and tunneling is
 # configured, eg. --tunnel-through-iap.
@@ -44,23 +44,12 @@
 #  - CUTTLEFISH_POST_COMMAND: command to run in android-cuttlefish repo.
 #  - BOOT_DISK_SIZE: Disk image size in GB. Default: 250GB
 #  - BOOT_DISK_TYPE: Disk image disk type.
+#  - DEFAULT_USER: VM instance default account username
 #  - JAVA_VERSION: Update Java version (must be openjdk headless)
-#  - JENKINS_NAMESPACE: k8s namespace. Default: jenkins
-#  - JENKINS_PRIVATE_SSH_KEY_NAME: SSH key name to extract public key from
-#        Private key would be created similar to:
-#        ssh-keygen -t rsa -b 4096 -C "jenkins" -f jenkins_private_key -q -N ""
-#        Ensure new line:
-#        echo "" >> jenkins_private_key
-#        -C: comment 'jenkins'
-#        -N: no passphrase
-#        This should produce an OpenSSH private and public key.
-#        Then added to k8s secrets and defined in Jenkins credentials.
-#        Default: jenkins-cuttlefish-vm-ssh-private-key
-#  - JENKINS_SSH_PUB_KEY_FILE: Public key file name.
-#        Default: jenkins_private_key.pub
 #  - MACHINE_TYPE: The machine type to create instance templates for.
 #       If undefined, the CUSTOM_ parameters must be.
 #  - MAX_RUN_DURATION: Limits how long this VM instance can run. Default: 10h
+#  - NAMESPACE: k8s namespace. Default: jenkins
 #  - NETWORK: The name of the VPC network. Default: sdv-network
 #  - NODEJS_VERSION: The version of nodejs to install. Default: 20.9.0
 #  - OS_VERSION: Default: debian-12-bookworm-v20260114
@@ -70,6 +59,18 @@
 #  - REPO_PASSWORD: password for access to private repo.
 #  - SERVICE_ACCOUNT: The GCP service account. Default: derived from gcloud
 #        projects describe.
+#  - SSH_PRIVATE_KEY_NAME: SSH key name to extract public key from
+#        Private key would be created similar to:
+#        ssh-keygen -t rsa -b 4096 -C "jenkins" -f jenkins_private_key -q -N ""
+#        Ensure new line:
+#        echo "" >> jenkins_private_key
+#        -C: comment 'jenkins'
+#        -N: no passphrase
+#        This should produce an OpenSSH private and public key.
+#        Then added to k8s secrets and defined in Jenkins credentials.
+#        Default: jenkins-cuttlefish-vm-ssh-private-key
+#  - SSH_PUBLIC_KEY_FILENAME: Public key file name.
+#        Default: jenkins_private_key.pub
 #  - SUBNET: The name of the subnet. Default: sdv-subnet
 #  - CUTTLEFISH_INSTANCE_NAME: The name used to identify the instance.
 #        Default: cuttlefish-vm-<branch-name>
@@ -133,13 +134,12 @@ CUTTLEFISH_REVISION=$(echo "${CUTTLEFISH_REVISION}" | xargs)
 CUTTLEFISH_URL=${CUTTLEFISH_URL:-https://github.com/google/android-cuttlefish.git}
 CUTTLEFISH_URL=$(echo "${CUTTLEFISH_URL}" | xargs)
 CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND:-}
+DEFAULT_USER=${DEFAULT_USER:-jenkins}
 JAVA_VERSION=${JAVA_VERSION:-openjdk-17-jdk-headless}
-JENKINS_NAMESPACE=${JENKINS_NAMESPACE:-jenkins}
-JENKINS_PRIVATE_SSH_KEY_NAME=${JENKINS_PRIVATE_SSH_KEY_NAME:-jenkins-cuttlefish-vm-ssh-private-key}
-JENKINS_SSH_PUB_KEY_FILE=${JENKINS_SSH_PUB_KEY_FILE:-jenkins_private_key.pub}
 MACHINE_TYPE=${MACHINE_TYPE:-}
 MACHINE_TYPE=$(echo "${MACHINE_TYPE}" | xargs)
 MAX_RUN_DURATION=${MAX_RUN_DURATION:-10h}
+NAMESPACE=${NAMESPACE:-jenkins}
 NETWORK=${NETWORK:-sdv-network}
 NODEJS_VERSION=${NODEJS_VERSION:-20.9.0}
 NODEJS_VERSION=$(echo "${NODEJS_VERSION}" | xargs)
@@ -154,6 +154,8 @@ REPO_USERNAME=$(echo "${REPO_USERNAME}" | xargs)
 REPO_PASSWORD=${REPO_PASSWORD:-}
 REPO_PASSWORD=$(echo "${REPO_PASSWORD}" | xargs)
 SERVICE_ACCOUNT=${SERVICE_ACCOUNT:-$(gcloud projects describe "${PROJECT}" --format='get(projectNumber)')-compute@developer.gserviceaccount.com}
+SSH_PRIVATE_KEY_NAME=${SSH_PRIVATE_KEY_NAME:-jenkins-cuttlefish-vm-ssh-private-key}
+SSH_PUBLIC_KEY_FILENAME=${SSH_PUBLIC_KEY_FILENAME:-jenkins_private_key.pub}
 SUBNET=${SUBNET:-sdv-subnet}
 UPDATE_SSH_AUTHORIZED_KEYS=${UPDATE_SSH_AUTHORIZED_KEYS:-false}
 VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE:-true}
@@ -265,13 +267,13 @@ function echo_environment() {
     echo "CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION}"
     echo "CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND}"
     echo "CUTTLEFISH_URL=${CUTTLEFISH_URL}"
+    echo "DEFAULT_USER=${DEFAULT_USER}"
     echo "IMAGE=${IMAGE}"
     echo "JAVA_VERSION=${JAVA_VERSION}"
-    echo "JENKINS_NAMESPACE=${JENKINS_NAMESPACE}"
-    echo "JENKINS_PRIVATE_SSH_KEY_NAME=${JENKINS_PRIVATE_SSH_KEY_NAME}"
-    echo "JENKINS_SSH_PUB_KEY_FILE=${JENKINS_SSH_PUB_KEY_FILE}"
+    echo "NAMESPACE=${NAMESPACE}"
     echo "MACHINE_TYPE=${MACHINE_TYPE}"
     echo "MAX_RUN_DURATION=${MAX_RUN_DURATION}"
+    echo "NAMESPACE=${NAMESPACE}"
     echo "NETWORK=${NETWORK}"
     echo "NODEJS_VERSION=${NODEJS_VERSION}"
     echo "OS_PROJECT=${OS_PROJECT}"
@@ -279,6 +281,8 @@ function echo_environment() {
     echo "PROJECT=${PROJECT}"
     echo "REGION=${REGION}"
     echo "SERVICE_ACCOUNT=${SERVICE_ACCOUNT}"
+    echo "SSH_PRIVATE_KEY_NAME=${SSH_PRIVATE_KEY_NAME}"
+    echo "SSH_PUBLIC_KEY_FILENAME=${SSH_PUBLIC_KEY_FILENAME}"
     echo "SUBNET=${SUBNET}"
     echo "UPDATE_SSH_AUTHORIZED_KEYS=${UPDATE_SSH_AUTHORIZED_KEYS}"
     echo "VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE}"
@@ -293,6 +297,8 @@ function print_usage() {
       ANDROID_CUTTLEFISH_PREBUILT=${ANDROID_CUTTLEFISH_PREBUILT} \\
       ARCHITECTURE=${ARCHITECTURE} \\
       ADDITIONAL_NETWORKING=${ADDITIONAL_NETWORKING} \\
+      BOOT_DISK_SIZE=${BOOT_DISK_SIZE} \\
+      BOOT_DISK_TYPE=${BOOT_DISK_TYPE} \\
       CURL_UPDATE_COMMAND=${CURL_UPDATE_COMMAND} \\
       CUSTOM_VM_TYPE=${CUSTOM_VM_TYPE} \\
       CUSTOM_CPU=${CUSTOM_CPU} \\
@@ -301,15 +307,13 @@ function print_usage() {
       CUTTLEFISH_REVISION=${CUTTLEFISH_REVISION} \\
       CUTTLEFISH_URL=${CUTTLEFISH_URL} \\
       CUTTLEFISH_POST_COMMAND=${CUTTLEFISH_POST_COMMAND} \\
-      BOOT_DISK_SIZE=${BOOT_DISK_SIZE} \\
-      BOOT_DISK_TYPE=${BOOT_DISK_TYPE} \\
+      DEFAULT_USER=${DEFAULT_USER} \\
       IMAGE=${IMAGE} \\
       JAVA_VERSION=${JAVA_VERSION} \\
-      JENKINS_NAMESPACE=${JENKINS_NAMESPACE} \\
-      JENKINS_PRIVATE_SSH_KEY_NAME=${JENKINS_PRIVATE_SSH_KEY_NAME} \\
-      JENKINS_SSH_PUB_KEY_FILE=${JENKINS_SSH_PUB_KEY_FILE} \\
+      SSH_PUBLIC_KEY_FILENAME=${SSH_PUBLIC_KEY_FILENAME} \\
       MACHINE_TYPE=${MACHINE_TYPE} \\
       MAX_RUN_DURATION=${MAX_RUN_DURATION} \\
+      NAMESPACE=${NAMESPACE} \\
       NETWORK=${NETWORK} \\
       NODEJS_VERSION=${NODEJS_VERSION} \\
       OS_PROJECT=${OS_PROJECT} \\
@@ -317,6 +321,8 @@ function print_usage() {
       PROJECT=${PROJECT} \\
       REGION=${REGION} \\
       SERVICE_ACCOUNT=${SERVICE_ACCOUNT} \\
+      SSH_PRIVATE_KEY_NAME=${SSH_PRIVATE_KEY_NAME} \\
+      SSH_PUBLIC_KEY_FILENAME=${SSH_PUBLIC_KEY_FILENAME} \\
       SUBNET=${SUBNET} \\
       UPDATE_SSH_AUTHORIZED_KEYS=${UPDATE_SSH_AUTHORIZED_KEYS} \
       VM_INSTANCE_CREATE=${VM_INSTANCE_CREATE} \\
@@ -464,6 +470,7 @@ function install_host_tools() {
             CUTTLEFISH_POST_COMMAND=\"${CUTTLEFISH_POST_COMMAND}\" \
             CUTTLEFISH_URL=${CUTTLEFISH_URL} \
             CUTTLEFISH_REPO_URL=${CUTTLEFISH_REPO_URL} \
+            DEFAULT_USER=${DEFAULT_USER} \
             JAVA_VERSION=${JAVA_VERSION} \
             NODEJS_VERSION=${NODEJS_VERSION} \
             OS_VERSION=${OS_VERSION} \
@@ -513,60 +520,58 @@ function install_host_tools() {
     echo -e "${GREEN}VM instance ${vm_base_instance} rebooted!${NC}"
 }
 
-# Add SSH key for Jenkins.
+# Add SSH key.
 function create_ssh_key() {
-    echo_formatted "4. Create jenkins SSH Key on VM instance"
+    echo_formatted "4. Create SSH public Key on VM instance"
 
     # If all we do is update the authroized_keys, make sure we flush all fingerprints!
     [ "${UPDATE_SSH_AUTHORIZED_KEYS}" = true ] && cleanup_os_login
 
     # Extract from k8s secrets. Otherwise you may already have a public key, so
     # can bypass.
-    if [ ! -f "${JENKINS_SSH_PUB_KEY_FILE}" ]; then
-        echo -e "${GREEN}Extracting public key ${JENKINS_SSH_PUB_KEY_FILE}${NC}"
+    if [ ! -f "${SSH_PUBLIC_KEY_FILENAME}" ]; then
+        echo -e "${GREEN}Extracting public key ${SSH_PUBLIC_KEY_FILENAME}${NC}"
         # Extract the public key from the private key.
         # - Use template arg to extract the private key and decode the base64.
         # - Append new line, if missing and correct file permissions so ssh-keygen
         #   can read and extract the public key.
         # shellcheck disable=SC1083
-        kubectl get secrets -n "${JENKINS_NAMESPACE}" "${JENKINS_PRIVATE_SSH_KEY_NAME}" \
-            --template={{.data.privateKey}} | base64 -d > jenkins_private_key
-        chmod 600 jenkins_private_key
+        kubectl get secrets -n "${NAMESPACE}" "${SSH_PRIVATE_KEY_NAME}" \
+            --template={{.data.privateKey}} | base64 -d > local_private_key
+        chmod 600 local_private_key
 
-        ssh-keygen -y -f jenkins_private_key > "${JENKINS_SSH_PUB_KEY_FILE}" || true
-        rm -f jenkins_private_key || true
+        ssh-keygen -y -f local_private_key > "${SSH_PUBLIC_KEY_FILENAME}" || true
+        rm -f local_private_key || true
 
-        if [ ! -f "${JENKINS_SSH_PUB_KEY_FILE}" ]; then
+        if [ ! -f "${SSH_PUBLIC_KEY_FILENAME}" ]; then
             echo -e "${RED}ERROR: Failed to extract public key from private key${NC}"
             return 1
         fi
     else
-        echo -e "${GREEN}Using local public key ${JENKINS_SSH_PUB_KEY_FILE}${NC}"
+        echo -e "${GREEN}Using local public key ${SSH_PUBLIC_KEY_FILENAME}${NC}"
     fi
 
     echo -e "${GREEN}SSH Public key:${NC}"
-    cat "${JENKINS_SSH_PUB_KEY_FILE}"
-    cat "${JENKINS_SSH_PUB_KEY_FILE}" | gcloud compute ssh "${vm_base_instance}" \
+    cat "${SSH_PUBLIC_KEY_FILENAME}"
+    cat "${SSH_PUBLIC_KEY_FILENAME}" | gcloud compute ssh "${vm_base_instance}" \
         --quiet \
         --tunnel-through-iap \
         --project "${PROJECT}" \
         --zone="${ZONE}" \
         --ssh-flag="-T" \
-        --command="sudo mkdir -p /home/jenkins/.ssh && \
-            sudo tee -a /home/jenkins/.ssh/authorized_keys > /dev/null && \
-            sudo chmod 700 /home/jenkins/.ssh && \
-            sudo chmod 600 /home/jenkins/.ssh/authorized_keys && \
-            sudo chown -R jenkins:jenkins /home/jenkins/.ssh && \
+        --command="sudo mkdir -p /home/${DEFAULT_USER}/.ssh && \
+            sudo tee -a /home/${DEFAULT_USER}/.ssh/authorized_keys > /dev/null && \
+            sudo chmod 700 /home/${DEFAULT_USER}/.ssh && \
+            sudo chmod 600 /home/${DEFAULT_USER}/.ssh/authorized_keys && \
+            sudo chown -R ${DEFAULT_USER}:${DEFAULT_USER} /home/${DEFAULT_USER}/.ssh && \
             sync" >/dev/null &
     progress_spinner "$!"
 
-    # Clean up
-    rm -f "${JENKINS_SSH_PUB_KEY_FILE}"
     echo -e "${GREEN}SSH key installed.${NC}"
 }
 
-# Create the final Cuttlefish template for use with Jenkins GCE plugin
-# allowing Cuttlefish to run on the Jenkins VM Instance.
+# Create the final Cuttlefish template for use with GCE
+# allowing Cuttlefish to run on the VM Instance.
 function create_cuttlefish_boilerplate_template() {
     echo_formatted "5. Create Cuttlefish boilerplate template instance from VM Instance"
     echo -e "${GREEN}Stopping ${vm_base_instance}${NC}"
