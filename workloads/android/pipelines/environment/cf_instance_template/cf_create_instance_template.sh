@@ -379,20 +379,50 @@ function create_vm_instance() {
     echo -e "${GREEN}VM Instance ${vm_base_instance} created${NC}"
 }
 
+# https://cloud.google.com/compute/docs/troubleshooting/troubleshoot-os-login#invalid_argument
+# Clean old SSH keys to avoid OS Login issues.
+function cleanup_os_login() {
+    echo -e "${GREEN}Cleanup old SSH keys${NC}"
+
+    FINGERPRINTS=$(gcloud compute os-login ssh-keys list --format="value(value.fingerprint)")
+    if [ -z "${FINGERPRINTS}" ]; then
+        echo -e "${YELLOW}No SSH keys found to remove.${NC}"
+    else
+        # Use a while loop to safely handle potential whitespace
+        echo "${FINGERPRINTS}" | while read -r k; do
+            [ -z "$k" ] && continue
+            echo -e "${GREEN}Removing key fingerprint:${NC} ${k}..."
+
+            # Retry logic for concurrency issues
+            for i in {1..3}; do
+                ERROR_MSG=$(gcloud compute os-login ssh-keys remove --key "${k}" --quiet 2>&1)
+                RESULT=$?
+                if [ $RESULT -eq 0 ]; then
+                    break
+                elif [[ "${ERROR_MSG}" == *"ABORTED"* ]]; then
+                    echo -e "${YELLOW}Concurrency error, retrying in 3s... (Attempt $i)${NC}"
+                    sleep 3
+                else
+                    echo -e "${RED}Failed to remove key: ${ERROR_MSG}${NC}"
+                    break # It's a real error
+                fi
+            done
+            # Avoid OS Login API rate limits
+            sleep 3
+        done
+        echo -e "${GREEN}Cleanup complete.${NC}"
+    fi
+
+    echo -e "${GREEN}Create CF directory for scripts${NC}"
+}
+
 # Install host tools on the base VM instance.
 # Host must be rebooted when installed (use stop/start to achieve it)
 function install_host_tools() {
     echo_formatted "3. Populate Cuttlefish Host tools/packages on VM instance"
 
-    # https://cloud.google.com/compute/docs/troubleshooting/troubleshoot-os-login#invalid_argument
-    # Clean old SSH keys
-    echo -e "${GREEN}Remove old SSH keys${NC}"
-    for k in $(gcloud compute os-login ssh-keys list --format="table[no-heading](value.fingerprint)"); do
-        gcloud compute os-login ssh-keys remove --key "${k}" || true
-        sleep 1m
-    done
+    cleanup_os_login
 
-    echo -e "${GREEN}Create CF directory for scripts${NC}"
     gcloud compute ssh "${vm_base_instance}" \
         --quiet \
         --tunnel-through-iap \
@@ -477,6 +507,9 @@ function install_host_tools() {
 # Add SSH key for Jenkins.
 function create_ssh_key() {
     echo_formatted "4. Create jenkins SSH Key on VM instance"
+
+    # If all we do is update the authroized_keys, make sure we flush all fingerprints!
+    [ "${UPDATE_SSH_AUTHORIZED_KEYS}" = true ] && cleanup_os_login
 
     # Extract from k8s secrets. Otherwise you may already have a public key, so
     # can bypass.
