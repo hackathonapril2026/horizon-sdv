@@ -20,8 +20,8 @@ USER appuser
 
 WORKDIR /app
 
-COPY requirements.txt /app/
+COPY --chown=appuser:appuser requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY configure-key.py /app/
+COPY --chown=appuser:appuser configure-key.py /app/
 ENTRYPOINT ["python", "/app/configure-key.py"]
