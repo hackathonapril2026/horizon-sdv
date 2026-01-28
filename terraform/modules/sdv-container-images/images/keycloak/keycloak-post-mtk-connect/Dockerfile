@@ -15,10 +15,10 @@
 FROM --platform=linux/amd64 node:22.13.0
 RUN apt update -y && apt install vim -y
 WORKDIR /home/node
-ADD package.json ./
-ADD keycloak.mjs ./
-ADD secret.json ./
-ADD configure.sh ./
+ADD --chown=node:node package.json ./
+ADD --chown=node:node keycloak.mjs ./
+ADD --chown=node:node secret.json ./
+ADD --chown=node:node configure.sh ./
 RUN chmod +x configure.sh
 RUN curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 RUN mv ./kubectl /usr/local/bin && chmod +x /usr/local/bin/kubectl

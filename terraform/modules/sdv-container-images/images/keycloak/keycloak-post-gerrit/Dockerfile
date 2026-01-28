@@ -15,11 +15,11 @@
 FROM --platform=linux/amd64 node:22.13.0
 RUN apt update -y && apt install vim curl jq -y
 WORKDIR /home/node
-ADD package.json ./
-ADD keycloak.mjs ./
-ADD configure.sh ./
-ADD secret.json ./
-ADD secure.config ./
+ADD --chown=node:node package.json ./
+ADD --chown=node:node keycloak.mjs ./
+ADD --chown=node:node configure.sh ./
+ADD --chown=node:node secret.json ./
+ADD --chown=node:node secure.config ./
 RUN chmod +x configure.sh
 USER node
 CMD ["/bin/bash", "-c", "/home/node/configure.sh"]

@@ -15,7 +15,7 @@
 FROM --platform=linux/amd64 node:22.13.0
 RUN apt update -y && apt install vim curl jq -y
 WORKDIR /home/node
-ADD configure.sh ./
+ADD --chown=node:node configure.sh ./
 RUN curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
 RUN mv ./kubectl /usr/local/bin && chmod +x /usr/local/bin/kubectl && chmod +x configure.sh
 USER node
