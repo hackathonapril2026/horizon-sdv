@@ -16,7 +16,7 @@
 # Container image to be used for containerized platform deployment, comes with
 # required tools pre-installed.
 
-FROM ubuntu:24.04
+FROM --platform=linux/amd64 ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
