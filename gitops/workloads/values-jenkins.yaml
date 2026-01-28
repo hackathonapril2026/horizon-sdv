@@ -158,7 +158,7 @@ controller:
     - file-parameters:425.v3fa_801681b_5e
     - gerrit-code-review:0.5.0
     - gerrit-trigger:3.1969.v65d614ec771a_
-    - github-branch-source:1934.v23cf60a_47fc3
+    - github-branch-source:1936.vfa_a_5c2cef4e7
     - google-compute-engine:4.683.v0ce26579a_ee7
     - google-kubernetes-engine:0.446.v6a_dd8b_0f678b_
     - htmlpublisher:427
