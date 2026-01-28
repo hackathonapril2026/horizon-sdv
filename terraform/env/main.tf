@@ -47,8 +47,7 @@ module "cuttlefish_key" {
   source             = "../modules/sdv-ssh-keypair"
   name               = "my_cuttlefish_vm_ssh_key"
   dir                = "./cuttlefish_vm_keys"
-  algorithm          = "RSA"
-  rsa_bits           = 4096
+  algorithm          = "ED25519"
   write_files        = true
   convert_to_openssh = true
 }
