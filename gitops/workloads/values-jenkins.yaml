@@ -73,7 +73,7 @@ controller:
     - command-launcher:123.v37cfdc92ef67
     - commons-lang3-api:3.20.0-109.ve43756e2d2b_4
     - commons-text-api:1.15.0-210.v7480a_da_70b_9e
-    - configuration-as-code:2031.veb_a_fdda_b_3ffd
+    - configuration-as-code:2037.v8e5349845172
     - credentials-binding:702.vfe613e537e88
     - credentials:1480.v2246fd131e83
     - display-url-api:2.217.va_6b_de84cc74b_
@@ -82,7 +82,7 @@ controller:
     - eddsa-api:0.3.0.1-29.v67e9a_1c969b_b_
     - font-awesome-api:7.1.0-882.v1dfb_771e3278
     - git-client:6.5.0
-    - git:5.8.1
+    - git:5.9.0
     - github-api:1.330-492.v3941a_032db_2a_
     - github:1.45.0
     - google-oauth-plugin:1.346.v712b_a_e0d1e60
@@ -126,7 +126,7 @@ controller:
     - pipeline-stage-tags-metadata:2.2277.v00573e73ddf1
     - plain-credentials:199.v9f8e1f741799
     - plugin-util-api:6.1192.v30fe6e2837ff
-    - prism-api:1.30.0-701.vf8f8f1f3fd55
+    - prism-api:1.30.0-703.v116fb_3b_5b_b_a_a_
     - scm-api:724.v7d839074eb_5c
     - script-security:1385.v7d2d9ec4d909
     - snakeyaml-api:2.5-143.v93b_c004f89de
