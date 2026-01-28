@@ -15,8 +15,10 @@
 # limitations under the License.
 #
 # Description:
-# Main platform deployment script which can either be run natively on Linux
-# or within the provided container environment.
+# Main deployment script to setup or destroy the platform using Terraform.
+# Handles both local and containerized execution environments.
+# Handles authentication, workspace setup, requirement checks, and Terraform execution.
+# Removes ArgoCD resources gracefully during destruction to avoid namespace hanging.
 
 set -e
 
@@ -176,6 +178,45 @@ check_auth() {
     fi
 }
 
+cleanup_gateways() {
+    log_info "Starting Gateway cleanup..."
+    
+    # Delete Gateway to remove target proxy
+    log_info "Deleting Gateway resources..."
+    kubectl delete gateway --all --all-namespaces --ignore-not-found 2>/dev/null || true
+    
+    # Remove Gateway finalizers if stuck
+    kubectl get gateways.gateway.networking.k8s.io --all-namespaces -o name 2>/dev/null | while read -r gw; do
+        kubectl patch "$gw" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
+    done
+
+    log_info "Gateway cleanup completed."
+}
+
+cleanup_argocd() {
+    local namespace="${1:-argocd}"
+    log_info "Cleaning up Argo CD namespace: $namespace"
+    
+    # Delete ArgoCD Applications and Projects
+    log_info "Deleting Argo CD Applications..."
+    kubectl delete applications.argoproj.io --all -n "$namespace" --ignore-not-found 2>/dev/null || true
+    log_info "Deleting Argo CD AppProjects..."
+    kubectl delete appprojects.argoproj.io --all -n "$namespace" --ignore-not-found 2>/dev/null || true
+    
+    # Wait for deletion to propagate
+    log_info "Waiting for ArgoCD resources termination to complete..."
+    sleep 45
+    
+    # Remove finalizers from ArgoCD resources if they are stuck
+    for resource in applications.argoproj.io appprojects.argoproj.io; do
+        kubectl get "$resource" -n "$namespace" -o name 2>/dev/null | while read -r res; do
+            kubectl patch "$res" -n "$namespace" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
+        done
+    done
+    
+    log_info "ArgoCD resource cleanup completed."
+}
+
 # Terraform Execution
 run_terraform() {
     cd "$TF_DIR"
@@ -211,17 +252,20 @@ run_terraform() {
     if [[ "$DESTROY_MODE" == "true" ]]; then
         log_warn "!!! DESTRUCTION MODE ENABLED !!!"
         
-        # Check for Fleet Membership
+        # Check for Fleet Membership and setup kubectl context
         if gcloud container fleet memberships describe "$GKE_CLUSTER" --project="$PROJECT_ID" --location="$LOCATION" &>/dev/null; then
-             log_info "Cleaning up Fleet Membership..."
+             log_info "Setting up kubectl credentials..."
              gcloud container fleet memberships get-credentials "$GKE_CLUSTER" --project="$PROJECT_ID"
-             kubectl delete applications --all -n argocd --ignore-not-found
-             kubectl delete appprojects --all -n argocd --ignore-not-found
              
-             log_info "Waiting 5 minutes for Kubernetes resource removal..."
-             sleep 5m
+             # Run cleanup routines
+             cleanup_gateways
+             cleanup_argocd "argocd"
+        else
+             log_warn "Fleet membership not found, skipping Kubernetes cleanup"
         fi
 
+        # Run Terraform destroy
+        log_info "Running Terraform destroy..."
         terraform destroy -auto-approve
     else
         log_info "Running Terraform Apply..."
