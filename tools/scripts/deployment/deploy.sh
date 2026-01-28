@@ -179,18 +179,26 @@ check_auth() {
 }
 
 cleanup_gateways() {
-    log_info "Starting Gateway cleanup..."
+    log_info "Starting Gateway and HTTPRoute cleanup..."
+    
+    # Delete http-routes first to trigger NEGs deletion
+    log_info "Deleting HTTPRoute resources..."
+    kubectl delete httproutes.gateway.networking.k8s.io --all --all-namespaces --ignore-not-found 2>/dev/null || true
     
     # Delete Gateway to remove target proxy
     log_info "Deleting Gateway resources..."
     kubectl delete gateway --all --all-namespaces --ignore-not-found 2>/dev/null || true
     
-    # Remove Gateway finalizers if stuck
+    # Remove finalizers if stuck
+    kubectl get httproutes.gateway.networking.k8s.io --all-namespaces -o name 2>/dev/null | while read -r route; do
+        kubectl patch "$route" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
+    done
+    
     kubectl get gateways.gateway.networking.k8s.io --all-namespaces -o name 2>/dev/null | while read -r gw; do
         kubectl patch "$gw" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
     done
 
-    log_info "Gateway cleanup completed."
+    log_info "Gateway and HTTPRoute cleanup completed."
 }
 
 cleanup_argocd() {
