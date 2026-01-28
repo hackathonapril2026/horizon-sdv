@@ -41,7 +41,8 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
 - [Section #5 - Troubleshooting](#section-5---troubleshooting)
   - [Section #5a - Keycloak sign-in failure](#section-5a---keycloak-sign-in-failure)
   - [Section #5b - Terraform destroy failure](#section-5b---terraform-destroy-failure)
-  - [Section #5c - Docker permission denied](#section-5c---docker-permission-denied)
+  - [Section #5c - Error when reading or editing Certificate](#section-5c---error-when-reading-or-editing-certificate)
+  - [Section #5d - Docker permission denied](#section-5d---docker-permission-denied)
 
 ## Technologies
 Technologies being used to provision the infrastructure along with the required applications for the GKE cluster.
@@ -818,7 +819,30 @@ To resolve this error it is required to remove left-over Network Endpoint Groups
 2. Check all the Network endpoints created by the GKE Cluster and delete them.
 3. Re-run the Terraform destroy workflow using the deployment script.
 
-### Section #5c - Docker permission denied
+### Section #5c - Error when reading or editing Certificate
+```shell
+│  Error: Error when reading or editing Certificate: googleapi: Error 400: can't delete certificate that is referenced by a CertificateMapEntry or other resources
+│ Details:
+│ [
+│   {
+│     "@type": "type.googleapis.com/google.rpc.PreconditionFailure",
+│     "violations": [
+│       {
+│         "description": "can't delete certificate that is referenced by a CertificateMapEntry or other resources",
+│         "subject": "projects/<PROJECT_NUMBER>/locations/global/certificates/horizon-sdv",
+│         "type": "RESOURCE_STILL_IN_USE"
+│       }
+│     ]
+│   }
+│ ]
+```
+If facing above error, as a workaround, run the below command to temporarily enable edit or removal of the certificate.
+
+```shell
+gcloud certificate-manager maps delete horizon-sdv-map
+```
+
+### Section #5d - Docker permission denied
 If you encounter below error on Linux,
 ```
 Building deployer image...
