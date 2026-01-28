@@ -165,15 +165,18 @@ If you do not prefer using the Cloud Shell on GCP Console, install GCP CLI tools
 #### Google Cloud Platform
 * Configured GCP account/project.
 * IAM Roles to be granted to new user accounts added by the owner of the project 
-   You can either assign a basic role or a fine-grained permission.
-   - Basic: Editor
-   **OR**
-   - Fine-grained:
-      - Compute Admin
-      - Kubernetes Engine Admin
-      - Artifact Registry Administrator
-      - Cloud Filestore Editor
-      - Storage Admin
+   - Editor
+   - Service Account Admin
+   - Project IAM Admin
+   - Secret Manager Admin
+   - Storage Admin
+   - Compute Admin
+   - Kubernetes Engine Admin
+   - Kubernetes Engine Cluster Admin
+   - DNS Administrator
+   - Artifact Registry Administrator
+   - Certificate Manager Admin
+   - Parameter Manager Admin
 
    Refer this document for detailed instructions for adding new user accounts: [Add an account for a new user](https://support.google.com/cloudidentity/answer/33310?sjid=12027755488314741556-NC)
 
