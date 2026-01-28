@@ -43,6 +43,7 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
   - [Section #5b - Error when reading or editing Certificate](#section-5b---error-when-reading-or-editing-certificate)
   - [Section #5c - Docker permission denied](#section-5c---docker-permission-denied)
   - [Section #5d - Docker Container build resource issues](#section-5d---docker-container-build-resource-issues)
+  - [Section #5e - Error creating SslPolicy](#section-5e---error-creating-sslpolicy)
 
 ## Technologies
 Technologies being used to provision the infrastructure along with the required applications for the GKE cluster.
@@ -856,3 +857,18 @@ Follow post-install steps as shown in [Manage Docker as a non-root user](https:/
 │
 ```
  Building Docker containers can be resource-intensive. If you encounter build failures (such as `exit code: 100` as shown above or unexpected timeouts), please increase the CPU and Memory allocated to Docker and re-run the deployment script.
+
+### Section #5e - Error creating SslPolicy
+```shell
+│ Error: Error creating SslPolicy: googleapi: Error 409: The resource 'projects/<PROJECT_ID>/global/sslPolicies/gke-ssl-policy' already exists, alreadyExists
+│
+│   with module.base.module.sdv_ssl_policy.google_compute_ssl_policy.gke_ssl_policy,
+│   on ../modules/sdv-ssl-policy/main.tf line 21, in resource "google_compute_ssl_policy" "gke_ssl_policy":
+│   21: resource "google_compute_ssl_policy" "gke_ssl_policy" {
+│
+```
+A manual workaround for this error, run the below command,
+
+```shell
+gcloud compute ssl-policies delete gke-ssl-policy --global --project=sdva-2108202401
+```
