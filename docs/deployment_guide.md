@@ -40,8 +40,9 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
   - [Section #4i - MCP Gateway Registry](#section-4i---mcp-gateway-registry)
 - [Section #5 - Troubleshooting](#section-5---troubleshooting)
   - [Section #5a - Keycloak sign-in failure](#section-5a---keycloak-sign-in-failure)
-  - [Section #5b - Error when reading or editing Certificate](#section-5c---error-when-reading-or-editing-certificate)
-  - [Section #5d - Docker permission denied](#section-5d---docker-permission-denied)
+  - [Section #5b - Error when reading or editing Certificate](#section-5b---error-when-reading-or-editing-certificate)
+  - [Section #5c - Docker permission denied](#section-5c---docker-permission-denied)
+  - [Section #5d - Docker Container build resource issues](#section-5d---docker-container-build-resource-issues)
 
 ## Technologies
 Technologies being used to provision the infrastructure along with the required applications for the GKE cluster.
@@ -842,3 +843,16 @@ ERROR: permission denied while trying to connect to the Docker daemon socket at 
 ```
 
 Follow post-install steps as shown in [Manage Docker as a non-root user](https://docs.docker.com/engine/install/linux-postinstall/)
+
+### Section #5d - Docker Container build resource issues
+```shell
+│ Error: Error running legacy build: process "/bin/sh -c apt-get update && apt-get install -y     curl     git     build-essential     && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100
+│
+│
+│
+│   with module.base.module.sdv_container_images.docker_image.sdv-container-images["gerrit-mcp-server-app"],
+│   on ../modules/sdv-container-images/main.tf line 20, in resource "docker_image" "sdv-container-images":
+│   20: resource "docker_image" "sdv-container-images" {
+│
+```
+ Building Docker containers can be resource-intensive. If you encounter build failures (such as `exit code: 100` as shown above or unexpected timeouts), please increase the CPU and Memory allocated to Docker and re-run the deployment script.
