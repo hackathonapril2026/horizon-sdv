@@ -15,6 +15,9 @@
 // Description:
 // Groovy file for defining a Jenkins Pipeline Job for building the Eclipse
 // Foundation OpenBSW project.
+
+def model = ('${GEMINI_MODEL}' && '${GEMINI_MODEL}' != 'null' && !'${GEMINI_MODEL}'.contains('${')) ? "--model ${'${GEMINI_MODEL}'} " : ""
+
 pipelineJob('OpenBSW/Builds/BSW Builder') {
   description("""
     <br/><h3 style="margin-bottom: 10px;">OpenBSW Build Job</h3>
@@ -27,6 +30,12 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
       <li><a href="https://eclipse-openbsw.github.io/openbsw/sphinx_docs/doc/dev/learning/setup/setup_s32k148_ubuntu_build.html" target="_blank">S32K148 Platform.</a></li>
     </ul>
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
+
+  environmentVariables {
+    env('GEMINI_PREVIEW_FEATURES', ${GEMINI_PREVIEW_FEATURES})
+    env('GEMINI_LOCATION_GLOBAL', ${GEMINI_LOCATION_GLOBAL})
+    env('GEMINI_MODEL', '${GEMINI_MODEL}')
+  }
 
   parameters {
     separator {
@@ -294,7 +303,7 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
 
     stringParam {
       name('GEMINI_COMMAND_LINE')
-      defaultValue("gemini --yolo --debug --output-format json")
+      defaultValue("gemini ${model} --yolo --debug --output-format json")
       description('''<p>The headless <a href="https://geminicli.com/docs/cli/headless/" target="_blank">gemini cli</a>.</p>
         <p>Use this to define such things as <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank">Gemini model</a> to use.</p>
         <p><b>Note:</b> We use <b>stdin</b> to pipe the prompt to gemini-cli and redirect output to json file.</p>''')

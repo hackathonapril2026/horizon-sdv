@@ -106,6 +106,15 @@ Version of NodeJS to install across workloads.
 ### `ENABLE_GEMINI_AI_ASSISTANT`
 Enable Gemini AI to support in diagnosis of build and test failures.
 
+### `GEMINI_PREVIEW_FEATURES`
+Enable preview features to experiment with alternative model versions.
+
+### `GEMINI_LOCATION_GLOBAL`
+Change to global endpoint to allow for additional models.
+
+### `GEMINI_MODEL`
+Override the model to use.
+
 ### `GEMINI_CLI_VERSION`
 The version of gemini-cli to be installed.
 Run `npm view @google/gemini-cli versions` for a full list of valid versions.

@@ -296,7 +296,8 @@ pipeline {
                     fi
 
                     # Analysis
-                    export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                    export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
+                    [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"

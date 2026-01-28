@@ -56,12 +56,12 @@ function gemini_cleanup() {
 
 # Setup authentication
 function gemini_authentication() {
-    if [[ "${GOOGLE_GENAI_USE_VERTEXAI}" == "true" ]]; then
+    if [[ "${GOOGLE_GENAI_USE_VERTEXAI}" == "True" ]]; then
         echo -e "${GREEN}Setup Vertex AI in non-interactive mode${NC}"
         export GOOGLE_GENAI_USE_VERTEXAI="${GOOGLE_GENAI_USE_VERTEXAI}"
         # Gemini 1st looks to current directory before ${HOME} etc. This benefits Jenkins when running
         # from within a workspace.
-        mkdir -p .gemini && echo '{ "security": { "auth": { "selectedType": "vertex-ai" } } }' > .gemini/settings.json
+        mkdir -p .gemini && [ "$GEMINI_PREVIEW_FEATURES" = "True" ] && echo '{ "security": { "auth": { "selectedType": "vertex-ai" } }, "general": { "previewFeatures": true } }' > .gemini/settings.json || echo '{ "security": { "auth": { "selectedType": "vertex-ai" } } }' > .gemini/settings.json
     fi
 }
 

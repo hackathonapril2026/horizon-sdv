@@ -11,6 +11,9 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
+def model = ('${GEMINI_MODEL}' && '${GEMINI_MODEL}' != 'null' && !'${GEMINI_MODEL}'.contains('${')) ? "--model ${'${GEMINI_MODEL}'} " : ""
+
 pipelineJob('Utilities/Gemini AI Assistant') {
   description("""
     <br/><h3 style="margin-bottom: 10px;">Gemini AI Assistant Utility</h3>
@@ -26,6 +29,13 @@ pipelineJob('Utilities/Gemini AI Assistant') {
         <li>Run the job to execute the Gemini CLI command.</li>
         <li>Review the generated artifacts stored with the job.</li></ul></p>
         <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
+
+
+  environmentVariables {
+    env('GEMINI_PREVIEW_FEATURES', ${GEMINI_PREVIEW_FEATURES})
+    env('GEMINI_LOCATION_GLOBAL', ${GEMINI_LOCATION_GLOBAL})
+    env('GEMINI_MODEL', '${GEMINI_MODEL}')
+  }
 
   parameters {
     separator {
@@ -51,7 +61,7 @@ pipelineJob('Utilities/Gemini AI Assistant') {
 
     stringParam {
       name('GEMINI_COMMAND_LINE')
-      defaultValue("gemini --yolo --debug --output-format json")
+      defaultValue("gemini ${model} --yolo --debug --output-format json")
       description('''<p>Interface for the headless <a href="https://geminicli.com/docs/cli/headless/" target="_blank">gemini-cli</a>.</p>
         <p>Use this to specify settings such as the <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank">Gemini model</a>.</p>
         <p><b>Note:</b> Prompts are piped via <b>stdin</b> and output is redirected to a JSON file.</p>''')

@@ -126,7 +126,8 @@ cvdPipeline(
                 # Include cuttlefish kernel logs for analysis, if they exist.
                 unzip test-results/cuttlefish_logs-${BUILD_NUMBER}.zip "**/kernel.log" -d test-results/cvd > /dev/null 2>&1 || true
                 rm -f test-results/cuttlefish_logs-${BUILD_NUMBER}.zip || true
-                export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
+                [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                 export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                 export GEMINI_API_KEY="${GEMINI_API_KEY}"
                 export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/tests/cts_execution/prompt/cts_prompt_v1.txt}"

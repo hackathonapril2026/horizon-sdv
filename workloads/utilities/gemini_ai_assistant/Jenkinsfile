@@ -61,7 +61,8 @@ pipeline {
                 if [ -n "${GEMINI_ARTIFACTS_COMMAND}" ]; then
                   eval "${GEMINI_ARTIFACTS_COMMAND}"
                 fi
-                export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
+                [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                 export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                 export GEMINI_API_KEY="${GEMINI_API_KEY}"
                 export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE}"

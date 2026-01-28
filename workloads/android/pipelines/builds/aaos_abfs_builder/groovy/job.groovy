@@ -11,6 +11,9 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
+def model = ('${GEMINI_MODEL}' && '${GEMINI_MODEL}' != 'null' && !'${GEMINI_MODEL}'.contains('${')) ? "--model ${'${GEMINI_MODEL}'} " : ""
+
 pipelineJob('Android/Builds/AAOS Builder ABFS') {
   description("""
     <br/><h3 style="margin-bottom: 10px;">Android Build Filesystem Builder</h3>
@@ -36,6 +39,12 @@ crucial for correlating <code>ABFS_VERSION</code> and <code>ABFS_CASFS_VERSION</
     <h4 style="margin-bottom: 10px;">Prerequisites</h4>
     <p>Refer to abfs.md for setting up ABFS for the GCP project.</p>
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
+
+  environmentVariables {
+    env('GEMINI_PREVIEW_FEATURES', ${GEMINI_PREVIEW_FEATURES})
+    env('GEMINI_LOCATION_GLOBAL', ${GEMINI_LOCATION_GLOBAL})
+    env('GEMINI_MODEL', '${GEMINI_MODEL}')
+  }
 
   parameters {
     stringParam {
@@ -204,7 +213,7 @@ git fetch https://android.googlesource.com/platform/build/soong refs/changes/92/
 
     stringParam {
       name('GEMINI_COMMAND_LINE')
-      defaultValue("gemini --yolo --debug --output-format json")
+      defaultValue("gemini ${model} --yolo --debug --output-format json")
       description('''<p>The headless <a href="https://geminicli.com/docs/cli/headless/" target="_blank">gemini cli</a>.</p>
         <p>Use this to define such things as <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank">Gemini model</a> to use.</p>
         <p><b>Note:</b> We use <b>stdin</b> to pipe the prompt to gemini-cli and redirect output to json file.</p>''')

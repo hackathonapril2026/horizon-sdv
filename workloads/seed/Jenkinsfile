@@ -206,6 +206,20 @@ pipeline {
                  defaultValue: true,
                  description: '''<p>Enable Gemini AI to support in diagnosis of build and test failures.</p>''')
 
+    booleanParam(name: 'GEMINI_PREVIEW_FEATURES',
+                 defaultValue: true,
+                 description: '''<p>Toggle preview features to experiment with alternative model versions.</p''')
+
+    booleanParam(name: 'GEMINI_LOCATION_GLOBAL',
+                 defaultValue: true,
+                 description: '''<p>When enabled, use the global endpoint. When disabled, the project-specific <code>GOOGLE_CLOUD_LOCATION</code> is used.</p''')
+
+    string(name: 'GEMINI_MODEL',
+           defaultValue: 'gemini-3-pro-preview',
+           description: '''<p>The model to use.<br/>
+             <b>Default</b>: <code>gemini-3-pro-preview</code> or leave blank for default.</p>''',
+           trim: true)
+
     string(name: 'GEMINI_CLI_VERSION',
            defaultValue: 'latest',
            description: '''<p>The version of gemini-cli to be installed.<br/>
@@ -257,7 +271,10 @@ pipeline {
                   ['${MIRROR_PRESET_NETWORK_NAME}', "${MIRROR_PRESET_NETWORK_NAME}"],
                   ['${MIRROR_PRESET_SUBNETWORK_NAME}', "${MIRROR_PRESET_SUBNETWORK_NAME}"]
                   ['${ENABLE_GEMINI_AI_ASSISTANT}', "${ENABLE_GEMINI_AI_ASSISTANT}"],
-                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"]
+                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"],
+                  ['${GEMINI_PREVIEW_FEATURES}', "${GEMINI_PREVIEW_FEATURES}"],
+                  ['${GEMINI_LOCATION_GLOBAL}', "${GEMINI_LOCATION_GLOBAL}"],
+                  ['${GEMINI_MODEL}', "${GEMINI_MODEL}"]
                  ]
 
                 def files = sh(returnStdout: true, script: "find workloads/android -name '*.groovy'").trim().split('\n')
@@ -318,7 +335,10 @@ pipeline {
                   ['${BUILDKIT_RELEASE_TAG}', "${BUILDKIT_RELEASE_TAG}"],
                   ['${DOCKER_CREDENTIALS_URL}', "${DOCKER_CREDENTIALS_URL}"],
                   ['${ENABLE_GEMINI_AI_ASSISTANT}', "${ENABLE_GEMINI_AI_ASSISTANT}"],
-                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"]
+                  ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"],
+                  ['${GEMINI_PREVIEW_FEATURES}', "${GEMINI_PREVIEW_FEATURES}"],
+                  ['${GEMINI_LOCATION_GLOBAL}', "${GEMINI_LOCATION_GLOBAL}"],
+                  ['${GEMINI_MODEL}', "${GEMINI_MODEL}"]
                 ]
 
                 def files = sh(returnStdout: true, script: "find workloads/openbsw -name '*.groovy'").trim().split('\n')
@@ -372,9 +392,12 @@ pipeline {
                   ['${KUBECTL_VERSION}', "${KUBECTL_VERSION}"],
                   ['${DOCKER_CREDENTIALS_URL}', "${DOCKER_CREDENTIALS_URL}"],
                   ['${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}', "${UTILITIES_DOCKER_ARTIFACT_PATH_NAME}"],
+                  ['${NODEJS_VERSION}', "${NODEJS_VERSION}"],
                   ['${ENABLE_GEMINI_AI_ASSISTANT}', "${ENABLE_GEMINI_AI_ASSISTANT}"],
                   ['${GEMINI_CLI_VERSION}', "${GEMINI_CLI_VERSION}"],
-                  ['${NODEJS_VERSION}', "${NODEJS_VERSION}"]
+                  ['${GEMINI_PREVIEW_FEATURES}', "${GEMINI_PREVIEW_FEATURES}"],
+                  ['${GEMINI_LOCATION_GLOBAL}', "${GEMINI_LOCATION_GLOBAL}"],
+                  ['${GEMINI_MODEL}', "${GEMINI_MODEL}"]
                 ]
 
                 def files = sh(returnStdout: true, script: "find workloads/utilities -name '*.groovy'").trim().split('\n')

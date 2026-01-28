@@ -379,7 +379,8 @@ pipeline {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
                     set +x
-                    export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                    export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
+                    [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
                     export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/openbsw/pipelines/builds/bsw_builder/prompt/build_prompt.txt}"
