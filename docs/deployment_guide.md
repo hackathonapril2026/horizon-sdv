@@ -306,7 +306,7 @@ This sections covers the steps to be performed before Terraform workflow is run.
 #### Setup Terraform Variables
 > [!IMPORTANT]
 > The credentials below are for demonstration purposes and may be different for your environment.
-> Create a strong password with at least 13 characters in length and containing a combination of,
+> Create a strong password with at least 12 characters in length and containing a combination of,
 > - Uppercase letters [A -Z]
 > - Lowercase letters [a -z]
 > - Numbers [0 - 9]
@@ -349,13 +349,34 @@ This sections covers the steps to be performed before Terraform workflow is run.
 #### Terraform workflow
 Steps to start the Terraform workflow.
 
+**Containerized deployment:**
 1. Navigate to `tools/scripts/deployment`
-2. Provisioning can be done in two ways. 
-  - For **native** (local machine) deployment navigate to the script at path `tools/scripts/deployment/` and run `./deploy.sh` to start the deployment script execution which requires all tools mentioned in [Section #3a - Terraform Workflow Prerequisites](#section-3a---terraform-workflow-prerequisites)
-  - For **container** based deployment, navigate to the script at path `tools/scripts/deployment/` and run `./container-deploy.sh` (Still requires Docker to be installed on the machine).
+2. Provisioning can be done by running `./container-deploy.sh` (Requires **Docker** to be installed on the machine).
+3. The script `./container-deploy.sh` supports [**Google Cloud Shell**](https://docs.cloud.google.com/shell/docs/launching-cloud-shell), Linux or Windows (with [WSL](https://learn.microsoft.com/en-us/windows/wsl/install)).
 
 > [!Note]
-> To deprovision the platform, run the same scripts with `--destroy` or `-d` flag.
+> To deprovision the platform, run the same script with `--destroy` or `-d` flag.
+> 
+> GCE Disks or other GCE resources provisioned by the GKE cluster will not be automatically removed while running
+> deployment script with `--destroy` or `-d` flag as they are not managed by Terraform. A manual cleanup is required.
+
+**Linux Native deployment:**
+> [!Important]
+> Use this deployment method ONLY on **Linux** (Ubuntu or Debian based distros), not tested on WSL or other platforms.
+
+1. The below listed tools are required to be installed.
+   1. [Kubectl](https://kubernetes.io/docs/tasks/tools/) 
+   2. [Terraform](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli)
+   3. Docker - [Linux](https://docs.docker.com/engine/install/)
+   4. [Google Cloud CLI](https://docs.cloud.google.com/sdk/docs/install-sdk)
+2. Navigate to `tools/scripts/deployment`
+3. Provisioning can be done by running `./deploy.sh` requires all above-mentioned tools to be installed.
+
+> [!Note]
+> To deprovision the platform, run the same script with `--destroy` or `-d` flag.
+> 
+> GCE Disks or other GCE resources provisioned by the GKE cluster will not be automatically removed while running
+> deployment script with `--destroy` or `-d` flag as they are not managed by Terraform. A manual cleanup is required.
 
 ### Section #3c - Post Terraform Workflow Setup
 To make your Cloud DNS zone active and reachable on the internet, you must update the Nameservers at your Domain Registrar. You must "point" your domain from the registrar to Google Cloud.
