@@ -40,8 +40,7 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
   - [Section #4i - MCP Gateway Registry](#section-4i---mcp-gateway-registry)
 - [Section #5 - Troubleshooting](#section-5---troubleshooting)
   - [Section #5a - Keycloak sign-in failure](#section-5a---keycloak-sign-in-failure)
-  - [Section #5b - Terraform destroy failure](#section-5b---terraform-destroy-failure)
-  - [Section #5c - Error when reading or editing Certificate](#section-5c---error-when-reading-or-editing-certificate)
+  - [Section #5b - Error when reading or editing Certificate](#section-5c---error-when-reading-or-editing-certificate)
   - [Section #5d - Docker permission denied](#section-5d---docker-permission-denied)
 
 ## Technologies
@@ -812,35 +811,7 @@ If you are getting the error "User <USER_NAME> authenticated with Identity provi
 - Go to Users, click on your user.
 - Make sure both Username and Email fields have the complete Email address.
 
-### Section #5b - Terraform destroy failure
-Terraform destroy workflow failing with below error,
-```
-Error: Error when reading or editing SslPolicy: googleapi: Error 400: The ssl_policy resource 'projects/<PROJECT_ID>/global/sslPolicies/gke-ssl-policy' is already being used by 'projects/<PROJECT_ID>/global/targetHttpsProxies/gkegw1-6ic7-gke-gateway-gke-gateway-qihmpg2399w0', resourceInUseByAnotherResource
-│ 
-│ 
-╵
-╷
-│ Error: Error when reading or editing CertificateMap: googleapi: Error 400: can't delete certificate map that is referenced by a target proxy
-│ Details:
-│ [
-│   {
-│     "@type": "type.googleapis.com/google.rpc.PreconditionFailure",
-│     "violations": [
-│       {
-│         "description": "can't delete certificate map that is referenced by a target proxy",
-│         "subject": "projects/<PROJECT_NUMBER>/locations/global/certificateMaps/horizon-sdv-map",
-│         "type": "RESOURCE_STILL_IN_USE"
-│       }
-│     ]
-│   }
-│ ]
-```
-To resolve this error it is required to remove left-over Network Endpoint Groups created by GKE Cluster which is not managed by Terraform,
-1. Naviage to Network endpoint groups.
-2. Check all the Network endpoints created by the GKE Cluster and delete them.
-3. Re-run the Terraform destroy workflow using the deployment script.
-
-### Section #5c - Error when reading or editing Certificate
+### Section #5b - Error when reading or editing Certificate
 ```shell
 │  Error: Error when reading or editing Certificate: googleapi: Error 400: can't delete certificate that is referenced by a CertificateMapEntry or other resources
 │ Details:
@@ -863,7 +834,7 @@ If facing above error, as a workaround, run the below command to temporarily ena
 gcloud certificate-manager maps delete horizon-sdv-map
 ```
 
-### Section #5d - Docker permission denied
+### Section #5c - Docker permission denied
 If you encounter below error on Linux,
 ```
 Building deployer image...
