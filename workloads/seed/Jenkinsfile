@@ -216,8 +216,8 @@ pipeline {
 
     string(name: 'GEMINI_MODEL',
            defaultValue: 'gemini-3-pro-preview',
-           description: '''<p>The model to use.<br/>
-             <b>Default</b>: <code>gemini-3-pro-preview</code> or leave blank for default.</p>''',
+           description: '''<p>The model to use, e.g.<br/>
+             <code>gemini-3-flash-preview</code>, <code>gemini-3-pro-preview</code>, etc, or leave blank for default.</p>''',
            trim: true)
 
     string(name: 'GEMINI_CLI_VERSION',
