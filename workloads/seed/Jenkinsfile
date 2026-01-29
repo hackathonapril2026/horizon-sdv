@@ -207,17 +207,18 @@ pipeline {
                  description: '''<p>Enable Gemini AI to support in diagnosis of build and test failures.</p>''')
 
     booleanParam(name: 'GEMINI_PREVIEW_FEATURES',
-                 defaultValue: true,
-                 description: '''<p>Toggle preview features to experiment with alternative model versions.</p''')
+                 defaultValue: false,
+                 description: '''<p>Toggle preview features to experiment with alternative model versions in preview.</p''')
 
     booleanParam(name: 'GEMINI_LOCATION_GLOBAL',
-                 defaultValue: true,
+                 defaultValue: false,
                  description: '''<p>When enabled, use the global endpoint. When disabled, the project-specific <code>GOOGLE_CLOUD_LOCATION</code> is used.</p''')
 
     string(name: 'GEMINI_MODEL',
-           defaultValue: 'gemini-3-pro-preview',
-           description: '''<p>The model to use, e.g.<br/>
-             <code>gemini-3-flash-preview</code>, <code>gemini-3-pro-preview</code>, etc, or leave blank for default.</p>''',
+           defaultValue: '',
+           description: '''<p>The model to use, for example:<br/>
+             <code>gemini-3-flash-preview</code>, <code>gemini-3-pro-preview</code>, etc. Leave blank to use the default.<br/>
+             <b>Note:</b> For preview models, ensure <code>GEMINI_PREVIEW_FEATURES</code> and <code>GEMINI_LOCATION_GLOBAL</code> are set correctly to access the model.</p>''',
            trim: true)
 
     string(name: 'GEMINI_CLI_VERSION',
