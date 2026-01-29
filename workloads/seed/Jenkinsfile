@@ -386,6 +386,8 @@ pipeline {
           steps {
             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
               script {
+                currentBuild.description = "$BUILD_USER" + "<br>" + "${SEED_WORKLOAD}"
+
                 replacements += [
                   ['${ANDROID_BUILD_BUCKET_ROOT_NAME}', "${ANDROID_BUILD_BUCKET_ROOT_NAME}"],
                   ['${BUILDKIT_RELEASE_TAG}', "${BUILDKIT_RELEASE_TAG}"],
