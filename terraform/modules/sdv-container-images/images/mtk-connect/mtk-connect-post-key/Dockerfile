@@ -12,7 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM --platform=linux/amd64 python:3.9-slim
+FROM --platform=linux/amd64 python:3.9-slim-bookworm
+
+# Add security repository and upgrade all packages to fix CVEs
+RUN echo "deb http://security.debian.org/debian-security bookworm-security main" > /etc/apt/sources.list.d/security.list && \
+    apt update -y && apt upgrade -y && \
+    apt clean && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --upgrade pip
 RUN useradd -m appuser

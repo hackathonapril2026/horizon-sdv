@@ -12,8 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-FROM --platform=linux/amd64 node:22.13.0
-RUN apt update -y && apt install vim curl jq -y
+FROM --platform=linux/amd64 node:22-alpine
+RUN apk update && apk upgrade && apk add --no-cache bash vim curl jq openssl
 WORKDIR /home/node
 ADD --chown=node:node package.json ./
 ADD --chown=node:node keycloak.mjs ./
