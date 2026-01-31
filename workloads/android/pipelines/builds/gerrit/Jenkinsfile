@@ -517,16 +517,4 @@ pipeline {
     }
   }
 
-  post {
-    unstable {
-      gerritReview labels: [Verified: 0], message: 'Build is unstable.'
-    }
-    failure {
-      gerritReview labels: [Verified: -1], message: 'Build has failed.'
-    }
-    success {
-      gerritReview labels: [Verified: 1], message: 'Build successful.'
-    }
-  }
 }
-

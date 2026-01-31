@@ -561,6 +561,8 @@ controller:
                       verdictValue: "Code-Review"
                     - verdictDescription: "Verified"
                       verdictValue: "Verified"
+                    - verdictDescription: "Ready for Build"
+                      verdictValue: "Ready-for-Build"
                   gerritAuthKeyFile: "/run/secrets/additional/jenkins-gerrit-ssh-private-key-privateKey"
                   gerritFrontEndUrl: "https://{{ .Values.config.domain }}/gerrit/"
                   gerritHostName: "gerrit-service.{{ .Values.config.namespacePrefix }}gerrit.svc.cluster.local"
