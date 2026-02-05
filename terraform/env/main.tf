@@ -353,26 +353,6 @@ module "base" {
         "roles/secretmanager.secretAccessor",
         "roles/iam.serviceAccountTokenCreator",
       ])
-    },
-    sa10 = {
-      account_id   = "gke-config-connector-sa"
-      display_name = "Config Connector Service Account"
-      description  = "Service account used by Config Connector to manage GCP resources"
-
-      gke_sas = [
-        {
-         gke_ns = "gcpcc"
-         gke_sa = "default"
-        },
-        {
-          gke_ns = "cnrm-system"
-          gke_sa = "cnrm-controller-manager-gcp"
-        }
-      ]
-      roles = toset([
-      "roles/editor",
-      "roles/iam.serviceAccountTokenCreator"
-      ])
     }
   }
 

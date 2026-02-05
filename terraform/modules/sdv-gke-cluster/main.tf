@@ -85,9 +85,6 @@ resource "google_container_cluster" "sdv_cluster" {
     gcp_filestore_csi_driver_config {
       enabled = true
     }
-    config_connector_config {
-      enabled = true
-    }
   }
 
   # Enable autoscaling
