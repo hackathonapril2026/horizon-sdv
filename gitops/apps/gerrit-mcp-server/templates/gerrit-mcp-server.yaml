@@ -44,11 +44,11 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app: gerrit-mcp-server
+      app.kubernetes.io/name: gerrit-mcp-server
   template:
     metadata:
       labels:
-        app: gerrit-mcp-server
+        app.kubernetes.io/name: gerrit-mcp-server
     spec:
       containers:
         - name: gerrit-mcp-server
@@ -85,4 +85,4 @@ spec:
     - port: 6322
       targetPort: {{ .Values.server.port }}
   selector:
-    app: gerrit-mcp-server
+    app.kubernetes.io/name: gerrit-mcp-server

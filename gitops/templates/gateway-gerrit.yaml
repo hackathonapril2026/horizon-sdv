@@ -84,3 +84,27 @@ spec:
     group: ""
     kind: Service
     name: gerrit-service
+---
+# Allow Gerrit ingress from Gateway
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gerrit-ingress-from-gateway
+  namespace: gerrit
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gerrit
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - protocol: TCP
+      port: 8080   # HTTP UI
+    - protocol: TCP
+      port: 29418  # SSH Git protocol
+
+{{- end }}

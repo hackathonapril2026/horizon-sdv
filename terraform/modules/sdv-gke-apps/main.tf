@@ -293,6 +293,7 @@ resource "kubectl_manifest" "argocd_application" {
               region: ${var.gcp_cloud_region}
               zone: ${var.gcp_cloud_zone}
               backendBucket: ${var.gcp_backend_bucket}
+              enableNetworkPolicies: ${var.enable_network_policies}
               apps:
                 landingpage: ${var.gcp_cloud_region}-docker.pkg.dev/${var.gcp_project_id}/${var.gcp_registry_id}/landingpage-app:${var.images["landingpage-app"].version}
                 gerritMcpServer: ${var.gcp_cloud_region}-docker.pkg.dev/${var.gcp_project_id}/${var.gcp_registry_id}/gerrit-mcp-server-app:${var.images["gerrit-mcp-server-app"].version}

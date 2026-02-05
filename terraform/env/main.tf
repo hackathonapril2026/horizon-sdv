@@ -419,6 +419,8 @@ module "base" {
   #ARM64_ENABLEMENT
   enable_arm64 = var.enable_arm64
 
+  # Network policies configuration
+  sdv_enable_network_policies = var.sdv_enable_network_policies
   # KMS encryption for GKE secrets (optional)
   sdv_enable_kms_encryption = var.sdv_enable_kms_encryption
 }

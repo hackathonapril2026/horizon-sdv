@@ -87,6 +87,14 @@ resource "google_container_cluster" "sdv_cluster" {
     }
   }
 
+  # Enable network policy enforcement for pod-to-pod traffic restriction
+  # Required for GCP 327 compliance: Kubernetes pod-to-pod traffic must be restricted
+  # Fix for vulnerability #6 - Using Calico provider (legacy datapath)
+  network_policy {
+    enabled  = true
+    provider = "CALICO"
+  }
+
   # Enable autoscaling
   cluster_autoscaling {
     enabled             = false

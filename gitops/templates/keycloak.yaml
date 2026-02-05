@@ -75,3 +75,212 @@ spec:
     syncOptions:
       - CreateNamespace=true
     automated: {}
+---
+# Allow Keycloak ingress from services (OAuth/OIDC clients) and post-jobs
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-keycloak-ingress-from-clients
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloakx
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector: {}  # Allow from same namespace (post-jobs)
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: jenkins
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gerrit
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: headlamp
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: mcp-gateway-registry
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: mtk-connect
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: argocd
+    ports:
+    - protocol: TCP
+      port: 8080   # HTTP API
+
+{{- end }}
+---
+# Allow Keycloak to access PostgreSQL (same namespace)
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-keycloak-egress-to-postgres
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloakx
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: postgresql
+          app.kubernetes.io/component: primary
+    ports:
+    - protocol: TCP
+      port: 5432   # PostgreSQL
+
+{{- end }}
+---
+# Allow PostgreSQL ingress from Keycloak
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-ingress
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: postgresql
+      app.kubernetes.io/component: primary
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: keycloakx
+    ports:
+    - protocol: TCP
+      port: 5432   # PostgreSQL
+{{- end }}
+---
+# Allow post-jobs to access Keycloak
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-post-jobs-egress-to-keycloak
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchExpressions:
+    - key: job-name
+      operator: In
+      values:
+      - keycloak-post-job
+      - keycloak-post-argocd-job
+      - keycloak-post-headlamp-job
+      - keycloak-post-jenkins-job
+      - keycloak-post-mcp-gateway-registry-job
+      - keycloak-post-mtk-connect-job
+      - keycloak-post-gerrit-job
+      - keycloak-post-grafana-job
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: keycloakx
+    ports:
+    - protocol: TCP
+      port: 8080   # HTTP API
+{{- end }}
+---
+# Allow post-jobs internet egress (for downloading packages)
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-post-jobs-egress-to-internet
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchExpressions:
+    - key: job-name
+      operator: In
+      values:
+      - keycloak-post-job
+      - keycloak-post-argocd-job
+      - keycloak-post-headlamp-job
+      - keycloak-post-jenkins-job
+      - keycloak-post-mcp-gateway-registry-job
+      - keycloak-post-mtk-connect-job
+      - keycloak-post-gerrit-job
+      - keycloak-post-grafana-job
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 169.254.169.254/32
+    ports:
+    - protocol: TCP
+      port: 443    # HTTPS
+    - protocol: TCP
+      port: 80     # HTTP
+{{- end }}
+---
+# Allow post-jobs to access Kubernetes API
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-post-jobs-egress-to-kube-api
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchExpressions:
+    - key: job-name
+      operator: In
+      values:
+      - keycloak-post-job
+      - keycloak-post-argocd-job
+      - keycloak-post-headlamp-job
+      - keycloak-post-jenkins-job
+      - keycloak-post-mcp-gateway-registry-job
+      - keycloak-post-mtk-connect-job
+      - keycloak-post-gerrit-job
+      - keycloak-post-grafana-job
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: TCP
+      port: 443    # Kubernetes API
+    - protocol: TCP
+      port: 6443   # Kubernetes API (alternative port)
+
+{{- end }}

@@ -43,6 +43,8 @@ spec:
                 adminPasswordKey: postgres-password
                 userPasswordKey: password
         primary:
+          networkPolicy:
+            enabled: false
           persistence:
             accessMode: "ReadWriteOnce"
             enabled: true

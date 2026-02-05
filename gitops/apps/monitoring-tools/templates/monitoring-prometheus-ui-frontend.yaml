@@ -21,11 +21,11 @@ spec:
   replicas: 1
   selector:
     matchLabels:
-      app: prometheus-frontend
+      app.kubernetes.io/name: prometheus
   template:
     metadata:
       labels:
-        app: prometheus-frontend
+        app.kubernetes.io/name: prometheus
     spec:
       serviceAccountName: monitoring-sa
       containers:
@@ -58,7 +58,7 @@ metadata:
 spec:
   clusterIP: None
   selector:
-    app: prometheus-frontend
+    app.kubernetes.io/name: prometheus
   ports:
   - name: web
     port: {{ .Values.prometheus.config.port }}

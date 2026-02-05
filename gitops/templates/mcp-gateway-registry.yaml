@@ -49,3 +49,55 @@ spec:
     automated:
       prune: true
       selfHeal: true
+---
+# Allow MCP Gateway Registry egress to Keycloak
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mcp-gateway-egress-to-keycloak
+  namespace: mcp-gateway-registry
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: keycloak
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: keycloakx
+    ports:
+    - protocol: TCP
+      port: 8080   # Keycloak HTTP
+{{- end }}
+---
+# Allow MCP Gateway Registry egress to Gerrit MCP Server
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mcp-gateway-egress-to-gerrit-mcp-server
+  namespace: mcp-gateway-registry
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: gerrit
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: gerrit-mcp-server
+    ports:
+    - protocol: TCP
+      port: 6322   # Gerrit MCP Server
+{{- end }}

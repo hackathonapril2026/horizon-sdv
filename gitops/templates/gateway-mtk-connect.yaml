@@ -186,3 +186,29 @@ spec:
     group: ""
     kind: Service
     name: mtk-connect-websockets
+---
+# Allow MTK Connect ingress from Gateway
+# Security is enforced by GCP Load Balancer and HTTPRoute configuration
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mtk-connect-ingress-from-gateway
+  namespace: mtk-connect
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mtk-connect
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - protocol: TCP
+      port: 8081  # router
+    - protocol: TCP
+      port: 8080  # wamprouter
+    - protocol: TCP
+      port: 8086  # websockets
+{{- end }}

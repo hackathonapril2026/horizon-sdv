@@ -200,6 +200,9 @@ module "sdv_gke_apps" {
   domain_name    = var.github_domain_name
   subdomain_name = var.github_env_name
 
+  # Network policies configuration
+  enable_network_policies = var.sdv_enable_network_policies
+
   images = {
     for name, image in local.images : name => {
       directory = image.directory

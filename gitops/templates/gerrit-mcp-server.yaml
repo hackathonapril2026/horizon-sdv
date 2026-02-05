@@ -31,7 +31,7 @@ spec:
       values: |
         config:
           gitops:
-            gerritMcpServer: {{ .Values.config.apps.gerritMcpServer}}
+            gerritMcpServer: {{ .Values.config.apps.gerritMcpServer }}
             domain: {{ .Values.config.domain }}
         spec:
           source:
@@ -44,3 +44,54 @@ spec:
     automated:
       prune: true
       selfHeal: true
+---
+# Allow Gerrit MCP Server ingress from MCP Gateway Registry
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gerrit-mcp-server-ingress-from-mcp-gateway
+  namespace: gerrit
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gerrit-mcp-server
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: mcp-gateway-registry
+    ports:
+    - protocol: TCP
+      port: 6322   # Gerrit MCP Server
+
+{{- end }}
+---
+# Allow Gerrit MCP Server egress to Gerrit
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gerrit-mcp-server-egress-to-gerrit
+  namespace: gerrit
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gerrit-mcp-server
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app: gerrit
+    ports:
+    - protocol: TCP
+      port: 8080   # Gerrit HTTP API
+{{- end }}

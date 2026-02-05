@@ -70,6 +70,13 @@ sdv_keycloak_horizon_admin_password = "<REQUIRED>"
 # Optional Overrides
 enable_arm64 = true
 
+# ========================================
+# Network Policies Configuration
+# ========================================
+# Enable/disable network policies for all workloads
+# Set to false to disable all NetworkPolicy resources (useful for debugging connectivity issues)
+# Default: true (network policies enabled for security)
+sdv_enable_network_policies = true
 # Optional: DNSSEC Configuration
 # Enable DNSSEC for Cloud DNS zone. Requires domain ownership verification.
 # Set to true to enable DNSSEC (default, you must verify domain ownership at https://search.google.com/search-console)

@@ -152,6 +152,11 @@ variable "enable_arm64" {
   type = bool
 }
 
+variable "sdv_enable_network_policies" {
+  description = "Enable network policies for all workloads. When disabled, all network policies will be removed. Default is enabled."
+  type        = bool
+  default     = true
+}
 variable "sdv_dns_dnssec_enabled" {
   description = "Enable DNSSEC for Cloud DNS zone. Requires domain ownership verification. Enabled by default."
   type        = bool

@@ -35,6 +35,8 @@ spec:
           security:
             allowInsecureImages: true
         primary:
+          networkPolicy:
+            enabled: false
           persistence:
             accessMode: "ReadWriteOnce"
             enabled: true

@@ -114,7 +114,7 @@ metadata:
   name: mtk-connect-mongodb
   namespace: mtk-connect
   labels:
-    app: mtk-connect-mongodb
+    app.kubernetes.io/name: mtk-connect-mongodb
   annotations:
     argocd.argoproj.io/sync-wave: "6"
 spec:
@@ -123,11 +123,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: mtk-connect-mongodb
+      app.kubernetes.io/name: mtk-connect-mongodb
   template:
     metadata:
       labels:
-        app: mtk-connect-mongodb
+        app.kubernetes.io/name: mtk-connect-mongodb
     spec:
       containers:
         - name: mongodb
@@ -163,7 +163,7 @@ metadata:
   name: mtk-connect
   namespace: mtk-connect
   labels:
-    app: mtk-connect
+    app.kubernetes.io/name: mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "6"
 spec:
@@ -172,11 +172,11 @@ spec:
     type: Recreate
   selector:
     matchLabels:
-      app: mtk-connect
+      app.kubernetes.io/name: mtk-connect
   template:
     metadata:
       labels:
-        app: mtk-connect
+        app.kubernetes.io/name: mtk-connect
     spec:
       securityContext:
         fsGroup: 1000
@@ -312,7 +312,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "6"
 spec:
   selector:
-    app: mtk-connect
+    app.kubernetes.io/name: mtk-connect
   ports:
     - protocol: TCP
       port: 8081
@@ -327,7 +327,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "6"
 spec:
   selector:
-    app: mtk-connect
+    app.kubernetes.io/name: mtk-connect
   ports:
     - protocol: TCP
       appProtocol: kubernetes.io/ws
@@ -343,7 +343,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "6"
 spec:
   selector:
-    app: mtk-connect
+    app.kubernetes.io/name: mtk-connect
   ports:
     - protocol: TCP
       appProtocol: kubernetes.io/ws
@@ -359,7 +359,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "6"
 spec:
   selector:
-    app: mtk-connect-mongodb
+    app.kubernetes.io/name: mtk-connect-mongodb
   ports:
     - protocol: TCP
       port: 27017

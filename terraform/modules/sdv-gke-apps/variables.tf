@@ -117,3 +117,8 @@ variable "images" {
     version   = string
   }))
 }
+variable "enable_network_policies" {
+  description = "Enable network policies for all workloads. When disabled, all network policies will be removed. Default is enabled."
+  type        = bool
+  default     = true
+}

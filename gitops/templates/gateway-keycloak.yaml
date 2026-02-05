@@ -69,3 +69,29 @@ spec:
     group: ""
     kind: Service
     name: keycloak-keycloakx-http
+---
+# Allow Keycloak ingress from Gateway
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-keycloak-ingress-from-gateway
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: keycloakx
+  policyTypes:
+  - Ingress
+  ingress:
+  - ports:
+    - protocol: TCP
+      port: 8080   # HTTP UI
+    - protocol: TCP
+      port: 8443   # HTTPS UI
+    - protocol: TCP
+      port: 9000  # Health check port
+
+{{- end }}
