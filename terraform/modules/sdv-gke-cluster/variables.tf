@@ -148,4 +148,9 @@ variable "node_count" {
   default     = 1
 }
 
+variable "enable_kms_encryption" {
+  description = "Enable KMS encryption for Kubernetes secrets. Note: KMS keyrings cannot be deleted once created in GCP."
+  type        = bool
+  default     = false
+}
 

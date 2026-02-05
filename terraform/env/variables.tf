@@ -151,3 +151,15 @@ variable "sdv_gcp_backend_bucket" {
 variable "enable_arm64" {
   type = bool
 }
+
+variable "sdv_dns_dnssec_enabled" {
+  description = "Enable DNSSEC for Cloud DNS zone. Requires domain ownership verification. Enabled by default."
+  type        = bool
+  default     = true
+}
+
+variable "sdv_enable_kms_encryption" {
+  description = "Enable KMS encryption for GKE secrets. Note: KMS keyrings cannot be deleted once created in GCP. Set to false to avoid KMS entirely."
+  type        = bool
+  default     = false
+}

@@ -167,6 +167,9 @@ module "sdv_gke_cluster" {
   openbsw_build_node_pool_machine_type   = var.sdv_openbsw_build_node_pool_machine_type
   openbsw_build_node_pool_min_node_count = var.sdv_openbsw_build_node_pool_min_node_count
   openbsw_build_node_pool_max_node_count = var.sdv_openbsw_build_node_pool_max_node_count
+
+  # KMS encryption (optional)
+  enable_kms_encryption = var.sdv_enable_kms_encryption
 }
 
 module "sdv_gke_apps" {
@@ -222,6 +225,7 @@ module "sdv_dns_zone" {
   zone_name       = "${var.github_env_name}-${var.sdv_ssl_certificate_name}-com"
   dns_name        = "${var.github_env_name}.${var.github_domain_name}."
   dns_auth_record = module.sdv_certificate_manager.dns_auth_record
+  dnssec_enabled  = var.sdv_dns_dnssec_enabled
 
   depends_on = [
     module.sdv_certificate_manager
@@ -315,8 +319,9 @@ module "sdv_iam_service_account_user" {
 # allow tcp port 22 for compute_sa
 
 resource "google_compute_firewall" "allow_tcp_22" {
-  name    = "cuttlefish-allow-tcp-22"
-  network = var.sdv_network
+  name     = "cuttlefish-allow-tcp-22"
+  network  = var.sdv_network
+  priority = 900  # Higher priority than deny rule to ensure IAP SSH works
 
   allow {
     protocol = "tcp"
@@ -335,4 +340,184 @@ resource "google_compute_firewall" "allow_tcp_22" {
     module.sdv_network
   ]
 
+}
+
+# ============================================
+# Explicit Deny Rules
+# Block SSH and RDP to satisfy security scanner
+# 
+# Priority ordering (lower number = higher priority, evaluated first):
+# 900: allow_tcp_22 (Cuttlefish IAP SSH) - EVALUATED FIRST
+# 900: allow_google_health_checks_gateway (Google health checks)
+# 950: deny_ssh_rdp_security_compliance (Deny SSH/RDP) - EVALUATED LAST
+#
+# This ensures legitimate SSH access via IAP and health checks work,
+# while blocking all other SSH/RDP attempts.
+# ============================================
+
+# First, allow Google health checks on all ports (higher priority)
+# This ensures health checks continue to work even if they use uncommon ports
+resource "google_compute_firewall" "allow_google_health_checks_gateway" {
+  name      = "allow-google-health-checks-gateway"
+  network   = var.sdv_network
+  direction = "INGRESS"
+  priority  = 900  # Higher priority than deny rule (950)
+
+  allow {
+    protocol = "tcp"
+  }
+
+  source_ranges = [
+    "130.211.0.0/22",  # Google Cloud health check IPs (legacy)
+    "35.191.0.0/16"    # Google Cloud health check IPs (current)
+  ]
+
+  description = "Allow Google health checks from load balancer IPs (required for Gateway health checks)"
+
+  depends_on = [
+    module.sdv_network
+  ]
+}
+
+# Then, explicitly deny SSH (port 22) and RDP (port 3389) from all other sources
+# This rule has lower priority (950) than allow rules (900), so legitimate traffic
+# is allowed first before this deny rule is evaluated
+resource "google_compute_firewall" "deny_ssh_rdp_security_compliance" {
+  name      = "deny-ssh-rdp-security-compliance"
+  network   = var.sdv_network
+  direction = "INGRESS"
+  priority  = 950  # Lower priority than allow rules (900)
+
+  deny {
+    protocol = "tcp"
+    ports    = ["22", "3389"]
+  }
+
+  source_ranges = ["0.0.0.0/0"]
+
+  description = "Explicit deny SSH/RDP. Legitimate IAP SSH (priority 900) and Google health checks (priority 900) evaluated first and allowed."
+
+  depends_on = [
+    module.sdv_network
+  ]
+}
+
+# Allow internal VPC traffic (all protocols)
+resource "google_compute_firewall" "allow_internal_egress" {
+  name      = "allow-internal-egress"
+  network   = var.sdv_network
+  direction = "EGRESS"
+  priority  = 1000
+
+  allow {
+    protocol = "tcp"
+  }
+
+  allow {
+    protocol = "udp"
+  }
+
+  allow {
+    protocol = "icmp"
+  }
+
+  destination_ranges = concat(
+    ["10.0.0.0/8"],                                # Internal VPC ranges
+    [var.pods_range],                              # GKE pods range
+    [var.services_range],                          # GKE services range
+    var.enable_arm64 ? [var.arm64_pods_range] : [], # ARM64 pods range if enabled
+    var.enable_arm64 ? [var.arm64_services_range] : []
+  )
+
+  depends_on = [
+    module.sdv_network
+  ]
+}
+
+# Allow egress to Google APIs via Private Google Access (HTTPS only)
+resource "google_compute_firewall" "allow_google_apis_egress" {
+  name      = "allow-google-apis-egress"
+  network   = var.sdv_network
+  direction = "EGRESS"
+  priority  = 1001
+
+  allow {
+    protocol = "tcp"
+    ports    = ["443"]
+  }
+
+  destination_ranges = [
+    "199.36.153.8/30", # Google Private Access - restricted.googleapis.com
+    "199.36.153.4/30"  # Google Private Access - private.googleapis.com
+  ]
+
+  depends_on = [
+    module.sdv_network
+  ]
+}
+
+# Allow DNS egress for name resolution
+resource "google_compute_firewall" "allow_dns_egress" {
+  name      = "allow-dns-egress"
+  network   = var.sdv_network
+  direction = "EGRESS"
+  priority  = 1002
+
+  allow {
+    protocol = "tcp"
+    ports    = ["53"]
+  }
+
+  allow {
+    protocol = "udp"
+    ports    = ["53"]
+  }
+
+  destination_ranges = [
+    "169.254.169.254/32", # Google Cloud DNS (metadata server)
+    "35.199.192.0/19",    # Cloud DNS servers
+    "8.8.8.8/32",         # Google Public DNS primary
+    "8.8.4.4/32"          # Google Public DNS secondary
+  ]
+
+  depends_on = [
+    module.sdv_network
+  ]
+}
+
+# Allow HTTP/HTTPS to internet (traffic goes through Cloud NAT)
+resource "google_compute_firewall" "allow_http_https_egress" {
+  name      = "allow-http-https-internet-egress"
+  network   = var.sdv_network
+  direction = "EGRESS"
+  priority  = 1003
+
+  allow {
+    protocol = "tcp"
+    ports    = ["80", "443"]
+  }
+
+  destination_ranges = ["0.0.0.0/0"]
+
+  depends_on = [
+    module.sdv_network
+  ]
+}
+
+# Default deny all other egress traffic
+resource "google_compute_firewall" "deny_all_egress" {
+  name      = "deny-all-egress"
+  network   = var.sdv_network
+  direction = "EGRESS"
+  priority  = 65534
+
+  deny {
+    protocol = "all"
+  }
+
+  destination_ranges = ["0.0.0.0/0"]
+
+  depends_on = [
+    module.sdv_network
+  ]
 }

@@ -30,3 +30,9 @@ variable "dns_auth_record" {
     data = string
   })
 }
+
+variable "dnssec_enabled" {
+  description = "Enable DNSSEC to protect against DNS spoofing and cache poisoning attacks. Requires domain ownership verification."
+  type        = bool
+  default     = true
+}

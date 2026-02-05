@@ -103,6 +103,25 @@ resource "google_container_cluster" "sdv_cluster" {
       enabled = true
     }
   }
+
+  # Enable intranode visibility for better network monitoring and security
+  # Allows monitoring of pod-to-pod traffic within nodes for security analysis
+  enable_intranode_visibility = true
+
+  # Enable application-layer secrets encryption with Cloud KMS (Fix for vulnerability #8)
+  # Encrypts Kubernetes secrets at rest using customer-managed encryption keys
+  # Only enabled if var.enable_kms_encryption is true
+  dynamic "database_encryption" {
+    for_each = var.enable_kms_encryption ? [1] : []
+    content {
+      state    = "ENCRYPTED"
+      key_name = google_kms_crypto_key.gke_secrets_key[0].id
+    }
+  }
+
+  depends_on = [
+    google_kms_crypto_key_iam_binding.gke_key_binding
+  ]
 }
 
 
@@ -268,4 +287,47 @@ resource "google_container_node_pool" "sdv_openbsw_build_node_pool" {
     max_node_count = var.openbsw_build_node_pool_max_node_count
   }
 
+}
+
+# KMS resources for GKE secrets encryption
+# Only created when var.enable_kms_encryption = true
+# Create a KMS keyring to hold the crypto key
+# Note: Keyrings cannot be deleted in GCP - this is by design for security/compliance
+# Once created, the keyring is permanent and will be reused on subsequent applies
+resource "google_kms_key_ring" "gke_keyring" {
+  count    = var.enable_kms_encryption ? 1 : 0
+  name     = "gke-secrets-keyring"
+  location = var.location
+
+  lifecycle {
+    prevent_destroy = true  # Prevent accidental deletion attempts (keyrings can't be deleted anyway)
+    ignore_changes  = all   # Reuse existing keyring, never try to recreate
+  }
+}
+
+# Create a crypto key for encrypting Kubernetes secrets
+# This key will be reused if it already exists
+resource "google_kms_crypto_key" "gke_secrets_key" {
+  count    = var.enable_kms_encryption ? 1 : 0
+  name     = "gke-secrets-key"
+  key_ring = google_kms_key_ring.gke_keyring[0].id
+
+  # Automatic rotation every 90 days - GCP creates new key versions automatically
+  rotation_period = "7776000s"  # 90 days in seconds
+
+  lifecycle {
+    prevent_destroy = true                    # Prevent accidental deletion
+    ignore_changes  = [name, key_ring]       # Reuse existing key, never recreate
+  }
+}
+
+# Grant the GKE service account permission to use the crypto key
+resource "google_kms_crypto_key_iam_binding" "gke_key_binding" {
+  count         = var.enable_kms_encryption ? 1 : 0
+  crypto_key_id = google_kms_crypto_key.gke_secrets_key[0].id
+  role          = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+
+  members = [
+    "serviceAccount:service-${data.google_project.project.number}@container-engine-robot.iam.gserviceaccount.com",
+  ]
 }

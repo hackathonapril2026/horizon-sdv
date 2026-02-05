@@ -70,6 +70,20 @@ sdv_keycloak_horizon_admin_password = "<REQUIRED>"
 # Optional Overrides
 enable_arm64 = true
 
+# Optional: DNSSEC Configuration
+# Enable DNSSEC for Cloud DNS zone. Requires domain ownership verification.
+# Set to true to enable DNSSEC (default, you must verify domain ownership at https://search.google.com/search-console)
+# Set to false to disable DNSSEC
+sdv_dns_dnssec_enabled = true
+
+# Optional: KMS Encryption for GKE Secrets
+# Enable KMS encryption for Kubernetes secrets at rest using customer-managed encryption keys.
+# WARNING: Once enabled and applied, KMS keyrings CANNOT be deleted from GCP (by design for security/compliance).
+#          The only way to remove them is to delete the entire project.
+# Set to false (default) to skip KMS encryption - allows clean terraform destroy
+# Set to true to enable application-layer secrets encryption with Cloud KMS
+sdv_enable_kms_encryption = false
+
 # To set secret manually, uncomment required secret
 # s5 : Argo CD Admin
 # s6  : Jenkins Admin

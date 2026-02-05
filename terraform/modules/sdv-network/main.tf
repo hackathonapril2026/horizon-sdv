@@ -33,7 +33,7 @@ module "vpc" {
         subnet_region            = var.region
         subnet_ip                = "10.1.0.0/24"
         enable_ula_internal_ipv6 = true
-        private_ip_google_access = false
+        private_ip_google_access = true
       }
     ],
     var.enable_arm64 ? [
@@ -42,7 +42,7 @@ module "vpc" {
         subnet_region            = var.arm64_region
         subnet_ip                = "10.2.0.0/24"
         enable_ula_internal_ipv6 = true
-        private_ip_google_access = false
+        private_ip_google_access = true
       }
     ] : []
   )

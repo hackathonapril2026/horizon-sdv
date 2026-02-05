@@ -326,3 +326,9 @@ variable "arm64_services_range" {
   default     = "10.22.0.0/16"
 }
 
+variable "sdv_enable_kms_encryption" {
+  description = "Enable KMS encryption for GKE secrets. Note: KMS keyrings cannot be deleted once created in GCP. Set to false to avoid KMS entirely."
+  type        = bool
+  default     = false
+}
+

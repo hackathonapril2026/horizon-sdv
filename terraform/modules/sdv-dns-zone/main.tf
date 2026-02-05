@@ -22,6 +22,28 @@ resource "google_dns_managed_zone" "sdv-cloud-dns-zone" {
   name          = var.zone_name
   dns_name      = var.dns_name
   force_destroy = true
+
+  # Enable DNSSEC to protect against DNS spoofing and cache poisoning attacks
+  # DNSSEC is optional and disabled by default to avoid domain ownership verification requirements
+  dynamic "dnssec_config" {
+    for_each = var.dnssec_enabled ? [1] : []
+    content {
+      state         = "on"
+      non_existence = "nsec3"
+
+      default_key_specs {
+        algorithm  = "rsasha256"
+        key_length = 2048
+        key_type   = "keySigning"
+      }
+
+      default_key_specs {
+        algorithm  = "rsasha256"
+        key_length = 1024
+        key_type   = "zoneSigning"
+      }
+    }
+  }
 }
 
 # Create Google certificate manager certificate CNAME record required for DNS Authz

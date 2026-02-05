@@ -23,6 +23,16 @@ resource "google_artifact_registry_repository" "docker_repo" {
   repository_id = var.repository_id
   format        = "DOCKER"
   description   = "Docker repository for Horizon SDV Dev"
+
+  # Note: Artifact Registry doesn't support force_destroy parameter
+  # To destroy a repository with images, you must either:
+  # 1. Delete all images first: gcloud artifacts docker images delete <IMAGE> --delete-tags
+  # 2. Delete the entire repository via gcloud: gcloud artifacts repositories delete <REPO> --location=<LOC> --quiet
+  # 3. Use lifecycle prevent_destroy = false (already set below) to allow Terraform destroy
+  
+  lifecycle {
+    prevent_destroy = false  # Allow Terraform to destroy this repository
+  }
 }
 
 resource "google_project_iam_member" "artifact_registry_writer" {
