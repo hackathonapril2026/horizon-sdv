@@ -93,7 +93,6 @@ check_requirements() {
 
     # Required Minimum Tool Versions
     MIN_TF_VER="1.14.2"
-    MIN_KUBECTL_VER="1.34.3"
     MIN_DOCKER_VER="29.1.3"
     MIN_GCLOUD_VER="549.0.1"
 
@@ -108,18 +107,6 @@ check_requirements() {
         exit 1
     fi
     log_info "Terraform version $TF_CURRENT verified."
-
-    # Kubectl
-    if command -v kubectl &> /dev/null; then
-        K_CURRENT=$(kubectl version --client --output=json 2>/dev/null | grep -o '"gitVersion": "[^"]*"' | head -n1 | cut -d'"' -f4 | tr -d 'v')
-        if ! version_ge "$K_CURRENT" "$MIN_KUBECTL_VER"; then
-            log_err "Kubectl version $K_CURRENT is too old. Required: >= $MIN_KUBECTL_VER"
-            exit 1
-        fi
-        log_info "Kubectl version $K_CURRENT verified."
-    else
-        log_warn "Kubectl not found. Skipping version check (ensure it is installed if needed)."
-    fi
 
     # Docker
     if [[ ! -f /.dockerenv ]]; then
@@ -178,53 +165,6 @@ check_auth() {
     fi
 }
 
-cleanup_gateways() {
-    log_info "Starting Gateway and HTTPRoute cleanup..."
-    
-    # Delete http-routes first to trigger NEGs deletion
-    log_info "Deleting HTTPRoute resources..."
-    kubectl delete httproutes.gateway.networking.k8s.io --all --all-namespaces --ignore-not-found 2>/dev/null || true
-    
-    # Delete Gateway to remove target proxy
-    log_info "Deleting Gateway resources..."
-    kubectl delete gateway --all --all-namespaces --ignore-not-found 2>/dev/null || true
-    
-    # Remove finalizers if stuck
-    kubectl get httproutes.gateway.networking.k8s.io --all-namespaces -o name 2>/dev/null | while read -r route; do
-        kubectl patch "$route" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
-    done
-    
-    kubectl get gateways.gateway.networking.k8s.io --all-namespaces -o name 2>/dev/null | while read -r gw; do
-        kubectl patch "$gw" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
-    done
-
-    log_info "Gateway and HTTPRoute cleanup completed."
-}
-
-cleanup_argocd() {
-    local namespace="${1:-argocd}"
-    log_info "Cleaning up Argo CD namespace: $namespace"
-    
-    # Delete ArgoCD Applications and Projects
-    log_info "Deleting Argo CD Applications..."
-    kubectl delete applications.argoproj.io --all -n "$namespace" --ignore-not-found 2>/dev/null || true
-    log_info "Deleting Argo CD AppProjects..."
-    kubectl delete appprojects.argoproj.io --all -n "$namespace" --ignore-not-found 2>/dev/null || true
-    
-    # Wait for deletion to propagate
-    log_info "Waiting for ArgoCD resources termination to complete..."
-    sleep 45
-    
-    # Remove finalizers from ArgoCD resources if they are stuck
-    for resource in applications.argoproj.io appprojects.argoproj.io; do
-        kubectl get "$resource" -n "$namespace" -o name 2>/dev/null | while read -r res; do
-            kubectl patch "$res" -n "$namespace" -p '{"metadata":{"finalizers":null}}' --type=merge 2>/dev/null || true
-        done
-    done
-    
-    log_info "ArgoCD resource cleanup completed."
-}
-
 # Terraform Execution
 run_terraform() {
     cd "$TF_DIR"
@@ -259,18 +199,6 @@ run_terraform() {
 
     if [[ "$DESTROY_MODE" == "true" ]]; then
         log_warn "!!! DESTRUCTION MODE ENABLED !!!"
-        
-        # Check for Fleet Membership and setup kubectl context
-        if gcloud container fleet memberships describe "$GKE_CLUSTER" --project="$PROJECT_ID" --location="$LOCATION" &>/dev/null; then
-             log_info "Setting up kubectl credentials..."
-             gcloud container fleet memberships get-credentials "$GKE_CLUSTER" --project="$PROJECT_ID"
-             
-             # Run cleanup routines
-             cleanup_gateways
-             cleanup_argocd "argocd"
-        else
-             log_warn "Fleet membership not found, skipping Kubernetes cleanup"
-        fi
 
         # Run Terraform destroy
         log_info "Running Terraform destroy..."

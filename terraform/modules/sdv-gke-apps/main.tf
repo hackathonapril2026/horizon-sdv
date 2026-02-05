@@ -264,6 +264,7 @@ resource "kubectl_manifest" "argocd_appproject" {
 # Apply the Argo CD Application
 resource "kubectl_manifest" "argocd_application" {
   validate_schema = false
+  wait = true
 
   yaml_body = <<-EOT
     apiVersion: argoproj.io/v1alpha1
@@ -271,6 +272,8 @@ resource "kubectl_manifest" "argocd_application" {
     metadata:
       name: ${var.argocd_application_name}
       namespace: ${kubernetes_namespace.argocd.metadata[0].name}
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
     spec:
       project: horizon-sdv
       source:
@@ -333,6 +336,7 @@ resource "kubectl_manifest" "argocd_application" {
   EOT
 
   depends_on = [
-    kubectl_manifest.argocd_appproject
+    kubectl_manifest.argocd_appproject,
+    helm_release.argocd
   ]
 }

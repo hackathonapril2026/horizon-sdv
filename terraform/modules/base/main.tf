@@ -129,7 +129,9 @@ module "sdv_gke_cluster" {
     module.sdv_network,
     module.sdv_gcs,
     module.sdv_gcs_openbsw,
-    module.sdv_container_images
+    module.sdv_container_images,
+    module.sdv_certificate_manager,
+    module.sdv_ssl_policy
   ]
 
   project_id      = data.google_project.project.project_id
