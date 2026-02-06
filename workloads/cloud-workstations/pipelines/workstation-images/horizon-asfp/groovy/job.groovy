@@ -17,7 +17,7 @@ pipelineJob('Cloud-Workstations/Workstation-Images/Horizon Android Studio for Pl
     <br/><h3 style="margin-bottom: 10px;">Workstation Image Builder</h3>
     <p>This job builds the container image for the Android Studio for Platform IDE (ASfP) for use in Cloud Workstations.</p>
     <h4 style="margin-bottom: 10px;">Image Configuration</h4>
-    <p>The Dockerfile specifies a minimal cloud-workstation base image from google and installs required packages and tools including: GNOME (with terminal) for linux desktop env, noVNC and tigerVNC for remote desktop access via browser, Cuttlefish emulator, Google Chrome browser, Gemini-CLI and recommended tooling for AOSP development.</p>
+    <p>The Dockerfile specifies a minimal cloud-workstation base image from google and installs required packages and tools including: GNOME (with terminal) for linux desktop env, noVNC and tigerVNC for remote desktop access via browser, Cuttlefish emulator, Google Chrome browser, Gemini-CLI, Gemini Code Assist in IDE, gemini-mcp-agent (MCP config helper) and recommended tooling for AOSP development.</p>
     <h4 style="margin-bottom: 10px;">Pushing Changes to the Registry</h4>
     <p>To push changes to the registry, set the parameter <code>NO_PUSH=false</code>.</p>
     <p>The image will be pushed to <code>${CLOUD_REGION}-docker.pkg.dev/${CLOUD_PROJECT}/${CLOUD_WS_HORIZON_ASFP_IMAGE_NAME}</code></p>

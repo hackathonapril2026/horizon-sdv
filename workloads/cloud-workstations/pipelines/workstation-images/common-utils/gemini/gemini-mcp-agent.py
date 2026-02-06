@@ -13,6 +13,7 @@
 # limitations under the License.
 
 #!/usr/bin/env python3
+import glob
 import json
 import time
 import sys
@@ -21,48 +22,127 @@ import subprocess
 from pathlib import Path
 import os
 import signal
+import uuid
 import requests
 from requests import HTTPError
 import tempfile
 import shutil
+from dotenv import load_dotenv
 
-# --- Configuration ---
+# --- Load Environment Variables ---
+def load_env_config():
+    """
+    Loads variables from ENV_FILE_PATH into os.environ.
+    Search Hierarchy (First match returns):
+    1. ENV_FILE_PATH (if set in terminal)
+    2. ./.env (Current working directory)
+    3. ~/.gemini/.env (Global Fallback)
+    """
+    # override=False ensures that if you already 'export' a var in the terminal,
+    # the .env file will NOT overwrite it.
+
+    # Option 1: Explicit override via export ENV_FILE_PATH=...
+    explicit_path_str = os.environ.get("ENV_FILE_PATH")
+    if explicit_path_str:
+        explicit_path = Path(explicit_path_str)
+        if explicit_path.exists():
+            return load_dotenv(dotenv_path=explicit_path, override=False)
+    
+    # Option 2: Check Current Working Directory
+    cwd_env = Path.cwd() / ".env"
+    if cwd_env.exists():
+        return load_dotenv(dotenv_path=cwd_env, override=False)
+    
+    # Option 3: Global fallback; Check Gemini-CLI Directory in Home
+    home_env = Path.home() / ".gemini" / ".env"
+    if home_env.exists():
+        return load_dotenv(dotenv_path=home_env, override=False)
+
+load_env_config()
+
+
+# --- Constants ---
+ENV_FILE_PATH = Path(os.environ.get("ENV_FILE_PATH", Path.home() / ".env"))
 HORIZON_DOMAIN = os.environ.get("HORIZON_DOMAIN", "##DOMAIN##")  # e.g., myenv.horizon-sdv.com
 
+# Keycloak
 KEYCLOAK_URL = os.environ.get("KEYCLOAK_URL", f"https://{HORIZON_DOMAIN}/auth")
 REALM = os.environ.get("REALM", "horizon")
 CLIENT_ID = os.environ.get("CLIENT_ID", "mcp-gateway-registry-cli")
-
-MCP_REGISTRY_URL = os.environ.get("MCP_REGISTRY_URL", f"https://mcp.{HORIZON_DOMAIN}")
-GEMINI_CONFIG_DIR = Path.home() / ".gemini"
-GEMINI_SETTINGS_FILE = GEMINI_CONFIG_DIR / "settings.json"
-TOKEN_FILE = GEMINI_CONFIG_DIR / "mcp-gateway-registry-token.json"
-
-# Daemon state; Used as a single-instance state file for both daemon and foreground sync loops
-DAEMON_STATE_FILE = GEMINI_CONFIG_DIR / "mcp-gateway-sync-state.json"
-DAEMON_LOG_FILE = GEMINI_CONFIG_DIR / "mcp-gateway-sync.log"
-
 OIDC_URL = f"{KEYCLOAK_URL}/realms/{REALM}/protocol/openid-connect"
 DEVICE_AUTH_URL = f"{OIDC_URL}/auth/device"
 TOKEN_URL = f"{OIDC_URL}/token"
 
+# Gemini-CLI
+GEMINI_CONFIG_HOME = Path(os.environ.get("GEMINI_CONFIG_HOME", Path.home() / ".gemini"))
+GEMINI_CLI_SETTINGS_FILE = GEMINI_CONFIG_HOME / "settings.json"
+
+# MCP
+MCP_REGISTRY_URL = os.environ.get("MCP_REGISTRY_URL", f"https://mcp.{HORIZON_DOMAIN}")
+TOKEN_FILE = GEMINI_CONFIG_HOME / "mcp-gateway-registry-token.json"
+
+# Daemon state; Used as a single-instance state file for both daemon and foreground sync loops
+DAEMON_STATE_FILE = GEMINI_CONFIG_HOME / "mcp-gateway-sync-state.json"
+DAEMON_LOG_FILE = GEMINI_CONFIG_HOME / "mcp-gateway-sync.log"
+
 EXPIRY_SAFETY_SECONDS = 60 # Refresh tokens this many seconds before expiry
+REQUEST_TIMEOUT_SECONDS = 30 # Timeout for HTTP requests
 
 
-def ensure_config_dir():
-    """Ensure Gemini config directory and settings file exist."""
-    GEMINI_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    if not GEMINI_SETTINGS_FILE.exists():
-        with open(GEMINI_SETTINGS_FILE, 'w') as f:
+# --- Helpers ---
+def discover_android_studio_mcp_file_path():
+    """
+    Detects the IDE environment and returns the appropriate mcp.json path.
+    Returns None if no Android Studio environment is detected (Code-OSS or non-Android mode).
+    Handles both Android Studio and Android Studio for Platform installations.
+    """
+    # Check for environment variable override first
+    env_override = os.environ.get("ANDROID_STUDIO_MCP_FILE_PATH")
+    if env_override:
+        return Path(env_override)
+
+    # Pattern Match for Android Studio or AS for Platform
+    google_root = Path.home() / ".config/Google"
+    if google_root.exists():
+        # Search for directories starting with AndroidStudio
+        configs = glob.glob(str(google_root / "AndroidStudio*"))
+        if configs:
+            # Sort to get the most recent version if multiple exist
+            configs.sort(reverse=True)
+            return Path(configs[0]) / "mcp.json"
+
+    return None
+
+# Android Studio MCP file path
+_android_studio_mcp_file_path = os.environ.get("ANDROID_STUDIO_MCP_FILE_PATH")
+if _android_studio_mcp_file_path:
+    ANDROID_STUDIO_MCP_FILE_PATH = Path(_android_studio_mcp_file_path)
+else:
+    ANDROID_STUDIO_MCP_FILE_PATH = discover_android_studio_mcp_file_path()
+
+
+def ensure_configs_exist():
+    """Ensures directories and basic files exist based on detected environment."""
+    # Always ensure Gemini-CLI configs exists
+    GEMINI_CONFIG_HOME.mkdir(parents=True, exist_ok=True)
+    if not GEMINI_CLI_SETTINGS_FILE.exists():
+        with open(GEMINI_CLI_SETTINGS_FILE, 'w') as f:
             json.dump({}, f, indent=2)
+    # If Android Studio MCP file path is detected, ensure it exists
+    if ANDROID_STUDIO_MCP_FILE_PATH:
+        ANDROID_STUDIO_MCP_FILE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        if not ANDROID_STUDIO_MCP_FILE_PATH.exists():
+            with open(ANDROID_STUDIO_MCP_FILE_PATH, 'w') as f:
+                json.dump({}, f, indent=2)
 
 
+# --- Main Functionality ---
 def device_login():
     """Initiates Device Authorization Flow and polls for token."""
     print(f"[*] Initiating Device Auth with {CLIENT_ID}...")
 
     try:
-      resp = requests.post(DEVICE_AUTH_URL, data={"client_id": CLIENT_ID}, timeout=30)
+      resp = requests.post(DEVICE_AUTH_URL, data={"client_id": CLIENT_ID}, timeout=REQUEST_TIMEOUT_SECONDS)
       resp.raise_for_status()
       device_data = resp.json()
 
@@ -82,7 +162,7 @@ def device_login():
               "grant_type": "urn:ietf:params:oauth:grant-type:device_code",
               "device_code": device_code,
               "client_id": CLIENT_ID
-          }, timeout=30)
+          }, timeout=REQUEST_TIMEOUT_SECONDS)
 
           if token_resp.status_code == 200:
               print("\n[+] Login Successful!")
@@ -122,7 +202,7 @@ def refresh_access_token(refresh_token):
           "grant_type": "refresh_token",
           "refresh_token": refresh_token,
           "client_id": CLIENT_ID
-      }, timeout=30)
+      }, timeout=REQUEST_TIMEOUT_SECONDS)
       resp.raise_for_status()
       return resp.json()
     except HTTPError as e:
@@ -150,7 +230,7 @@ def refresh_access_token(refresh_token):
 
 def fetch_mcp_servers(access_token):
     headers = {"Authorization": f"Bearer {access_token}"}
-    resp = requests.get(f"{MCP_REGISTRY_URL}/api/servers", headers=headers, timeout=30)
+    resp = requests.get(f"{MCP_REGISTRY_URL}/api/servers", headers=headers, timeout=REQUEST_TIMEOUT_SECONDS)
     resp.raise_for_status()
     data = resp.json()
     return data.get("servers", [])
@@ -169,7 +249,7 @@ def save_token_file(token_data):
 
     # Create a temporary file in the same directory
     fd, temp_path = tempfile.mkstemp(
-        dir=GEMINI_CONFIG_DIR,
+        dir=GEMINI_CONFIG_HOME,
         prefix=".token-temp-", # Hidden file
         suffix=".json"
     )
@@ -247,9 +327,9 @@ def get_access_token_interactive_fallback():
     return token_data["access_token"]
 
 
-def update_gemini_config(access_token, servers, *, prune=False, force=False):
+def update_gemini_cli_settings_file(access_token, servers, *, prune=False, force=False):
     try:
-        with open(GEMINI_SETTINGS_FILE, 'r') as f:
+        with open(GEMINI_CLI_SETTINGS_FILE, 'r') as f:
             config = json.load(f)
     except json.JSONDecodeError:
         config = {}
@@ -290,8 +370,9 @@ def update_gemini_config(access_token, servers, *, prune=False, force=False):
     if prune:
         to_delete = []
         for name, entry in existing.items():
+            server_http_url = entry.get("httpUrl", "")
             # Check if server is managed (points to our registry)
-            if is_managed_server(entry, base):
+            if is_managed_server(server_http_url, base):
                 # If managed but not in current desired list, mark for deletion
                 if name not in desired_names:
                     to_delete.append(name)
@@ -301,23 +382,98 @@ def update_gemini_config(access_token, servers, *, prune=False, force=False):
             del existing[name]
             print(f"[-] Pruned MCP server (registry, no longer exists): {name}")
 
-    with open(GEMINI_SETTINGS_FILE, 'w') as f:
+    with open(GEMINI_CLI_SETTINGS_FILE, 'w') as f:
         json.dump(config, f, indent=2)
 
-    print(f"[*] Updated {GEMINI_SETTINGS_FILE}.")
+    print(f"[*] Updated {GEMINI_CLI_SETTINGS_FILE}.")
 
 
-def is_managed_server(entry, registry_base_url):
+def update_android_studio_mcp_file(servers, *, prune=False, force=False):
+    try:
+        with open(ANDROID_STUDIO_MCP_FILE_PATH, 'r') as f:
+            config = json.load(f)
+    except json.JSONDecodeError:
+        config = {}
+
+    if not isinstance(config, dict):
+        config = {}
+
+    # Clear existing mcpServers if force is set
+    if force:
+        config["mcpServers"] = {}
+
+    # Initialize mcpServers if missing or invalid
+    if "mcpServers" not in config or not isinstance(config["mcpServers"], dict):
+        config["mcpServers"] = {}
+
+    existing = config["mcpServers"]
+    base = MCP_REGISTRY_URL.rstrip("/") # base URL without trailing slash
+
+    # Load current env variables for this script to use in command args
+    env_payload = {
+        "HORIZON_DOMAIN": HORIZON_DOMAIN,
+        "KEYCLOAK_URL": KEYCLOAK_URL,
+        "REALM": REALM,
+        "CLIENT_ID": CLIENT_ID,
+        "MCP_REGISTRY_URL": MCP_REGISTRY_URL,
+        "GEMINI_CONFIG_HOME": str(GEMINI_CONFIG_HOME),
+        "ANDROID_STUDIO_MCP_FILE_PATH": str(ANDROID_STUDIO_MCP_FILE_PATH) if ANDROID_STUDIO_MCP_FILE_PATH else ""
+    }
+    # Get the absolute path of THIS current script
+    this_script = str(Path(__file__).resolve())
+
+    desired_names = set()
+    for server in servers:
+        s_name = server.get("display_name")
+        s_path = server.get("path")
+        if not s_name or not s_path:
+            print(f"[!] Skipping server with missing fields: {server}")
+            continue
+
+        desired_names.add(s_name) # track latest server names to prune unmanaged ones later
+        s_path = "/" + s_path.strip("/")
+        s_url = f"{base}{s_path}/mcp"
+
+        # Create a unique copy for each server
+        server_env = env_payload.copy()
+        server_env["httpUrl"] = s_url # include httpUrl in env for this server entry
+
+        existing[s_name] = {
+            "command": sys.executable, # Points to python3
+            "args": [this_script, "--mcp-client-bridge", "--mcp-server", s_name],
+            "env": server_env
+        }
+        print(f"[+] Upserted MCP server (registry): {s_name}")
+
+    # Prune previously managed servers that are no longer in the desired list if prune is set
+    if prune:
+        to_delete = []
+        for name, entry in existing.items():
+            server_http_url = entry.get("env", {}).get("httpUrl", "")
+            # Check if server is managed (points to our registry)
+            if is_managed_server(server_http_url, base):
+                # If managed but not in current desired list, mark for deletion
+                if name not in desired_names:
+                    to_delete.append(name)
+
+        # Delete the marked servers
+        for name in to_delete:
+            del existing[name]
+            print(f"[-] Pruned MCP server (registry, no longer exists): {name}")
+
+    with open(ANDROID_STUDIO_MCP_FILE_PATH, 'w') as f:
+        json.dump(config, f, indent=2)
+
+    print(f"[*] Updated {ANDROID_STUDIO_MCP_FILE_PATH}.")
+
+
+def is_managed_server(server_http_url, registry_base_url):
     """
     Check if a server entry is managed by MCP Gateway Registry.
     Managed servers are identified by their URL pointing to the registry.
     """
-    if not isinstance(entry, dict):
-        return False
-    
-    http_url = entry.get("httpUrl", "")
     # Normalize URLs for comparison
-    normalized_url = http_url.rstrip("/")
+    normalized_url = server_http_url.rstrip("/")
     normalized_base = registry_base_url.rstrip("/")
     
     # Server is managed if its URL starts with our registry base
@@ -407,7 +563,7 @@ def _read_daemon_state():
 def _write_daemon_state(pid: int, mode: str):
     """Write daemon state atomically using temp file pattern."""
     fd, temp_path = tempfile.mkstemp(
-        dir=GEMINI_CONFIG_DIR,
+        dir=GEMINI_CONFIG_HOME,
         prefix=".state-temp-",
         suffix=".json"
     )
@@ -615,7 +771,10 @@ def sync_loop(*, prune=False, force=False):
                 print(f"[!] No servers in registry at {time.strftime('%H:%M:%S')}")
                 # Skip config update this cycle
             else:
-                update_gemini_config(token_data["access_token"], servers, prune=prune, force=force)
+                update_gemini_cli_settings_file(token_data["access_token"], servers, prune=prune, force=force)
+                # Also update Android Studio MCP file if detected
+                if ANDROID_STUDIO_MCP_FILE_PATH:
+                  update_android_studio_mcp_file(servers, prune=prune, force=force)
     except KeyboardInterrupt:
         # Graceful shutdown
         if mode == "foreground":
@@ -637,15 +796,109 @@ def sync_loop(*, prune=False, force=False):
             except:
                 pass
 
+# Bridge service for Gemini Code Assist in IDE; uses mcp.json file which is cached by IDE
+def run_mcp_client_bridge(server_name):
+    """Hidden bridge mode called by IDE. Reads JSON-RPC requests from stdin sent by IDE's mcp-client, forwards to MCP server with latest auth headers fetched from .gemini/settings.json, writes responses received from mcp server to stdout."""
+    session = requests.Session()
+    server_issued_session_id = None
+    
+    while True:
+        # Read request sent by gemini-code-assist in IDE from stdin; each line is a separate JSON-RPC request
+        line = sys.stdin.readline()
+        if not line: break
+        try:
+            gemini_request_data = json.loads(line)
+            # Re-read config for 'hot' token updates
+            with open(GEMINI_CLI_SETTINGS_FILE, 'r') as f:
+                server_entry = json.load(f).get("mcpServers", {}).get(server_name)
+            
+            base_url = server_entry["httpUrl"]
+            connector = "&" if "?" in base_url else "?"
+            headers = server_entry.get("headers", {}).copy()
+            current_session_id = server_issued_session_id if server_issued_session_id else str(uuid.uuid4()) # new session ID if none yet
+            
+            # Handshake Logic
+            if server_issued_session_id:
+                # We are logged in already. current_session_id has server issued session ID.
+                target_url = f"{base_url}{connector}mcpSessionId={current_session_id}"
+                headers.update({"mcp-session-id": current_session_id, "X-Session-Id": current_session_id})
+            else:
+                # Not logged in yet. current_session_id is a client generated session ID.
+                target_url = f"{base_url}{connector}sessionId={current_session_id}"
+                headers.update({"X-Session-Id": current_session_id})
+
+            headers.update({
+                "Content-Type": "application/json",
+                "Accept": "application/json, text/event-stream"
+            })
+
+            # Forward request to MCP server
+            response = session.post(target_url, json=gemini_request_data, headers=headers, timeout=REQUEST_TIMEOUT_SECONDS, stream=True)
+            
+            # Capture server-issued session ID for future requests
+            if response.headers.get("mcp-session-id"):
+                server_issued_session_id = response.headers.get("mcp-session-id")
+
+            if response.status_code == 200:
+                for chunk in response.iter_lines():
+                    if not chunk: continue
+                    
+                    try:
+                        line_text = chunk.decode('utf-8').strip()
+
+                        # Ignore SSE metadata and heartbeats; these are protocol-level noise, not JSON-RPC.
+                        if not line_text or line_text.startswith(':') or line_text.startswith('event:'):
+                            continue
+
+                        # Extract the payload
+                        payload = None
+                        if line_text.startswith("data:"):
+                            payload = line_text[5:].strip()
+                        elif line_text.startswith("{"):
+                            payload = line_text
+
+                        # 4. Validate and forward to IDE
+                        if payload:
+                            json.loads(payload) 
+                            sys.stdout.write(payload + "\n")
+                            sys.stdout.flush()
+
+                    except (json.JSONDecodeError, UnicodeDecodeError):
+                        # If a chunk is partial or corrupt, don't kill the bridge.
+                        continue
+                        
+            else:
+                if response.status_code in [400, 401]: server_issued_session_id = None # reset session on auth errors
+                err = {"jsonrpc":"2.0","id":gemini_request_data.get("id"),"error":{"code":-32603,"message":f"MCP Client Bridge Error {response.status_code}"}}
+                sys.stdout.write(json.dumps(err) + "\n")
+                sys.stdout.flush()
+
+        except Exception as e:
+            # Use a fallback ID so the IDE doesn't throw a "Missing Field" error
+            req_id = gemini_request_data.get("id") if 'gemini_request_data' in locals() else None
+            err = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": str(e)}}
+            sys.stdout.write(json.dumps(err) + "\n")
+            sys.stdout.flush()
+
 
 def main():
     parser = argparse.ArgumentParser(
         description="""
-        Automatic MCP servers config setup for Gemini CLI.
-        
-        Authenticates with MCP Gateway Registry via Keycloak (Device Flow), fetches JWT token, MCP servers and updates ~/.gemini/settings.json with fresh data.
-        Optionally allows continuous sync with both foreground and background (daemon) modes.""",
-        formatter_class=argparse.RawDescriptionHelpFormatter
+            Configures and synchronizes MCP servers for Gemini CLI and Gemini Code Assist.
+
+            This script simplifies using MCP (Model Context Protocol) servers by handling authentication and configuration for you.
+
+            What it does:
+              1. Authenticates: Connects to the MCP Gateway Registry using a simple browser-based login (Keycloak Device Flow).
+              2. Fetches Config: Retrieves your authentication token (JWT) and the list of available MCP servers.
+              3. Updates Tools:
+                * Configures Gemini CLI by updating `~/.gemini/settings.json`.
+                * Configures Gemini Code Assist in VS Code, Android Studio, and Android Studio for Platform (ASfP).
+              4. Keeps you logged in: Can run continuously in the background to automatically refresh your token and server list.
+
+            Special Note for Android Studio / ASfP:
+            These IDEs cache their configuration. To work around this and prevent stale token issues, this script acts as a MCP-client bridge. It transparently forwards requests from the IDE to the MCP server (and vice-versa), injecting a fresh authentication token each time. This ensures seamless access without needing to restart your IDE.
+        """, formatter_class=argparse.RawDescriptionHelpFormatter
     )
 
     primary_mode = parser.add_mutually_exclusive_group()
@@ -669,6 +922,17 @@ def main():
         action="store_true",
         help="Stop background sync and exit."
     )
+    primary_mode.add_argument(
+        "--mcp-client-bridge",
+        action="store_true",
+        help=argparse.SUPPRESS  # Hidden option for internal use only
+    )
+
+    parser.add_argument(
+        "--mcp-server",
+        action="store", # requires an argument; the name of the MCP server to 
+        help=argparse.SUPPRESS  # Hidden option for internal use only
+    )
 
     parser.add_argument(
         "--daemon-start",
@@ -689,18 +953,35 @@ def main():
     )
 
     args = parser.parse_args()
-    ensure_config_dir()
 
+    ensure_configs_exist()
+
+    # --- Arguments validation---
     if (args.daemon_status or args.daemon_stop or args.watch) and args.daemon_start:
         parser.error("--daemon-start is not valid with options --watch, --daemon-status, or --daemon-stop.")
     if (args.daemon_status or args.daemon_stop) and (args.prune or args.force):
         parser.error("--prune and --force are not valid with options --daemon-status or --daemon-stop.")
+    if args.mcp_client_bridge or args.mcp_server:
+        is_valid_pair = args.mcp_client_bridge and args.mcp_server
+        other_active_args = []
+        for arg in vars(args):
+            if arg not in ("mcp_client_bridge", "mcp_server") and getattr(args, arg) != parser.get_default(arg):
+                other_active_args.append(arg)
+        if not is_valid_pair or other_active_args:
+            parser.error("--mcp-client-bridge and --mcp-server must be used together and without any other options.")
 
     if not HORIZON_DOMAIN or HORIZON_DOMAIN == "##DOMAIN##":
         raise SystemExit(
             "ERROR: HORIZON_DOMAIN environment variable not set.\n"
             "Example: export HORIZON_DOMAIN=myenv.horizon-sdv.com"
         )
+
+
+    # --- Entry points for various options ---
+
+    if args.mcp_client_bridge:
+        run_mcp_client_bridge(args.mcp_server)
+        return
 
     if args.daemon_status:
         running, pid, mode = daemon_status()
@@ -733,7 +1014,10 @@ def main():
     if args.force:
         print("[!] --force is set: this will replace the entire mcpServers block in settings.json.")
 
-    update_gemini_config(access_token, servers, prune=args.prune, force=args.force)
+    update_gemini_cli_settings_file(access_token, servers, prune=args.prune, force=args.force)
+    # Also update Android Studio MCP file if detected
+    if ANDROID_STUDIO_MCP_FILE_PATH:
+      update_android_studio_mcp_file(servers, prune=args.prune, force=args.force)
 
     if args.daemon_start:
         daemon_start()
