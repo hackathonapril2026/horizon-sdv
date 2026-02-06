@@ -20,7 +20,7 @@ data "google_project" "project" {}
 
 module "vpc" {
   source  = "terraform-google-modules/network/google"
-  version = "~> 13.0.0"
+  version = "~> 15.1"
 
   project_id   = data.google_project.project.project_id
   network_name = var.network
@@ -29,20 +29,30 @@ module "vpc" {
   subnets = concat(
     [
       {
-        subnet_name              = var.subnetwork
-        subnet_region            = var.region
-        subnet_ip                = "10.1.0.0/24"
-        enable_ula_internal_ipv6 = true
-        private_ip_google_access = true
+        subnet_name                = var.subnetwork
+        subnet_region              = var.region
+        subnet_ip                  = "10.1.0.0/24"
+        enable_ula_internal_ipv6   = true
+        private_ip_google_access   = true
+        subnet_flow_logs           = "true"
+        subnet_flow_logs_interval  = "INTERVAL_5_MIN"
+        subnet_flow_logs_sampling  = "0.5"
+        subnet_flow_logs_metadata  = "INCLUDE_ALL_METADATA"
+        subnet_flow_logs_filter    = "true"
       }
     ],
     var.enable_arm64 ? [
       {
-        subnet_name              = var.arm64_subnetwork
-        subnet_region            = var.arm64_region
-        subnet_ip                = "10.2.0.0/24"
-        enable_ula_internal_ipv6 = true
-        private_ip_google_access = true
+        subnet_name                = var.arm64_subnetwork
+        subnet_region              = var.arm64_region
+        subnet_ip                  = "10.2.0.0/24"
+        enable_ula_internal_ipv6   = true
+        private_ip_google_access   = true
+        subnet_flow_logs           = "true"
+        subnet_flow_logs_interval  = "INTERVAL_5_MIN"
+        subnet_flow_logs_sampling  = "0.5"
+        subnet_flow_logs_metadata  = "INCLUDE_ALL_METADATA"
+        subnet_flow_logs_filter    = "true"
       }
     ] : []
   )

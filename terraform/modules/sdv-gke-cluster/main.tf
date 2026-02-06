@@ -132,6 +132,61 @@ resource "google_container_cluster" "sdv_cluster" {
   ]
 }
 
+# Automatically enable flow logs on the GKE-auto-created master subnet
+# GKE creates this subnet automatically for the private cluster control plane
+# This null_resource runs after cluster creation to enable flow logs
+resource "null_resource" "enable_gke_master_subnet_flow_logs" {
+  # Trigger on cluster recreation
+  triggers = {
+    cluster_id = google_container_cluster.sdv_cluster.id
+  }
+
+  provisioner "local-exec" {
+    command = <<-EOT
+      set -e
+      
+      # Find the GKE master subnet
+      MASTER_SUBNET=$(gcloud compute networks subnets list \
+        --network=${var.network} \
+        --filter="name~'gke-${var.cluster_name}-.*-pe-subnet' AND region:${var.location}" \
+        --format="value(name)" \
+        --limit=1)
+      
+      if [ -z "$MASTER_SUBNET" ]; then
+        echo "ERROR: GKE master subnet not found. This may indicate the cluster is not a private cluster."
+        exit 1
+      fi
+      
+      echo "Found GKE master subnet: $MASTER_SUBNET"
+      
+      # Check if flow logs are already enabled
+      FLOW_LOGS_ENABLED=$(gcloud compute networks subnets describe "$MASTER_SUBNET" \
+        --region="${var.location}" \
+        --format="value(enableFlowLogs)" 2>/dev/null || echo "False")
+      
+      if [ "$FLOW_LOGS_ENABLED" = "True" ]; then
+        echo "Flow logs are already enabled on $MASTER_SUBNET"
+        exit 0
+      fi
+      
+      echo "Enabling flow logs on GKE master subnet: $MASTER_SUBNET"
+      
+      gcloud compute networks subnets update "$MASTER_SUBNET" \
+        --region="${var.location}" \
+        --enable-flow-logs \
+        --logging-aggregation-interval=interval-5-min \
+        --logging-flow-sampling=0.5 \
+        --logging-metadata=include-all
+      
+      echo "✓ Flow logs successfully enabled on GKE master subnet"
+    EOT
+  }
+
+  depends_on = [
+    google_container_cluster.sdv_cluster
+  ]
+}
+
 
 resource "google_container_node_pool" "sdv_main_node_pool" {
   name           = var.node_pool_name
