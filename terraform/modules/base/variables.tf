@@ -326,10 +326,18 @@ variable "arm64_services_range" {
   default     = "10.22.0.0/16"
 }
 
+variable "sdv_dns_dnssec_enabled" {
+  description = "Enable DNSSEC for Cloud DNS zone. Requires domain ownership verification. Enabled by default."
+  type        = bool
+  default     = true
+}
+
 variable "sdv_enable_network_policies" {
   description = "Enable network policies for all workloads. When disabled, all network policies will be removed. Default is enabled."
   type        = bool
   default     = true
+}
+
 variable "sdv_enable_kms_encryption" {
   description = "Enable KMS encryption for GKE secrets. Note: KMS keyrings cannot be deleted once created in GCP. Set to false to avoid KMS entirely."
   type        = bool

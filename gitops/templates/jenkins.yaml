@@ -29,16 +29,9 @@ spec:
       targetRevision: {{ .Values.config.workloads.android.helm.version }}
       helm:
         values: |
-          scm:
-            type: {{ .Values.scm.type }}
-            authMethod: {{ .Values.scm.authMethod }}
-            username: {{ .Values.scm.username }}
-            repoUrl: {{ .Values.scm.repoUrl }}
-            branch: {{ .Values.scm.branch }}
-            {{- if eq .Values.scm.type "github" }}
-            repoOwner: {{ .Values.scm.repoOwner }}
-            repoName: {{ .Values.scm.repoName }}
-            {{- end }}
+          github:
+              repoOwner: {{ .Values.github.repoOwner }}
+              repoName: {{ .Values.github.repoName }}
           config:
             projectID: {{ .Values.config.projectID }}
             region: {{ .Values.config.region }}
@@ -47,8 +40,8 @@ spec:
             domain: {{ .Values.config.domain }}
             workloads:
               android:
-                url: {{ .Values.scm.repoUrl }}
-                branch: {{ .Values.scm.branch }}
+                url: {{ .Values.config.workloads.android.url }}
+                branch: {{ .Values.config.workloads.android.branch }}
           controller:
             jenkinsUrl: https://{{ .Values.config.domain }}/jenkins
             jenkinsUriPrefix: /jenkins

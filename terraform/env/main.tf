@@ -423,4 +423,6 @@ module "base" {
   sdv_enable_network_policies = var.sdv_enable_network_policies
   # KMS encryption for GKE secrets (optional)
   sdv_enable_kms_encryption = var.sdv_enable_kms_encryption
+  # DNSSEC configuration for Cloud DNS
+  sdv_dns_dnssec_enabled = var.sdv_dns_dnssec_enabled
 }
