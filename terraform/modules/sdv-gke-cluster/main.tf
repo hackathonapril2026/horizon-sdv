@@ -147,6 +147,7 @@ resource "null_resource" "enable_gke_master_subnet_flow_logs" {
       
       # Find the GKE master subnet
       MASTER_SUBNET=$(gcloud compute networks subnets list \
+        --project=${var.project_id} \
         --network=${var.network} \
         --filter="name~'gke-${var.cluster_name}-.*-pe-subnet' AND region:${var.location}" \
         --format="value(name)" \
@@ -161,6 +162,7 @@ resource "null_resource" "enable_gke_master_subnet_flow_logs" {
       
       # Check if flow logs are already enabled
       FLOW_LOGS_ENABLED=$(gcloud compute networks subnets describe "$MASTER_SUBNET" \
+        --project="${var.project_id}" \
         --region="${var.location}" \
         --format="value(enableFlowLogs)" 2>/dev/null || echo "False")
       
@@ -172,6 +174,7 @@ resource "null_resource" "enable_gke_master_subnet_flow_logs" {
       echo "Enabling flow logs on GKE master subnet: $MASTER_SUBNET"
       
       gcloud compute networks subnets update "$MASTER_SUBNET" \
+        --project="${var.project_id}" \
         --region="${var.location}" \
         --enable-flow-logs \
         --logging-aggregation-interval=interval-5-min \
@@ -363,8 +366,8 @@ resource "google_kms_key_ring" "gke_keyring" {
   location = var.location
 
   lifecycle {
-    prevent_destroy = true  # Prevent accidental deletion attempts (keyrings can't be deleted anyway)
-    ignore_changes  = all   # Reuse existing keyring, never try to recreate
+    prevent_destroy = true # Prevent accidental deletion attempts (keyrings can't be deleted anyway)
+    ignore_changes  = all  # Reuse existing keyring, never try to recreate
   }
 }
 
@@ -376,11 +379,11 @@ resource "google_kms_crypto_key" "gke_secrets_key" {
   key_ring = google_kms_key_ring.gke_keyring[0].id
 
   # Automatic rotation every 90 days - GCP creates new key versions automatically
-  rotation_period = "7776000s"  # 90 days in seconds
+  rotation_period = "7776000s" # 90 days in seconds
 
   lifecycle {
-    prevent_destroy = true                    # Prevent accidental deletion
-    ignore_changes  = [name, key_ring]       # Reuse existing key, never recreate
+    prevent_destroy = true             # Prevent accidental deletion
+    ignore_changes  = [name, key_ring] # Reuse existing key, never recreate
   }
 }
 
