@@ -524,7 +524,7 @@ function install_host_tools() {
 function create_ssh_key() {
     echo_formatted "4. Create SSH public Key on VM instance"
 
-    # If all we do is update the authroized_keys, make sure we flush all fingerprints!
+    # If all we do is update the authorized_keys, make sure we flush all fingerprints!
     [ "${UPDATE_SSH_AUTHORIZED_KEYS}" = true ] && cleanup_os_login
 
     # Extract from k8s secrets. Otherwise you may already have a public key, so
@@ -564,10 +564,33 @@ function create_ssh_key() {
             sudo chmod 700 /home/${DEFAULT_USER}/.ssh && \
             sudo chmod 600 /home/${DEFAULT_USER}/.ssh/authorized_keys && \
             sudo chown -R ${DEFAULT_USER}:${DEFAULT_USER} /home/${DEFAULT_USER}/.ssh && \
-            sync" >/dev/null &
+            sudo sync" >/dev/null &
     progress_spinner "$!"
 
-    echo -e "${GREEN}SSH key installed.${NC}"
+    # Verify the key was copied correctly (avoids silent failures that leave .ssh/authorized_keys missing).
+    echo -e "${GREEN}Verifying authorized_keys on instance...${NC}"
+    remote_authorized_keys=$(mktemp)
+    trap 'rm -f "${remote_authorized_keys}"' RETURN
+    ssh_stderr=$(mktemp)
+    trap 'rm -f "${remote_authorized_keys}" "${ssh_stderr}"' RETURN
+    if ! gcloud compute ssh "${vm_base_instance}" \
+        --quiet \
+        --tunnel-through-iap \
+        --project "${PROJECT}" \
+        --zone="${ZONE}" \
+        --ssh-flag="-T" \
+        --command="sudo cat /home/${DEFAULT_USER}/.ssh/authorized_keys" \
+        > "${remote_authorized_keys}" 2>"${ssh_stderr}"; then
+        echo -e "${RED}ERROR: Failed to read authorized_keys from instance. Please repeat the job.${NC}"
+        [ -s "${ssh_stderr}" ] && echo -e "${RED}$(cat "${ssh_stderr}")${NC}"
+        return 1
+    fi
+    if ! grep -qF "$(cat "${SSH_PUBLIC_KEY_FILENAME}")" "${remote_authorized_keys}"; then
+        echo -e "${RED}ERROR: authorized_keys on instance does not contain the expected key; copy may have failed. Please repeat the job.${NC}"
+        return 1
+    fi
+
+    echo -e "${GREEN}SSH key installed and verified.${NC}"
 }
 
 # Create the final Cuttlefish template for use with GCE
@@ -693,7 +716,7 @@ function main() {
         2)  create_vm_instance ;;
         3)  install_host_tools ;;
         4)  if ! create_ssh_key; then
-                delete_instances # Clean up on SSH error
+                [ "${UPDATE_SSH_AUTHORIZED_KEYS}" != true ] && delete_instances # Clean up on SSH error (skip if key refresh only)
                 exit 1
             fi
             ;;
@@ -711,7 +734,7 @@ function main() {
             create_vm_instance
             install_host_tools
             if ! create_ssh_key; then
-                delete_instances # Clean up on SSH error
+                [ "${UPDATE_SSH_AUTHORIZED_KEYS}" != true ] && delete_instances # Clean up on SSH error (skip if key refresh only)
                 exit 1
             fi
 
