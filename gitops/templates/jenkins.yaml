@@ -92,3 +92,110 @@ spec:
       namespace: jenkins
       jsonPointers:
         - /data
+---
+# Allow Jenkins controller to accept connections from agents (JNLP)
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jenkins-controller-ingress-from-agents
+  namespace: jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jenkins
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          jenkins/jenkins-jenkins-agent: "true"
+    ports:
+    - protocol: TCP
+      port: 50000   # JNLP agent port
+    - protocol: TCP
+      port: 8080    # Jenkins controller HTTP API
+
+{{- end }}
+---
+# Allow Jenkins agents to communicate with controller (JNLP)
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jenkins-agent-egress-to-controller
+  namespace: jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      jenkins/jenkins-jenkins-agent: "true"
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: jenkins
+    ports:
+    - protocol: TCP
+      port: 50000   # JNLP agent port
+    - protocol: TCP
+      port: 8080    # Jenkins controller HTTP API
+
+{{- end }}
+---
+# Allow Jenkins agents to access Kubernetes API server
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jenkins-agent-egress-to-kube-api
+  namespace: jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      jenkins/jenkins-jenkins-agent: "true"
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+    ports:
+    - protocol: TCP
+      port: 443    # Kubernetes API
+    - protocol: TCP
+      port: 6443   # Kubernetes API (alternative port)
+
+{{- end }}
+---
+# Allow Jenkins agents to pull container images from internet and access metadata server
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jenkins-agent-egress-to-internet
+  namespace: jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      jenkins/jenkins-jenkins-agent: "true"
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+    # Allow all ports for Jenkins agents (needed for metadata server on various ports)
+
+{{- end }}
