@@ -550,7 +550,7 @@ controller:
           gerrit-trigger:
             servers:
               - name: "Gerrit"
-                noConnectionOnStartup: true
+                noConnectionOnStartup: false
                 config:
                   buildCurrentPatchesOnly:
                     abortAbandonedPatchsets: false
@@ -568,6 +568,7 @@ controller:
                   gerritAuthKeyFile: "/run/secrets/additional/jenkins-gerrit-ssh-private-key-privateKey"
                   gerritFrontEndUrl: "https://{{ .Values.config.domain }}/gerrit/"
                   gerritHostName: "gerrit-service.{{ .Values.config.namespacePrefix }}gerrit.svc.cluster.local"
+                  gerritSshPort: 29418
                   gerritUserName: "gerrit-admin"
                   useRestApi: false
           timestamper:
