@@ -55,10 +55,10 @@ the repo credentials, i.e.
       defaultValue('')
       description('''<p>The branch/tag version of Android Cuttlefish to use, e.g.</p>
         <ul>
-          <li>v1.37.0</li>
+          <li>v1.41.0</li>
           <li>main</li>
           <li>horizon/main</li>
-          <li>horizon/v1.37.0</li>
+          <li>horizon/v1.41.0</li>
         </ul>
         <p>Mandatory for instance creation, not applicable for deletion if <code>CUTTLEFISH_INSTANCE_NAME</code> is defined.</p>
         <p>Reference: <a href="https://github.com/google/android-cuttlefish.git" target="_blank">android-cuttlefish.git</a></p>''')
@@ -68,9 +68,9 @@ the repo credentials, i.e.
     stringParam {
       name('CUTTLEFISH_INSTANCE_NAME')
       defaultValue('')
-      description('''<p>Optional parameter to define the unique name used for the instance template, e.g.  <i>cuttlefish-vm-instance-test-v1370</i><br/>
+      description('''<p>Optional parameter to define the unique name used for the instance template, e.g.  <i>cuttlefish-vm-instance-test-v1410</i><br/>
         Name must start with <i>cuttlefish-vm</i>, refer to docs for details on regex requirements for name.<br/>
-        Default: The name will be automatically derived from <code>ANDROID_CUTTLEFISH_REVISION</code>, e.g. <i>cuttlefish-vm-v1370</i><br/><br/></p>''')
+        Default: The name will be automatically derived from <code>ANDROID_CUTTLEFISH_REVISION</code>, e.g.  <i>cuttlefish-vm-v410</i><br/><br/></p>''')
       trim(true)
     }
 
