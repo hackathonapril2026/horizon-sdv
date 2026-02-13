@@ -219,6 +219,8 @@ controller:
             - "jenkins.diagnostics.ControllerExecutorsAgents"
             # Disable: Role-Based Naming Strategy not enabled
             - "org.jenkinsci.plugins.rolestrategy.NamingStrategyAdministrativeMonitor"
+            # Disable: CSP Notifications
+            - "jenkins.security.csp.impl.CspRecommendation"
           authorizationStrategy:
             roleBased:
               permissionTemplates:
