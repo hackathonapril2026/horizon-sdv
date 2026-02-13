@@ -548,7 +548,7 @@ controller:
           gerrit-trigger:
             servers:
               - name: "Gerrit"
-                noConnectionOnStartup: false
+                noConnectionOnStartup: true
                 config:
                   buildCurrentPatchesOnly:
                     abortAbandonedPatchsets: false
