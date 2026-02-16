@@ -303,6 +303,12 @@ variable "arm64_subnetwork" {
   default     = "sdv-subnet-us"
 }
 
+variable "nodes_range" {
+  description = "GKE node / primary subnet CIDR (source IP when pod egress is SNAT'd to node). Must match sdv-network primary subnet."
+  type        = string
+  default     = "10.1.0.0/24"
+}
+
 variable "pods_range" {
   description = "pod CIDR"
   type        = string
@@ -314,6 +320,12 @@ variable "services_range" {
   type        = string
   default     = "10.12.0.0/16"
 }
+variable "arm64_nodes_range" {
+  description = "ARM64 GKE node / primary subnet CIDR. Must match sdv-network ARM64 primary subnet."
+  type        = string
+  default     = "10.2.0.0/24"
+}
+
 variable "arm64_pods_range" {
   description = "ARM64 pod CIDR"
   type        = string

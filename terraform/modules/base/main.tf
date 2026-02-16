@@ -348,9 +348,11 @@ resource "google_compute_firewall" "allow_tcp_22" {
   }
 
   source_ranges = concat(
-    ["35.235.240.0/20"],                           # Google Identity-Aware Proxy (IAP): required for IAP SSH 
-    [var.pods_range],                              # Internal VPC Ranges
-    var.enable_arm64 ? [var.arm64_pods_range] : [] # Secondary for ARM64 instances
+    ["35.235.240.0/20"],                           # Google Identity-Aware Proxy (IAP): required for IAP SSH
+    [var.nodes_range],                             # GKE node primary subnet (e.g. Jenkins agent SNAT'd to node)
+    [var.pods_range],                              # GKE pods secondary range
+    var.enable_arm64 ? [var.arm64_nodes_range] : [],
+    var.enable_arm64 ? [var.arm64_pods_range] : [] # ARM64 pods secondary range
   )
 
   target_service_accounts = [var.sdv_gcp_compute_sa_email]

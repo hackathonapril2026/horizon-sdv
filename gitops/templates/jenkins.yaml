@@ -93,6 +93,32 @@ spec:
       jsonPointers:
         - /data
 ---
+# Allow Jenkins controller SSH (port 22) to Cuttlefish VMs (GCE plugin connects from controller)
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jenkins-controller-egress-ssh-to-cuttlefish
+  namespace: jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jenkins
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 10.1.0.0/24   # GKE node / Cuttlefish VM primary subnet
+    - ipBlock:
+        cidr: 10.2.0.0/24   # ARM64 Cuttlefish VM subnet
+    ports:
+    - protocol: TCP
+      port: 22
+{{- end }}
+---
 # Allow Jenkins controller to accept connections from agents (JNLP)
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
@@ -118,6 +144,8 @@ spec:
       port: 50000   # JNLP agent port
     - protocol: TCP
       port: 8080    # Jenkins controller HTTP API
+    - protocol: TCP
+      port: 22      # Jenkins GCE SSH
 
 {{- end }}
 ---
@@ -146,6 +174,8 @@ spec:
       port: 50000   # JNLP agent port
     - protocol: TCP
       port: 8080    # Jenkins controller HTTP API
+    - protocol: TCP
+      port: 22      # Jenkins GCE SSH
 
 {{- end }}
 ---
@@ -174,7 +204,35 @@ spec:
       port: 443    # Kubernetes API
     - protocol: TCP
       port: 6443   # Kubernetes API (alternative port)
+    - protocol: TCP
+      port: 22      # Jenkins GCE SSH
 
+{{- end }}
+---
+# Allow Jenkins agents SSH (TCP 22) to Cuttlefish VMs in VPC node / VM ranges
+{{- if .Values.config.enableNetworkPolicies }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jenkins-agent-egress-ssh-to-cuttlefish
+  namespace: jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  podSelector:
+    matchLabels:
+      jenkins/jenkins-jenkins-agent: "true"
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - ipBlock:
+        cidr: 10.1.0.0/24   # GKE node / Cuttlefish VM primary subnet
+    - ipBlock:
+        cidr: 10.2.0.0/24   # ARM64 node / Cuttlefish VM subnet
+    ports:
+    - protocol: TCP
+      port: 22
 {{- end }}
 ---
 # Allow Jenkins agents to pull container images from internet and access metadata server
