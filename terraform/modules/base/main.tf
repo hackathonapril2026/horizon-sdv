@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,10 +11,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-#
-# Description:
-# Main configuration file for the "base" module.
-# Makes use of other modules to provision various resources.
 
 data "google_project" "project" {}
 
@@ -131,7 +127,8 @@ module "sdv_gke_cluster" {
     module.sdv_gcs_openbsw,
     module.sdv_container_images,
     module.sdv_certificate_manager,
-    module.sdv_ssl_policy
+    module.sdv_ssl_policy,
+    module.sdv_kms
   ]
 
   project_id      = data.google_project.project.project_id
@@ -168,8 +165,9 @@ module "sdv_gke_cluster" {
   openbsw_build_node_pool_min_node_count = var.sdv_openbsw_build_node_pool_min_node_count
   openbsw_build_node_pool_max_node_count = var.sdv_openbsw_build_node_pool_max_node_count
 
-  # KMS encryption (optional)
+  # KMS encryption for GKE secrets
   enable_kms_encryption = var.sdv_enable_kms_encryption
+  kms_crypto_key_id     = local.kms_crypto_key_id
 }
 
 module "sdv_gke_apps" {
@@ -241,6 +239,24 @@ module "sdv_ssl_policy" {
   name            = "gke-ssl-policy"
   min_tls_version = "TLS_1_2"
   profile         = "RESTRICTED"
+}
+
+# KMS Encryption for GKE Secrets
+# KMS resources (keyring and key) are always created and never destroyed
+# enable_kms_encryption controls whether GKE uses the key and IAM binding
+module "sdv_kms" {
+  source = "../sdv-kms"
+
+  project_id                = data.google_project.project.project_id
+  location                  = var.sdv_location
+  keyring_name              = "gke-secrets-keyring"
+  crypto_key_name           = "gke-secrets-key"
+  gke_service_account_email = "service-${data.google_project.project.number}@container-engine-robot.iam.gserviceaccount.com"
+  enable_kms_encryption     = var.sdv_enable_kms_encryption
+}
+
+locals {
+  kms_crypto_key_id = var.sdv_enable_kms_encryption ? module.sdv_kms.crypto_key_id : ""
 }
 
 module "sdv_sa_key_secret_gce_creds" {

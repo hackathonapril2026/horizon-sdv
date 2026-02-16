@@ -11,12 +11,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# 
-# Description:
-# Configuration file containing variables for the main env configuration.
 
-# secrets you want to rotate in the current apply
-# eg. terraform apply -var='force_update_secret_ids=["s9","s12"]' or  terraform apply -var='force_update_secret_ids=["s6"]'
 variable "force_update_secret_ids" {
   description = "List of secret keys (e.g. ['s6']) to force regeneration for (only applies to auto-generated secrets)."
   type        = list(string)

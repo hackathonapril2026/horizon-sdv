@@ -11,12 +11,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-#
-# Description:
-# Main configuration file for the "sdv-certificate-manager" module.
-# Create Google certificate manager certificate required for DNS Authz. It is
-# required to update the CNAME record within 30 minutes from the certificate
-# creation.
 
 data "google_project" "project" {}
 

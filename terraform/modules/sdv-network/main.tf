@@ -11,10 +11,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-#
-# Description:
-# Main configuration file for the "sdv-network" module.
-# Create a VPC, subnets with required IP CIDR ranges and routes.
 
 data "google_project" "project" {}
 

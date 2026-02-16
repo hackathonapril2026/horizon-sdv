@@ -1,4 +1,4 @@
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -11,8 +11,6 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-#
-# Configuration file containing variables for the "sdv-gke-cluster" module.
 
 variable "project_id" {
   description = "Define the project id"
@@ -149,8 +147,14 @@ variable "node_count" {
 }
 
 variable "enable_kms_encryption" {
-  description = "Enable KMS encryption for Kubernetes secrets. Note: KMS keyrings cannot be deleted once created in GCP."
+  description = "Enable KMS encryption for Kubernetes secrets"
   type        = bool
   default     = false
+}
+
+variable "kms_crypto_key_id" {
+  description = "KMS crypto key ID for GKE secrets encryption"
+  type        = string
+  default     = ""
 }
 

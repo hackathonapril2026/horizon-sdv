@@ -339,7 +339,7 @@ variable "sdv_enable_network_policies" {
 }
 
 variable "sdv_enable_kms_encryption" {
-  description = "Enable KMS encryption for GKE secrets. Note: KMS keyrings cannot be deleted once created in GCP. Set to false to avoid KMS entirely."
+  description = "Enable KMS encryption for GKE secrets"
   type        = bool
   default     = false
 }
