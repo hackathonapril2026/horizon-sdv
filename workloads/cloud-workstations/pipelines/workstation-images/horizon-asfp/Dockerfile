@@ -152,6 +152,7 @@ RUN apt-get update -y && \
       xsltproc \
       unzip \
       fontconfig \
+      fonts-dejavu-core \
       libncurses6 \
       gnome-terminal && \
     apt-get remove -y gnome-initial-setup && \
@@ -205,14 +206,17 @@ RUN wget https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.d
 # Merge assets into the container
 COPY assets/. /
 
+# Configure deterministic GNOME Terminal defaults for VNC/noVNC rendering.
+RUN mkdir -p /etc/dconf/profile /etc/dconf/db/local.d && \
+    printf "user-db:user\nsystem-db:local\n" > /etc/dconf/profile/user && \
+    printf "[org/gnome/terminal/legacy/profiles:]\ndefault='b1dcc9dd-5262-4d8d-a863-c897e6d979b9'\nlist=['b1dcc9dd-5262-4d8d-a863-c897e6d979b9']\n\n[org/gnome/terminal/legacy/profiles:/:b1dcc9dd-5262-4d8d-a863-c897e6d979b9]\nuse-system-font=false\nfont='DejaVu Sans Mono 12'\ncell-width-scale=1.0\ncell-height-scale=1.0\n" > /etc/dconf/db/local.d/00-horizon-terminal-font
+
 # Run VNC services and configure desktop entry
 RUN ln -s /etc/systemd/system/tigervnc.service /etc/systemd/system/multi-user.target.wants/tigervnc.service && \
     ln -s /etc/systemd/system/novnc.service /etc/systemd/system/multi-user.target.wants/novnc.service && \
     systemctl enable tigervnc && \
     systemctl enable novnc && \
-    # Apply dconf settings copied from /assets/etc/dconf. This particular config
-    # doesn't change anything but is left in place as a demonstration of how you
-    # can potentially customize gnome in future updates.
+    # Apply image-level dconf defaults (including terminal font profile).
     dconf update && \
     # Update desktop entry to canary if applicable
     if [ "${ASFP_VERSION}" = "canary" ]; then \

@@ -76,7 +76,7 @@ Steps:
    gemini-mcp-agent --daemon-start
    ```
 
-> **Note**: If your SSO session expires, you will need to run `gemini-mcp-agent` again to re-authenticate.
+> **Note**: If your SSO session expires (500 Internal Server Error), you will need to run `gemini-mcp-agent` again to re-authenticate.
 
 ### Step 4: Use MCP Servers with Gemini-CLI and Gemini Code Assist
 Once the `gemini-mcp-agent` is running, your tools are configured to connect to the MCP servers.
@@ -102,7 +102,7 @@ Once the `gemini-mcp-agent` is running, your tools are configured to connect to 
 ##### Gemini Code Assist in Android Studio and Android Studio for Platform
 1. Open Android Studio or Android Studio for Platform cloud workstation.
 2. Open IDE.
-3. Go to Settings > Search MCP > Enable
+3. Go to Settings and search "MCP" or go to "Tools > AI > MCP Servers" ![MCP Servers settings in Android Studio](../images/cloud-ws-android-studio-ide-enable-mcp-servers.png).
 4. In Settings > Google Accounts > Add an account > Login
 5. Open Gemini Code Assist from sidebar
 6. Complete initial setup > Select “Gemini for Businesses”
@@ -111,7 +111,6 @@ Once the `gemini-mcp-agent` is running, your tools are configured to connect to 
 9. Run `/mcp`
 10. You should see the pre-registered gerrit-mcp-server with status Connected.
 11. Now you can run any Gerrit related query and Gemini will query the MCP server for answers.
-
 
 ## Known Issues and Workarounds
 1. #### Server registration

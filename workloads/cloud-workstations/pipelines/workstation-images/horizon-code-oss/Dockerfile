@@ -34,6 +34,7 @@ RUN mkdir -p /etc/apt/keyrings && \
       ca-certificates \
       curl \
       gnupg \
+      fonts-dejavu-core \
       python3-pip \
       python3-requests \
       python3-dotenv \
