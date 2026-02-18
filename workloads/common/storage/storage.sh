@@ -99,8 +99,6 @@ function gcs_bucket() {
             fi
         done
     done
-    echo "Artifacts summary:"
-    cat "${ARTIFACT_SUMMARY}"
 }
 
 #
@@ -144,12 +142,32 @@ else
     noop
 fi
 
+RESULT=0
+
 # Post storage commands.
 echo "Post storage commands:"
 for command in "${POST_CLEANUP_COMMANDS[@]}"; do
     echo "${command}"
     eval "${command}"
+    RESULT="$?"
 done
 
+if [ -f "${ARTIFACT_SUMMARY}" ]; then
+    echo
+    echo
+    printf '%b\n' '\033[1;36m*** Build artifacts are ready — see below for location and access ***\033[0m'
+    echo
+    printf '%b\n' '\033[1;34m================================================================================\033[0m'
+    printf '%b\n' '\033[1;34m                             ARTIFACT SUMMARY\033[0m'
+    printf '%b\n' '\033[1;34m================================================================================\033[0m'
+    echo
+    while IFS= read -r line; do
+        printf '%b%s%b\n' '\033[1;32m' "$line" '\033[0m'
+    done < "${ARTIFACT_SUMMARY}"
+    echo
+    printf '%b\n' '\033[1;34m================================================================================\033[0m'
+    echo
+    echo
+fi
 # Return result
-exit $?
+exit "${RESULT}"
