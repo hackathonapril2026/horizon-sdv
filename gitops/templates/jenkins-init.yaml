@@ -25,6 +25,20 @@ reclaimPolicy: Delete
 parameters:
   type: pd-balanced
 ---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: sdv-mirror-zonal-rwx
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+provisioner: filestore.csi.storage.gke.io
+allowVolumeExpansion: true
+volumeBindingMode: Immediate
+reclaimPolicy: Delete
+parameters:
+  tier: zonal
+  network: sdv-network
+---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
