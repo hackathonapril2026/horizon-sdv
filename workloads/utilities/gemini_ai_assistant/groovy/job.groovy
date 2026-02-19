@@ -21,13 +21,14 @@ pipelineJob('Utilities/Gemini AI Assistant') {
        downloaded to the workspace. Users can provide a custom prompt to guide the AI's analysis, such as build and test
        failure analysis.<br/><br/>
     <b>Parameters:</b></br/>
-    <ul><li><b>GEMINI_PROMPT_FILE:</b> A text prompt file to send to the Gemini AI model (e.g., "Analyze this build failure and provide root cause analysis").</li>
+    <ul><li><b>GEMINI_PROMPT_FILE:</b> A text prompt file (phase 1) to send to the Gemini AI model (upload).</li>
+        <li><b>GEMINI_PROMPT_FILE_2, GEMINI_PROMPT_FILE_3:</b> Optional phase 2 and phase 3 prompt files (upload) for phased testing.</li>
         <li><b>GEMINI_ARTIFACTS_COMMAND:</b> A command to run to download the artifacts to be analysed.</li></ul>
     <b>Usage:</b><br/>
     <ul><li>Specify the command to retrieve the artifacts to process.</li>
-        <li>Select your prompt file.</li>
+        <li>Select your prompt file (phase 1). Optionally add phase 2 and/or phase 3 for phased analysis testing.</li>
         <li>Run the job to execute the Gemini CLI command.</li>
-        <li>Review the generated artifacts stored with the job.</li></ul></p>
+        <li>Review the generated artifacts (gemini-assist/*, phase*_output.md) stored with the job.</li></ul></p>
         <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>""")
 
 
@@ -47,7 +48,17 @@ pipelineJob('Utilities/Gemini AI Assistant') {
 
     base64File {
       name('GEMINI_PROMPT_FILE')
-      description('''<p>Mandatory: Select a custom prompt file for the Gemini AI assistant.</p>''')
+      description('''<p>Mandatory: Select a prompt file for the Gemini AI assistant (phase 1). Prompts are provided only via upload.</p>''')
+    }
+
+    base64File {
+      name('GEMINI_PROMPT_FILE_2')
+      description('''<p>Optional: Phase 2 prompt file (upload). For phased testing; when set with phase 1, analysis runs in two or three phases.</p>''')
+    }
+
+    base64File {
+      name('GEMINI_PROMPT_FILE_3')
+      description('''<p>Optional: Phase 3 prompt file (upload). For phased testing; when set with phase 1 (and optionally phase 2), analysis runs in three phases.</p>''')
     }
 
     stringParam {

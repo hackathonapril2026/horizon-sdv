@@ -143,9 +143,9 @@ Reference [Fleet management](https://docs.cloud.google.com/kubernetes-engine/ent
 
 Enable Gemini AI to support in diagnosis of build and test failures.
 
-### `GEMINI_PROMPT_FILE`
+### Gemini prompts
 
-The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
+The job uses prompt files from the repository only; there is no Jenkins parameter to override them. When a deep scan path is set, the script uses three default phased prompts; when not set, a single prompt (`build_prompt_single.txt`) is used.
 
 ### `GEMINI_COMMAND_LINE`
 
@@ -154,11 +154,11 @@ Use this to specify settings such as the [Gemini model](https://ai.google.dev/ge
 `--debug` to include debug output.
 Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
 
-### `GEMINI_DEEP_SCAN`
+### `GEMINI_DEEP_SCAN_PATH`
 
 Deep Source Analysis
 
-When a path is provided, the full source tree is included in the **AI context window**. This enables Gemini to cross-reference files and provide more accurate fixes for build errors.
+When a path is provided (e.g. `/aaos-cache/aaos_builds`), the full source tree is included in the **AI context window**. This enables Gemini to cross-reference files and provide more accurate fixes for build errors. When set, the analysis script uses **three default phased prompts** (triage → RCA → fixes).
 
 * **Note:** This may increase processing time.
 * **To disable:** Leave this field empty to analyze only the immediate build artifacts.

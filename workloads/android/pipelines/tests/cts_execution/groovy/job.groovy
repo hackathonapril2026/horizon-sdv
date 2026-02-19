@@ -220,12 +220,6 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
       description('''<p>Enable Gemini AI to support in diagnosis of test failures.</p>''')
     }
 
-    base64File {
-      name('GEMINI_PROMPT_FILE')
-      description('''<p>Select a custom prompt file for the Gemini AI assistant.</p>
-        <p>If no file is selected, the default version from the Horizon SDV GitHub repository will be used.</p>''')
-    }
-
     stringParam {
       name('GEMINI_COMMAND_LINE')
       defaultValue("gemini ${model} --yolo --debug --output-format json")

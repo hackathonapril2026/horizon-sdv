@@ -231,7 +231,7 @@ pipeline {
                     [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                    export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt}"
+                    export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh

@@ -211,9 +211,9 @@ The override must be a full GCS URI, including the `gs://` prefix, bucket name, 
 
 Enable Gemini AI to support in diagnosis of build and test failures.
 
-### `GEMINI_PROMPT_FILE`
+### Gemini prompts
 
-The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
+The job uses prompt files from the repository only; there is no Jenkins parameter to override them. Phased prompts: `prompt/phased/build_prompt_phase1_triage.txt`, `build_prompt_phase2_rca.txt`, `build_prompt_phase3_fixes.txt`.
 
 ### `GEMINI_COMMAND_LINE`
 

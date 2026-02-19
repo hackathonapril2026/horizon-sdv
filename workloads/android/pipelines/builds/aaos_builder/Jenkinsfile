@@ -285,17 +285,25 @@ pipeline {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
                     set +ex
+                    export REPO_ROOT="${WORKSPACE}"
+                    export GEMINI_DEEP_SCAN_PATH="${GEMINI_DEEP_SCAN_PATH:-}"
                     if [ -n "${GEMINI_DEEP_SCAN_PATH}" ]; then
                       echo "DEEP Scan on ${GEMINI_DEEP_SCAN_PATH}"
                       # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
                       cp -f aaos-build*.* "${GEMINI_DEEP_SCAN_PATH%/}/" || true
                       cd "${GEMINI_DEEP_SCAN_PATH%/}" || true
-                      export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_deep_v3.txt}"
+                      # Unset so script uses default 3-phase AAOS prompts from repo.
+                      export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/phased/build_prompt_deep_phase1_triage.txt"
+                      export GEMINI_PROMPT_FILE_2="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/phased/build_prompt_deep_phase2_rca.txt"
+                      export GEMINI_PROMPT_FILE_3="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/phased/build_prompt_deep_phase3_fixes.txt"
                     else
-                      export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE:-"${WORKSPACE}"/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v3.txt}"
+                      # Single prompt from repo (no Jenkins override).
+                      export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_single.txt"
+                      export GEMINI_PROMPT_FILE_2=""
+                      export GEMINI_PROMPT_FILE_3=""
                     fi
 
-                    # Analysis
+                    # Analysis (single or phased by number of prompt files)
                     export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
                     [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"

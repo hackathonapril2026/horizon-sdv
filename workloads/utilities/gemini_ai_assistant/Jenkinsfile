@@ -61,11 +61,14 @@ pipeline {
                 if [ -n "${GEMINI_ARTIFACTS_COMMAND}" ]; then
                   eval "${GEMINI_ARTIFACTS_COMMAND}"
                 fi
+                export REPO_ROOT="${WORKSPACE}"
                 export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
                 [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                 export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                 export GEMINI_API_KEY="${GEMINI_API_KEY}"
                 export GEMINI_PROMPT_FILE="${GEMINI_PROMPT_FILE}"
+                export GEMINI_PROMPT_FILE_2="${GEMINI_PROMPT_FILE_2:-}"
+                export GEMINI_PROMPT_FILE_3="${GEMINI_PROMPT_FILE_3:-}"
                 export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                 "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                 timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh

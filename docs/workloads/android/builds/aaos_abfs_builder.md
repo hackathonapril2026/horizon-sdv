@@ -167,9 +167,9 @@ E.g. `Release=X.Y.Z,Workload=Android`
 
 Enable Gemini AI to support in diagnosis of build and test failures.
 
-### `GEMINI_PROMPT_FILE`
+### Gemini prompts
 
-The prompt file to use with Gemini, if undefined it will use the version within Horizon-SDV.
+The job uses the prompt file from the repository only; there is no Jenkins parameter to override it (default: `build_prompt_v2.txt`).
 
 ### `GEMINI_COMMAND_LINE`
 

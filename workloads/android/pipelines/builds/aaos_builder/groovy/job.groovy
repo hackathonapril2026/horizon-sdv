@@ -143,12 +143,6 @@ pipelineJob('Android/Builds/AAOS Builder') {
       description('''<p>Enable Gemini AI assistant to provide potential solutions to any build failures.</p>''')
     }
 
-    base64File {
-      name('GEMINI_PROMPT_FILE')
-      description('''<p>Choose a prompt file to use with Gemini AI assistant.</p>
-        <p>If no file selected, default prompt file from Horizon SDV GitHub repository will be used.</p>''')
-    }
-
     stringParam {
       name('GEMINI_COMMAND_LINE')
       defaultValue("gemini ${model} --yolo --debug --output-format json")

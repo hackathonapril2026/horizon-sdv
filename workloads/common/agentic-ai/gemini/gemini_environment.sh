@@ -29,7 +29,7 @@
 #   GOOGLE_GENAI_USE_VERTEXAI: Use Vertex AI (default: true)
 #   GEMINI_PROMPT_FILE: AI prompt file for use with AI assistant. If undefined,
 #     default version in repo will be used.
-#   GEMINI_COMMAND_LINE: Gemini CLI command line.
+#   GEMINI_COMMAND_LINE: Gemini CLI command line. To pin the model, add --model <model name> (e.g. --model gemini-2.5-pro).
 #   GEMINI_CLI_VERSION: default version of gemini-cli to install.
 #   GEMINI_OUTPUT_FILE_NAME: File to capture gemini-cli command output.
 #   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
@@ -40,6 +40,8 @@
 #   GEMINI_LOCATION_GLOBAL: enable global
 GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME:-prompt_file.txt}
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-${GEMINI_PROMPT_FILENAME}}
+GEMINI_PROMPT_FILE_2=${GEMINI_PROMPT_FILE_2:-}
+GEMINI_PROMPT_FILE_3=${GEMINI_PROMPT_FILE_3:-}
 GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE:-gemini --yolo --debug --output-format json}
 GEMINI_CLI_VERSION=${GEMINI_CLI_VERSION:-}
 GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME:-headless_output_$(date +%Y%m%d_%H%M%S).json}
@@ -112,6 +114,11 @@ function move_gemini_artifacts() {
 
     # shellcheck disable=SC2086
     mv "${src_dir}"/${GEMINI_OUTPUT_FILE_WILDCARD} "${target_dir}" >/dev/null 2>&1 || true
+
+    # Phase intermediate outputs (so Jenkins archiveArtifacts can find them)
+    for f in phase1_output.md phase2_output.md phase3_output.md; do
+        [ -f "${src_dir}/${f}" ] && mv "${src_dir}/${f}" "${target_dir}/" >/dev/null 2>&1 || true
+    done
 }
 
 # Show variables that are applicable to each script.
@@ -140,9 +147,11 @@ case "$0" in
         GEMINI_LOCATION_GLOBAL=${GEMINI_LOCATION_GLOBAL}
         "
         ;;
-    *analysis.sh)
+    *analysis*.sh)
         VARIABLES+="
         GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE}
+        GEMINI_PROMPT_FILE_2=${GEMINI_PROMPT_FILE_2}
+        GEMINI_PROMPT_FILE_3=${GEMINI_PROMPT_FILE_3}
         GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME}
         GEMINI_COMMAND_LINE=${GEMINI_COMMAND_LINE}
         GEMINI_OUTPUT_FILE_NAME=${GEMINI_OUTPUT_FILE_NAME}

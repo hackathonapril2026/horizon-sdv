@@ -306,6 +306,9 @@ if [[ "${ENABLE_GEMINI_AI_ASSISTANT}" == "true" ]]; then
     AAOS_ARTIFACT_LIST+=(
       "${ORIG_WORKSPACE}/gemini-assist/"
       "${ORIG_WORKSPACE}/*.json"
+      "/aaos-cache/aaos_builds/gemini-assist/"
+      "/aaos-cache/aaos_builds/headless_output*.json"
+      "/aaos-cache/aaos_builds/gemini-client-error.zip"
     )
 fi
 

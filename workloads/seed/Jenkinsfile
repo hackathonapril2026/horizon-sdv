@@ -207,11 +207,11 @@ pipeline {
                  description: '''<p>Enable Gemini AI to support in diagnosis of build and test failures.</p>''')
 
     booleanParam(name: 'GEMINI_PREVIEW_FEATURES',
-                 defaultValue: false,
+                 defaultValue: true,
                  description: '''<p>Toggle preview features to experiment with alternative model versions in preview.</p''')
 
     booleanParam(name: 'GEMINI_LOCATION_GLOBAL',
-                 defaultValue: false,
+                 defaultValue: true,
                  description: '''<p>When enabled, use the global endpoint. When disabled, the project-specific <code>GOOGLE_CLOUD_LOCATION</code> is used.</p''')
 
     string(name: 'GEMINI_MODEL',
