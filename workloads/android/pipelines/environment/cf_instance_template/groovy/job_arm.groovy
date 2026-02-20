@@ -277,31 +277,31 @@ the repo credentials, i.e.
 
     stringParam {
       name('CTS_ANDROID_16_URL')
-      defaultValue("https://dl.google.com/dl/android/cts/android-cts-16_r3-linux_x86-arm.zip")
+      defaultValue("https://dl.google.com/dl/android/cts/android-cts-16_r4-linux_x86-arm.zip")
       description('''<p>Leave blank if the version is not needed, or specify your preferred version.<br/>
       Either download from official site, or from a local bucket if stored locally to improve download times, e.g.
-      <ul><li>Official downloads: <code>https://dl.google.com/dl/android/cts/android-cts-16_r3-linux_x86-arm.zip/code></li>
-          <li>Local GCS bucket download: <code>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/CTS/android-cts-16_r3-linux_x86-arm.zip</code></li></ul></p>''')
+      <ul><li>Official downloads: <code>https://dl.google.com/dl/android/cts/android-cts-16_r4-linux_x86-arm.zip/code></li>
+          <li>Local GCS bucket download: <code>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/CTS/android-cts-16_r4-linux_x86-arm.zip</code></li></ul></p>''')
       trim(true)
     }
 
     stringParam {
       name('CTS_ANDROID_15_URL')
-      defaultValue("https://dl.google.com/dl/android/cts/android-cts-15_r6-linux_x86-arm.zip")
+      defaultValue("https://dl.google.com/dl/android/cts/android-cts-15_r7-linux_x86-arm.zip")
       description('''<p>Leave blank if the version is not needed, or specify your preferred version.<br/>
       Either download from official site, or from a local bucket if stored locally to improve download times, e.g.
-      <ul><li>Official downloads: <code>https://dl.google.com/dl/android/cts/android-cts-15_r6-linux_x86-arm.zip/code></li>
-          <li>Local GCS bucket download: <code>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/CTS/android-cts-15_r6-linux_x86-arm.zip</code></li></ul></p>''')
+      <ul><li>Official downloads: <code>https://dl.google.com/dl/android/cts/android-cts-15_r7-linux_x86-arm.zip/code></li>
+          <li>Local GCS bucket download: <code>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/CTS/android-cts-15_r7-linux_x86-arm.zip</code></li></ul></p>''')
       trim(true)
     }
 
     stringParam {
       name('CTS_ANDROID_14_URL')
-      defaultValue("https://dl.google.com/dl/android/cts/android-cts-14_r10-linux_x86-arm.zip")
+      defaultValue("https://dl.google.com/dl/android/cts/android-cts-14_r11-linux_x86-arm.zip")
       description('''<p>Leave blank if the version is not needed, or specify your preferred version.<br/>
       Either download from official site, or from a local bucket if stored locally to improve download times, e.g.
-      <ul><li>Official downloads: <code>https://dl.google.com/dl/android/cts/android-cts-14_r10-linux_x86-arm.zip/code></li>
-          <li>Local GCS bucket download: <code>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/CTS/android-cts-14_r10-linux_x86-arm.zip</code></li></ul></p>''')
+      <ul><li>Official downloads: <code>https://dl.google.com/dl/android/cts/android-cts-14_r11-linux_x86-arm.zip/code></li>
+          <li>Local GCS bucket download: <code>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/CTS/android-cts-14_r11-linux_x86-arm.zip</code></li></ul></p>''')
       trim(true)
     }
 
