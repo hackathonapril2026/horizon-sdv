@@ -20,4 +20,4 @@ Map every failure found in the HTML and text summaries into exactly one of these
 - **[New Bug]**: Regressions with clear evidence in `kernel.log`.
 - **[Known Issue]**: Matches existing AOSP tracker patterns.
 
-Output a structured list or table: failure identifier, bucket, and a one-line summary. Your output will be used by the next phase. Be precise and technical.
+Output a structured list or table: failure identifier, bucket, and a one-line summary. Your output will be used by the next step in the sequence. Be precise and technical.

@@ -9,4 +9,4 @@ You are an expert Eclipse OpenBSW and development engineer. Your task is to tria
    - Project name
    - Error message
    - A snippet of the error (3–5 lines)
-3. Output a concise, human-readable summary (list or table). Your output will be used by the next phase for root cause analysis. Be precise and technical.
+3. Output a concise, human-readable summary (list or table). Your output will be used by the next step in the sequence for root cause analysis. Be precise and technical.

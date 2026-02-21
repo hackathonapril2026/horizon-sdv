@@ -145,7 +145,7 @@ Enable Gemini AI to support in diagnosis of build and test failures.
 
 ### Gemini prompts
 
-The job uses prompt files from the repository only; there is no Jenkins parameter to override them. When a deep scan path is set, the script uses three default phased prompts; when not set, a single prompt (`build_prompt_single.txt`) is used.
+The job uses prompt files from the repository only; there is no Jenkins parameter to override them. When a deep scan path is set, the script uses three default **sequenced** prompts (step1 → step2 → step3; order matters); when not set, a single prompt (`build_prompt_single.txt`) is used.
 
 ### `GEMINI_COMMAND_LINE`
 
@@ -158,7 +158,7 @@ Note: Prompts are piped via `stdin` and output is redirected to a JSON file.
 
 Deep Source Analysis
 
-When a path is provided (e.g. `/aaos-cache/aaos_builds`), the full source tree is included in the **AI context window**. This enables Gemini to cross-reference files and provide more accurate fixes for build errors. When set, the analysis script uses **three default phased prompts** (triage → RCA → fixes).
+When a path is provided (e.g. `/aaos-cache/aaos_builds`), the full source tree is included in the **AI context window**. This enables Gemini to cross-reference files and provide more accurate fixes for build errors. When set, the analysis script uses **three default sequenced prompts** (step1 triage → step2 RCA → step3 fixes; do not reorder).
 
 * **Note:** This may increase processing time.
 * **To disable:** Leave this field empty to analyze only the immediate build artifacts.

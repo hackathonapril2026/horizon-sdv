@@ -115,8 +115,8 @@ function move_gemini_artifacts() {
     # shellcheck disable=SC2086
     mv "${src_dir}"/${GEMINI_OUTPUT_FILE_WILDCARD} "${target_dir}" >/dev/null 2>&1 || true
 
-    # Phase intermediate outputs (so Jenkins archiveArtifacts can find them)
-    for f in phase1_output.md phase2_output.md phase3_output.md; do
+    # Sequenced step outputs (so Jenkins archiveArtifacts can find them)
+    for f in step1_output.md step2_output.md step3_output.md; do
         [ -f "${src_dir}/${f}" ] && mv "${src_dir}/${f}" "${target_dir}/" >/dev/null 2>&1 || true
     done
 }

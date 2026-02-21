@@ -20,4 +20,4 @@ Identify and prioritize the **first** fatal error that breaks the build; then ex
    - **Error Class:** (e.g., `Hidden API Violation`, `Missing Transitive Dep`, `Namespace Collision`)
    - **Snippet:** The core 5 lines of the failure.
 
-Write only the table and a brief one-line summary. Your output will be used by the next analysis step.
+Write only the table and a brief one-line summary. Your output will be used by the next step in the sequence.

@@ -385,10 +385,10 @@ pipeline {
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
-                    BSW_PROMPT_DIR="${WORKSPACE}/workloads/openbsw/pipelines/builds/bsw_builder/prompt/phased"
-                    export GEMINI_PROMPT_FILE="${BSW_PROMPT_DIR}/build_prompt_phase1_triage.txt"
-                    export GEMINI_PROMPT_FILE_2="${BSW_PROMPT_DIR}/build_prompt_phase2_rca.txt"
-                    export GEMINI_PROMPT_FILE_3="${BSW_PROMPT_DIR}/build_prompt_phase3_fixes.txt"
+                    BSW_PROMPT_DIR="${WORKSPACE}/workloads/openbsw/pipelines/builds/bsw_builder/prompt/sequenced"
+                    export GEMINI_PROMPT_FILE="${BSW_PROMPT_DIR}/build_prompt_step1_triage.txt"
+                    export GEMINI_PROMPT_FILE_2="${BSW_PROMPT_DIR}/build_prompt_step2_rca.txt"
+                    export GEMINI_PROMPT_FILE_3="${BSW_PROMPT_DIR}/build_prompt_step3_fixes.txt"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
                   '''
