@@ -210,6 +210,64 @@ pipeline {
           }
         }
 
+        stage ('Build: aosp_cf_x86_64_auto') {
+          steps {
+            container(name: 'builder') {
+              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                withCredentials([usernamePassword(credentialsId: 'jenkins-gerrit-http-password', passwordVariable: 'GERRIT_PASSWORD', usernameVariable: 'GERRIT_USERNAME')]) {
+                  sh '''
+                    export AAOS_GERRIT_MANIFEST_URL="${AAOS_GERRIT_MANIFEST_URL}"
+                    export AAOS_REVISION="${AAOS_REVISION}"
+                    export AAOS_LUNCH_TARGET="aosp_cf_x86_64_auto-${ANDROID_BUILD_ID}userdebug"
+                    export AAOS_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
+                    export CLOUD_REGION="${CLOUD_REGION}"
+                    export AAOS_BUILD_NUMBER=${BUILD_NUMBER}/${AAOS_LUNCH_TARGET}
+                    export AAOS_CLEAN="NO_CLEAN"
+                    export AAOS_ARTIFACT_STORAGE_SOLUTION="${ARTIFACT_STORAGE_SOLUTION}"
+                    export GERRIT_SERVER_URL="${GERRIT_API_URL}"
+                    export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
+                    export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh
+                  '''
+                  archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                }
+              }
+            }
+          }
+        }
+
+        stage ('Build: aosp_cf_arm64_auto') {
+          steps {
+            container(name: 'builder') {
+              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                withCredentials([usernamePassword(credentialsId: 'jenkins-gerrit-http-password', passwordVariable: 'GERRIT_PASSWORD', usernameVariable: 'GERRIT_USERNAME')]) {
+                  sh '''
+                    export AAOS_GERRIT_MANIFEST_URL="${AAOS_GERRIT_MANIFEST_URL}"
+                    export AAOS_REVISION="${AAOS_REVISION}"
+                    export AAOS_LUNCH_TARGET="aosp_cf_arm64_auto-${ANDROID_BUILD_ID}userdebug"
+                    export AAOS_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
+                    export CLOUD_REGION="${CLOUD_REGION}"
+                    export AAOS_BUILD_NUMBER=${BUILD_NUMBER}/${AAOS_LUNCH_TARGET}
+                    export AAOS_CLEAN="NO_CLEAN"
+                    export AAOS_ARTIFACT_STORAGE_SOLUTION="${ARTIFACT_STORAGE_SOLUTION}"
+                    export GERRIT_SERVER_URL="${GERRIT_API_URL}"
+                    export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
+                    export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh
+                  '''
+                  archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                }
+              }
+            }
+          }
+        }
+
         stage ('Build: sdk_car_x86_64') {
           steps {
             container(name: 'builder') {
@@ -263,64 +321,6 @@ pipeline {
                     ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh
                     ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh
                     ./workloads/android/pipelines/builds/aaos_builder/aaos_avd_sdk.sh || true
-                    ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh
-                  '''
-                  archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                }
-              }
-            }
-          }
-        }
-
-        stage ('Build: aosp_cf_x86_64_auto') {
-          steps {
-            container(name: 'builder') {
-              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                withCredentials([usernamePassword(credentialsId: 'jenkins-gerrit-http-password', passwordVariable: 'GERRIT_PASSWORD', usernameVariable: 'GERRIT_USERNAME')]) {
-                  sh '''
-                    export AAOS_GERRIT_MANIFEST_URL="${AAOS_GERRIT_MANIFEST_URL}"
-                    export AAOS_REVISION="${AAOS_REVISION}"
-                    export AAOS_LUNCH_TARGET="aosp_cf_x86_64_auto-${ANDROID_BUILD_ID}userdebug"
-                    export AAOS_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
-                    export CLOUD_REGION="${CLOUD_REGION}"
-                    export AAOS_BUILD_NUMBER=${BUILD_NUMBER}/${AAOS_LUNCH_TARGET}
-                    export AAOS_CLEAN="NO_CLEAN"
-                    export AAOS_ARTIFACT_STORAGE_SOLUTION="${ARTIFACT_STORAGE_SOLUTION}"
-                    export GERRIT_SERVER_URL="${GERRIT_API_URL}"
-                    export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
-                    export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
-                    ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh
-                    ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh
-                    ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh
-                  '''
-                  archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                }
-              }
-            }
-          }
-        }
-
-        stage ('Build: aosp_cf_arm64_auto') {
-          steps {
-            container(name: 'builder') {
-              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                withCredentials([usernamePassword(credentialsId: 'jenkins-gerrit-http-password', passwordVariable: 'GERRIT_PASSWORD', usernameVariable: 'GERRIT_USERNAME')]) {
-                  sh '''
-                    export AAOS_GERRIT_MANIFEST_URL="${AAOS_GERRIT_MANIFEST_URL}"
-                    export AAOS_REVISION="${AAOS_REVISION}"
-                    export AAOS_LUNCH_TARGET="aosp_cf_arm64_auto-${ANDROID_BUILD_ID}userdebug"
-                    export AAOS_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}"
-                    export CLOUD_REGION="${CLOUD_REGION}"
-                    export AAOS_BUILD_NUMBER=${BUILD_NUMBER}/${AAOS_LUNCH_TARGET}
-                    export AAOS_CLEAN="NO_CLEAN"
-                    export AAOS_ARTIFACT_STORAGE_SOLUTION="${ARTIFACT_STORAGE_SOLUTION}"
-                    export GERRIT_SERVER_URL="${GERRIT_API_URL}"
-                    export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
-                    export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
-                    ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh
-                    ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh
                     ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh
                   '''
                   archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
