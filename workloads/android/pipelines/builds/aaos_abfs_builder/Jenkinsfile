@@ -258,10 +258,11 @@ pipeline {
 
                     set -e
                     exit ${GEMINI_EXIT_CODE}
+                    find . -type f -name "headless*.json" -size 0 -delete
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+                archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: false
                 script {
                   if (fileExists('gemini-client-error.zip')) {
                     archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

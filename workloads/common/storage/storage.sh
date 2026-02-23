@@ -77,6 +77,11 @@ function gcs_bucket() {
         for file in "${files[@]}"; do
             if [ -f "$file" ] || [ -d "$file" ]; then
                 # Check whether we have created a contents from a directory.
+                # Remove 0-byte (empty) files so they are not uploaded
+                if [ -f "$file" ] && [ ! -s "$file" ]; then
+                    rm -f "$file" && echo "Removed empty artifact (not uploaded): $file"
+                    continue
+                fi
                 if [ -d "${file}" ]; then
                     copycmd="cp -r"
                     directory=$(basename "$file")

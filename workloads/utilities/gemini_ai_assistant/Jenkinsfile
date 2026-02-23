@@ -72,10 +72,11 @@ pipeline {
                 export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                 "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                 timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                find . -type f -name "headless*.json" -size 0 -delete
               '''
             }
             archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-            archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+            archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: false
             script {
               if (fileExists('gemini-client-error.zip')) {
                 archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
