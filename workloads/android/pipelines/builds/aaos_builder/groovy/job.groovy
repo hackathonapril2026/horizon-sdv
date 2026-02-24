@@ -152,14 +152,6 @@ pipelineJob('Android/Builds/AAOS Builder') {
       trim(true)
     }
 
-    stringParam {
-      name('GEMINI_DEEP_SCAN_PATH')
-      defaultValue('/aaos-cache/aaos_builds')
-      description('''<p>Specify a path to include the full source tree in the AI context. This enables cross-file referencing for higher-quality error resolution and more accurate fixes.</p>
-              <p><b>Note:</b> Comprehensive scanning increases processing time. <i>Leave blank to analyze build artifacts only.</i></p>''')
-      trim(true)
-    }
-
     choiceParam {
       name('GEMINI_AI_EXECUTION_TIMEOUT')
       description('''

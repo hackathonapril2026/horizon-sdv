@@ -17,7 +17,6 @@ Scripts and environment for running the [Gemini CLI](https://geminicli.com/docs/
 - **GEMINI_COMMAND_LINE** – Full CLI invocation (e.g. `gemini --yolo --debug --output-format json`). To pin the model and avoid auto-routing to preview-only models, add `--model <model name>` (e.g. `--model gemini-2.5-pro`).
 - **GEMINI_PREVIEW_FEATURES**, **GEMINI_LOCATION_GLOBAL** – Passed into `.gemini/settings.json` and location.
 - **GEMINI_ARTIFACT_PATH** – Directory for analysis output (default `gemini-assist`).
-- **GEMINI_DEEP_SCAN_PATH** – When set, the AAOS Argo/Jenkins flow uses default three-step sequenced prompts in `gemini_analysis.sh`.
 
 ## Usage
 

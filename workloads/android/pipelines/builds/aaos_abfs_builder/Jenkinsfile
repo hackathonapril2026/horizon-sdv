@@ -1,4 +1,4 @@
-// Copyright (c) 2025 Accenture, All Rights Reserved.
+// Copyright (c) 2025-2026 Accenture, All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -226,15 +226,38 @@ pipeline {
               maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
-                    set +x
+                    set +ex
+                    if [ "${ABFS_CACHED_BUILD}" = "true" ]; then export GEMINI_ANALYSIS_PATH="/aaos-cache/abfs"; else export GEMINI_ANALYSIS_PATH="/abfs"; fi
+                    echo "Analysis path: ${GEMINI_ANALYSIS_PATH}"
+                    # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
+                    cp -f aaos-build*.* "${GEMINI_ANALYSIS_PATH%/}/" || true
+                    cd "${GEMINI_ANALYSIS_PATH%/}" || true
+                    export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step1_triage.txt"
+                    export GEMINI_PROMPT_FILE_2="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step2_rca.txt"
+                    export GEMINI_PROMPT_FILE_3="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step3_fixes.txt"
                     export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
                     [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
                     export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                    export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_v2.txt"
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
-                    timeout 2h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                    timeout "${GEMINI_AI_EXECUTION_TIMEOUT}"h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+
+                    echo "Check artifacts create in gemini-assist"
+                    ls -la ${GEMINI_ANALYSIS_PATH}/gemini-assist || true
+                    GEMINI_EXIT_CODE="$?"
+
+                    # Restore order to cache/PV and workspace.
+                    # Avoid gemini deafness and it applying changes, cleanup!
+                    repo forall -c 'git checkout -- .; git clean -xfd;' >/dev/null 2>&1
+                    rm -f aaos-build*.*
+
+                    cd - || true
+                    bash -c 'source \"${WORKSPACE}/workloads/common/agentic-ai/gemini/gemini_environment.sh\" && \
+                             move_gemini_artifacts \"${GEMINI_ANALYSIS_PATH%/}\" \"${WORKSPACE}\"' || true
+
+                    set -e
+                    exit ${GEMINI_EXIT_CODE}
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

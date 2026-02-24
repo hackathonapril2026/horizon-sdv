@@ -285,25 +285,14 @@ pipeline {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                   sh '''
                     set +ex
-                    export REPO_ROOT="${WORKSPACE}"
-                    export GEMINI_DEEP_SCAN_PATH="${GEMINI_DEEP_SCAN_PATH:-}"
-                    if [ -n "${GEMINI_DEEP_SCAN_PATH}" ]; then
-                      echo "DEEP Scan on ${GEMINI_DEEP_SCAN_PATH}"
-                      # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
-                      cp -f aaos-build*.* "${GEMINI_DEEP_SCAN_PATH%/}/" || true
-                      cd "${GEMINI_DEEP_SCAN_PATH%/}" || true
-                      # Unset so script uses default 3-phase AAOS prompts from repo.
-                      export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_deep_step1_triage.txt"
-                      export GEMINI_PROMPT_FILE_2="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_deep_step2_rca.txt"
-                      export GEMINI_PROMPT_FILE_3="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_deep_step3_fixes.txt"
-                    else
-                      # Single prompt from repo (no Jenkins override).
-                      export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/build_prompt_single.txt"
-                      export GEMINI_PROMPT_FILE_2=""
-                      export GEMINI_PROMPT_FILE_3=""
-                    fi
-
-                    # Analysis (single or sequenced by number of prompt files; order matters)
+                    export GEMINI_ANALYSIS_PATH="/aaos-cache/aaos_builds"
+                    echo "Analysis path: ${GEMINI_ANALYSIS_PATH}"
+                    # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
+                    cp -f aaos-build*.* "${GEMINI_ANALYSIS_PATH%/}/" || true
+                    cd "${GEMINI_ANALYSIS_PATH%/}" || true
+                    export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step1_triage.txt"
+                    export GEMINI_PROMPT_FILE_2="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step2_rca.txt"
+                    export GEMINI_PROMPT_FILE_3="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step3_fixes.txt"
                     export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
                     [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
                     export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
@@ -311,18 +300,19 @@ pipeline {
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     timeout "${GEMINI_AI_EXECUTION_TIMEOUT}"h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+
+                    echo "Check artifacts create in gemini-assist"
+                    ls -la ${GEMINI_ANALYSIS_PATH}/gemini-assist || true
                     GEMINI_EXIT_CODE="$?"
 
                     # Restore order to cache/PV and workspace.
-                    if [ -n "${GEMINI_DEEP_SCAN_PATH}" ]; then
-                      # Avoid gemini deafness and it applying changes, cleanup!
-                      repo forall -c 'git checkout -- .; git clean -xfd;' >/dev/null 2>&1
-                      rm -f aaos-build*.*
+                    # Avoid gemini deafness and it applying changes, cleanup!
+                    repo forall -c 'git checkout -- .; git clean -xfd;' >/dev/null 2>&1
+                    rm -f aaos-build*.*
 
-                      cd - || true
-                      bash -c 'source \"${WORKSPACE}/workloads/common/agentic-ai/gemini/gemini_environment.sh\" && \
-                               move_gemini_artifacts \"${GEMINI_DEEP_SCAN_PATH%/}\" \"${WORKSPACE}\"' || true
-                    fi
+                    cd - || true
+                    bash -c 'source \"${WORKSPACE}/workloads/common/agentic-ai/gemini/gemini_environment.sh\" && \
+                             move_gemini_artifacts \"${GEMINI_ANALYSIS_PATH%/}\" \"${WORKSPACE}\"' || true
 
                     set -e
                     exit ${GEMINI_EXIT_CODE}

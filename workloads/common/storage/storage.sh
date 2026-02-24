@@ -92,8 +92,10 @@ function gcs_bucket() {
                 # Copy the artifact to the bucket (do not use quotes for cp!)
                 # shellcheck disable=SC2086
                 gcloud storage ${copycmd} "${file}" "${STORAGE_BUCKET_DESTINATION}"/ || true
-                echo "Copied ${file} to ${STORAGE_BUCKET_DESTINATION}"
-                echo "    gcloud storage ${copycmd} ${STORAGE_BUCKET_DESTINATION}/$(basename "$file") ." | tee -a "${ARTIFACT_SUMMARY}"
+                if [ "${PIPESTATUS[0]}" -eq 0 ]; then
+                    echo "Copied ${file} to ${STORAGE_BUCKET_DESTINATION}"
+                    echo "    gcloud storage ${copycmd} ${STORAGE_BUCKET_DESTINATION}/$(basename "$file") ." | tee -a "${ARTIFACT_SUMMARY}"
+                fi
             else
                 echo "WARNING: File $file ignored!"
             fi

@@ -214,6 +214,14 @@ git fetch https://android.googlesource.com/platform/build/soong refs/changes/92/
       trim(true)
     }
 
+    choiceParam {
+      name('GEMINI_AI_EXECUTION_TIMEOUT')
+      description('''
+        <p>Maximum duration allowed for the Gemini assistant to run before automatic termination.</p>
+        <p><i>Note: This safety limit prevents hung processes and optimizes resource usage.</i></p>''')
+      choices(['1', '2', '4', '8'])
+    }
+
     nonStoredPassword {
       name('GEMINI_API_KEY')
       description('''<p>Optional API key.</code>.</p>''')

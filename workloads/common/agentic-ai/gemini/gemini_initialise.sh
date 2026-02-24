@@ -44,6 +44,8 @@ function gemini_cleanup() {
     echo -e "${GREEN}Cleaning up old artifacts...${NC}"
     rm -rf "${GEMINI_ARTIFACT_PATH}"
     rm -rf .gemini
+    rm -f step*.*
+    rm -f gemini-client-error.zip
     local files=()
     for f in $GEMINI_ARTIFACT_FILES_WILDCARD; do
         [[ -e "$f" ]] && files+=("$f")

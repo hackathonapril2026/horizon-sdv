@@ -27,9 +27,9 @@ source "${SCRIPT_DIR}"/gemini_environment.sh "$0"
 
 REPO_ROOT="${REPO_ROOT:-/workspace}"
 DEFAULT_PROMPT_DIR="${REPO_ROOT}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced"
-DEFAULT_P1="${DEFAULT_PROMPT_DIR}/build_prompt_deep_step1_triage.txt"
-DEFAULT_P2="${DEFAULT_PROMPT_DIR}/build_prompt_deep_step2_rca.txt"
-DEFAULT_P3="${DEFAULT_PROMPT_DIR}/build_prompt_deep_step3_fixes.txt"
+DEFAULT_P1="${DEFAULT_PROMPT_DIR}/build_prompt_step1_triage.txt"
+DEFAULT_P2="${DEFAULT_PROMPT_DIR}/build_prompt_step2_rca.txt"
+DEFAULT_P3="${DEFAULT_PROMPT_DIR}/build_prompt_step3_fixes.txt"
 
 RESULT=0
 
@@ -100,8 +100,8 @@ run_one_prompt() {
         zip -j /tmp/gemini-client-error.zip /tmp/gemini-client-error-*.json 2>/dev/null || true
         cp /tmp/gemini-client-error.zip "${WORKSPACE}"/gemini-client-error.zip 2>/dev/null || true
         # So Argo storage step can archive it (shared aaos-cache volume)
-        if [ -n "${GEMINI_DEEP_SCAN_PATH:-}" ] && [ -d "${GEMINI_DEEP_SCAN_PATH}" ]; then
-            cp /tmp/gemini-client-error.zip "${GEMINI_DEEP_SCAN_PATH%/}"/gemini-client-error.zip 2>/dev/null || true
+        if [ -n "${GEMINI_ANALYSIS_PATH:-}" ] && [ -d "${GEMINI_ANALYSIS_PATH}" ]; then
+            cp /tmp/gemini-client-error.zip "${GEMINI_ANALYSIS_PATH%/}"/gemini-client-error.zip 2>/dev/null || true
         fi
     fi
     return "${RESULT}"
@@ -153,7 +153,7 @@ if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${
         [ -f "${f}" ] && cp -f "${f}" "${dest_dir}/" && echo -e "${GREEN}Copied ${f} to ${dest_dir}${NC}"
     done
 
-    [ -n "${GEMINI_DEEP_SCAN_PATH:-}" ] && [ -d "${GEMINI_ARTIFACT_PATH:-/gemini-assist}" ] && echo -e "${GREEN}Sequenced analysis complete; artifacts in ${GEMINI_ARTIFACT_PATH:-/gemini-assist}${NC}"
+    [ -n "${GEMINI_ANALYSIS_PATH:-}" ] && [ -d "${GEMINI_ARTIFACT_PATH:-/gemini-assist}" ] && echo -e "${GREEN}Sequenced analysis complete; artifacts in ${GEMINI_ARTIFACT_PATH:-/gemini-assist}${NC}"
 else
     # Single prompt
     run_one_prompt "${p1_file}" || RESULT=$?
