@@ -20,8 +20,8 @@ pipelineJob('Android/Environment/ABFS/Server Administration/Server Operations') 
     <h4 style="margin-bottom: 10px;">Prerequisites</h4>
       <p>Before creating the ABFS Server VM instance, the following dependencies must be met:</p>
       <ul><li><b>Service Account Creation</b>: The abfs-server service account must be created in the GCP project.</li>
-          <li><b>ABFS License Deployment</b>: The ABFS license provided by Google must be deployed on the platform via Jenkins.</li>
           <li><b>Docker Infra Image Template Job</b>:The Docker Infra Image Template job must be run, and the Docker image must be available in the registry.</li>
+          <li><b>ABFS License Deployment</b>: The ABFS license provided by Google must be deployed on the platform via Jenkins.</li>
       </ul>
     <p>By meeting these prerequisites, you can ensure a successful creation of the ABFS Server VM instance, which is essential for the ABFS uploader and build job.</p>
     <br/><div style="border-top: 1px solid #ccc; width: 100%;"></div><br/>

@@ -153,7 +153,7 @@ if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${
         [ -f "${f}" ] && cp -f "${f}" "${dest_dir}/" && echo -e "${GREEN}Copied ${f} to ${dest_dir}${NC}"
     done
 
-    [ -n "${GEMINI_ANALYSIS_PATH:-}" ] && [ -d "${GEMINI_ARTIFACT_PATH:-/gemini-assist}" ] && echo -e "${GREEN}Sequenced analysis complete; artifacts in ${GEMINI_ARTIFACT_PATH:-/gemini-assist}${NC}"
+    [ -n "${GEMINI_ANALYSIS_PATH:-}" ] && [ -d "${GEMINI_ARTIFACT_PATH:-gemini-assist}" ] && echo -e "${GREEN}Sequenced analysis complete; artifacts in ${GEMINI_ARTIFACT_PATH:-gemini-assist}${NC}"
 else
     # Single prompt
     run_one_prompt "${p1_file}" || RESULT=$?

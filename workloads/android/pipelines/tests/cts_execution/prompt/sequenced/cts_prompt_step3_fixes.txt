@@ -6,7 +6,7 @@ You have triage output in `step1_output.md` and RCA in `step2_output.md` in the 
 
 # Task: Output Generation (Artifacts)
 For **each distinct issue**, generate a technical report.
-- **Destination:** `/gemini-assist/gemini_proposed_fixes_{unique_ID}_{timestamp}.md`
+- **Destination:** `gemini-assist/gemini_proposed_fixes_{unique_ID}_{timestamp}.md` (relative to current directory)
 - **Content Requirements:**
   - **Summary:** Concise human-readable explanation of the crash.
   - **Evidence:** Snippet of the stack trace and relevant `kernel.log` lines. (If logs were skipped due to the 20MB limit, state this clearly.)

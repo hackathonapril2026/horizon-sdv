@@ -5,7 +5,7 @@ You have triage output in `step1_output.md` and RCA in `step2_output.md` in the 
 
 # Task: Propose Code Fixes
 Based on the triage and RCA:
-- Use the /gemini-assist directory (use existing or create new if not exist).
+- Use the gemini-assist directory (relative to current directory; use existing or create new if not exist).
 - For each issue, create a single local file named gemini_proposed_fixes_{error_ID/unique_identifier}_{timestamp}.md.
 - For each proposed fix, include:
   - File path

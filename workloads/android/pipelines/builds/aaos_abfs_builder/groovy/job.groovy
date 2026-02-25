@@ -78,7 +78,7 @@ crucial for correlating <code>ABFS_VERSION</code> and <code>ABFS_CASFS_VERSION</
 
     booleanParam {
       name('ABFS_CACHED_BUILD')
-      defaultValue(false)
+      defaultValue(true)
       description('''<p>The ABFS cache and source mount path will be stored in a persistent volume for other builds to use.<br>
         Used in conjunction with <code>ABFS_CACHEMAN_TIMEOUT</code> and may improve future build times.</p>''')
     }
