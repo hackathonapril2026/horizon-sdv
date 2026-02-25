@@ -272,8 +272,8 @@ git fetch https://android.googlesource.com/platform/build/soong refs/changes/92/
   }
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {

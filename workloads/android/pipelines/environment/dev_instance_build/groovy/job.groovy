@@ -104,8 +104,8 @@ pipelineJob('Android/Environment/Development Build Instance') {
   }
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {

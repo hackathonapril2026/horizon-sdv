@@ -33,8 +33,8 @@ pipelineJob('Cloud-Workstations/Config-Admin-Operations/List Configurations') {
   ''')
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   parameters {

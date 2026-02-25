@@ -43,8 +43,8 @@ pipelineJob('Cloud-Workstations/Cluster-Admin-Operations/Create New Cluster') {
   ''')
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {

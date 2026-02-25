@@ -49,8 +49,8 @@ pipelineJob('Utilities/Storage/GCS/Filtered Objects - Delete') {
   }
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {

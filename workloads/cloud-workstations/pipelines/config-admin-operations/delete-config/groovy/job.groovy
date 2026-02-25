@@ -30,8 +30,8 @@ pipelineJob('Cloud-Workstations/Config-Admin-Operations/Delete Existing Configur
   ''')
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   parameters {

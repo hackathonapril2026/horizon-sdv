@@ -74,8 +74,8 @@ by performing builds on that patchset and providing the user with a vote to thei
   logRotator {
     artifactDaysToKeep(60)
     artifactNumToKeep(100)
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {

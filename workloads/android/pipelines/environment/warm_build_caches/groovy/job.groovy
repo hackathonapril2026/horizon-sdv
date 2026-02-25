@@ -89,8 +89,8 @@ pipelineJob('Android/Environment/Warm Build Caches') {
   logRotator {
     artifactDaysToKeep(60)
     artifactNumToKeep(100)
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {

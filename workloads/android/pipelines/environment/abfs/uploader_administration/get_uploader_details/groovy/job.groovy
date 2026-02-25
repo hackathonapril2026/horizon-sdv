@@ -43,8 +43,8 @@ pipelineJob('Android/Environment/ABFS/Uploader Administration/Get Uploader Detai
   }
 
   logRotator {
-    daysToKeep(60)
-    numToKeep(200)
+    daysToKeep(7)
+    numToKeep(50)
   }
 
   definition {
