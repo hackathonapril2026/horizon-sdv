@@ -19,24 +19,18 @@ resource "google_dns_managed_zone" "sdv-cloud-dns-zone" {
   dns_name      = var.dns_name
   force_destroy = true
 
-  # Enable DNSSEC to protect against DNS spoofing and cache poisoning attacks
-  # DNSSEC is optional and disabled by default to avoid domain ownership verification requirements
-  dynamic "dnssec_config" {
-    for_each = var.dnssec_enabled ? [1] : []
-    content {
-      state         = "on"
-      non_existence = "nsec3"
+  # DNSSEC: set state to "off" explicitly when disabled so the zone is updated (omitting
+  # the block would leave DNSSEC enabled). Key specs and non_existence only when state is on.
+  dnssec_config {
+    state         = var.dnssec_enabled ? "on" : "off"
+    non_existence = var.dnssec_enabled ? "nsec3" : null
 
-      default_key_specs {
-        algorithm  = "rsasha256"
-        key_length = 2048
-        key_type   = "keySigning"
-      }
-
-      default_key_specs {
-        algorithm  = "rsasha256"
-        key_length = 1024
-        key_type   = "zoneSigning"
+    dynamic "default_key_specs" {
+      for_each = var.dnssec_enabled ? [{ algorithm = "rsasha256", key_length = 2048, key_type = "keySigning" }, { algorithm = "rsasha256", key_length = 1024, key_type = "zoneSigning" }] : []
+      content {
+        algorithm  = default_key_specs.value.algorithm
+        key_length = default_key_specs.value.key_length
+        key_type   = default_key_specs.value.key_type
       }
     }
   }
