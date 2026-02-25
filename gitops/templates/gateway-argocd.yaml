@@ -16,7 +16,7 @@ apiVersion: gateway.networking.k8s.io/v1beta1
 kind: HTTPRoute
 metadata:
   name: argocd-route
-  namespace: argocd
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   labels:
     gateway: gke-gateway
   annotations:
@@ -25,7 +25,7 @@ spec:
   parentRefs:
     - kind: Gateway
       name: gke-gateway
-      namespace: gke-gateway
+      namespace: {{ .Values.config.namespacePrefix }}gke-gateway
       sectionName: https
   hostnames:
     - {{ .Values.config.domain }}
@@ -42,14 +42,14 @@ spec:
               type: ReplacePrefixMatch
               replacePrefixMatch: /argocd
       backendRefs:
-        - name: argocd-server
+        - name: {{ .Values.config.namespacePrefix }}argocd-server
           port: 80
 ---
 apiVersion: networking.gke.io/v1
 kind: HealthCheckPolicy
 metadata:
   name: argocd-healthcheck
-  namespace: argocd
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
@@ -68,7 +68,7 @@ spec:
   targetRef:
     group: ""
     kind: Service
-    name: argocd-server
+    name: {{ .Values.config.namespacePrefix }}argocd-server
 ---
 # Allow ArgoCD Server ingress from Gateway
 # Security is enforced by GCP Load Balancer and HTTPRoute configuration
@@ -77,7 +77,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-argocd-server-ingress-from-gateway
-  namespace: argocd
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:

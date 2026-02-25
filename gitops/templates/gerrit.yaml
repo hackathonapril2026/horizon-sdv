@@ -15,7 +15,7 @@
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
-  name: gerrit-rwx
+  name: {{ .Values.config.namespacePrefix }}gerrit-rwx
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 provisioner: filestore.csi.storage.gke.io
@@ -30,7 +30,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: gerrit-shared-git
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 spec:
@@ -39,21 +39,21 @@ spec:
   resources:
     requests:
       storage: 1Ti
-  storageClassName: gerrit-rwx
+  storageClassName: {{ .Values.config.namespacePrefix }}gerrit-rwx
   volumeMode: Filesystem
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: gerrit
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 ---
 kind: ClusterRole
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
-  name: gerrit
+  name: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 rules:
@@ -64,7 +64,7 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: gerrit
+  name: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "3"
 roleRef:
@@ -74,19 +74,19 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: gerrit
-    namespace: gerrit
+    namespace: {{ .Values.config.namespacePrefix }}gerrit
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: gerrit
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}gerrit
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "4"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   source:
     repoURL: {{ .Values.spec.source.repoURL }}
     targetRevision: {{ .Values.spec.source.targetRevision }}
@@ -94,6 +94,7 @@ spec:
       values: |
         config:
           domain: {{ .Values.config.domain }}
+          namespacePrefix: {{ .Values.config.namespacePrefix }}
         spec:
           source:
             repoURL: {{ .Values.spec.source.repoURL }}
@@ -101,7 +102,7 @@ spec:
     path: gitops/apps/gerrit
   destination:
     server: https://kubernetes.default.svc
-    namespace: gerrit-operator
+    namespace: {{ .Values.config.namespacePrefix }}gerrit-operator
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
@@ -113,7 +114,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-ingress-from-jenkins
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -126,7 +127,7 @@ spec:
   - from:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: jenkins
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}jenkins
     ports:
     - protocol: TCP
       port: 8080   # HTTP API
@@ -141,7 +142,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-ingress-from-gerrit-operator
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -167,7 +168,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-ingress-from-gerrit-mcp-server
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -180,7 +181,7 @@ spec:
   - from:
     - podSelector:
         matchLabels:
-          app.kubernetes.io/name: gerrit-mcp-server
+          app.kubernetes.io/name: {{ .Values.config.namespacePrefix }}gerrit-mcp-server
     ports:
     - protocol: TCP
       port: 8080   # HTTP API
@@ -193,7 +194,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-egress-to-zookeeper
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -206,7 +207,7 @@ spec:
   - to:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: zookeeper
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}zookeeper
       podSelector:
         matchLabels:
           app.kubernetes.io/name: zookeeper
@@ -222,7 +223,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-egress-to-keycloak
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -235,7 +236,7 @@ spec:
   - to:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: keycloak
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}keycloak
       podSelector:
         matchLabels:
           app.kubernetes.io/name: keycloakx
@@ -250,13 +251,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-gerrit
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: gerrit-post-job
+      job-name: {{ .Values.config.namespacePrefix }}gerrit-post-job
   policyTypes:
   - Egress
   egress:
@@ -277,13 +278,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-internet
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: gerrit-post-job
+      job-name: {{ .Values.config.namespacePrefix }}gerrit-post-job
   policyTypes:
   - Egress
   egress:
@@ -305,13 +306,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-kube-api
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: gerrit-post-job
+      job-name: {{ .Values.config.namespacePrefix }}gerrit-post-job
   policyTypes:
   - Egress
   egress:

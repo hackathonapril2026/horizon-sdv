@@ -22,13 +22,13 @@ variable "dns_name" {
   type        = string
 }
 
-variable "dns_auth_record" {
+variable "dns_auth_records" {
   description = "The CNAME record object (containing: name, type and data) for authz."
-  type = object({
+  type = list(object({
     name = string
     type = string
     data = string
-  })
+  }))
 }
 
 variable "dnssec_enabled" {

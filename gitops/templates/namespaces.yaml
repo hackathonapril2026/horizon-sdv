@@ -20,7 +20,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: horizon
+  name: {{ .Values.config.namespacePrefix }}horizon
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -30,7 +30,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: horizon
+  namespace: {{ .Values.config.namespacePrefix }}horizon
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -46,7 +46,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: horizon
+  namespace: {{ .Values.config.namespacePrefix }}horizon
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -74,7 +74,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-landingpage-egress-to-internet
-  namespace: horizon
+  namespace: {{ .Values.config.namespacePrefix }}horizon
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -99,7 +99,7 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: keycloak
+  name: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -109,7 +109,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -125,7 +125,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -153,7 +153,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-keycloak-egress-to-internet
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -181,7 +181,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-postgres-egress-to-internet
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -203,6 +203,7 @@ spec:
       port: 80     # HTTP
 {{- end }}
 ---
+{{- if not .Values.config.isSubEnvironment }}
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -281,11 +282,28 @@ spec:
     - protocol: TCP
       port: 80     # HTTP
 {{- end }}
+{{- end }}
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: jenkins
+  name: {{ .Values.config.namespacePrefix }}jenkins
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+---
+{{- if not .Values.config.isSubEnvironment }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.config.namespacePrefix }}gerrit-operator
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+{{- end }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.config.namespacePrefix }}zookeeper
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -295,7 +313,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -311,7 +329,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -339,7 +357,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-egress-to-internet
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -364,11 +382,12 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: gerrit-operator
+  name: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
 # Default Deny All Traffic - Gerrit Operator Namespace
+{{- if not .Values.config.isSubEnvironment }}
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -383,8 +402,10 @@ spec:
   - Ingress
   - Egress
 {{- end }}
+{{- end }}
 ---
 # Allow DNS for gerrit-operator namespace
+{{- if not .Values.config.isSubEnvironment }}
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -411,8 +432,10 @@ spec:
     - protocol: TCP
       port: 53
 {{- end }}
+{{- end }}
 ---
 # Allow Gerrit Operator internet egress
+{{- if not .Values.config.isSubEnvironment }}
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -439,11 +462,12 @@ spec:
     - protocol: TCP
       port: 80     # HTTP
 {{- end }}
+{{- end }}
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: zookeeper
+  name: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -453,7 +477,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: zookeeper
+  namespace: {{ .Values.config.namespacePrefix }}zookeeper
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -469,7 +493,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: zookeeper
+  namespace: {{ .Values.config.namespacePrefix }}zookeeper
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -497,7 +521,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-zookeeper-egress-to-internet
-  namespace: zookeeper
+  namespace: {{ .Values.config.namespacePrefix }}zookeeper
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -522,7 +546,7 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: gerrit
+  name: {{ .Values.config.namespacePrefix }}gke-gateway
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -532,7 +556,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -548,7 +572,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -570,19 +594,17 @@ spec:
       port: 53
 {{- end }}
 ---
-# Allow Gerrit internet egress
+# Allow Gerrit (and gerrit-init) internet egress - podSelector: {} so init container can reach GitHub for plugin download
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-egress-to-internet
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: gerrit
+  podSelector: {}
   policyTypes:
   - Egress
   egress:
@@ -604,13 +626,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-gerrit-mcp-server-egress-to-internet
-  namespace: gerrit
+  namespace: {{ .Values.config.namespacePrefix }}gerrit
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: gerrit-mcp-server
+      app.kubernetes.io/name: {{ .Values.config.namespacePrefix }}gerrit-mcp-server
   policyTypes:
   - Egress
   egress:
@@ -626,20 +648,13 @@ spec:
       port: 80     # HTTP
 {{- end }}
 ---
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: mtk-connect
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
----
 # Default Deny All Traffic - MTK Connect Namespace
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -655,7 +670,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -683,7 +698,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-mtk-connect-egress-to-internet
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -705,20 +720,13 @@ spec:
       port: 80     # HTTP
 {{- end }}
 ---
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: gke-gateway
-  annotations:
-    argocd.argoproj.io/sync-wave: "0"
----
 # Default Deny All Traffic - GKE Gateway Namespace
 {{- if .Values.config.enableNetworkPolicies }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: gke-gateway
+  namespace: {{ .Values.config.namespacePrefix }}gke-gateway
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -734,7 +742,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: gke-gateway
+  namespace: {{ .Values.config.namespacePrefix }}gke-gateway
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -759,7 +767,7 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: headlamp
+  name: {{ .Values.config.namespacePrefix }}headlamp
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -769,7 +777,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: headlamp
+  namespace: {{ .Values.config.namespacePrefix }}headlamp
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -785,7 +793,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: headlamp
+  namespace: {{ .Values.config.namespacePrefix }}headlamp
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -813,7 +821,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-headlamp-egress-to-internet
-  namespace: headlamp
+  namespace: {{ .Values.config.namespacePrefix }}headlamp
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -838,7 +846,7 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: monitoring
+  name: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -848,7 +856,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -864,7 +872,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -892,7 +900,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-prometheus-egress-to-internet
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -920,7 +928,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-grafana-egress-to-internet
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -945,7 +953,7 @@ spec:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: mcp-gateway-registry
+  name: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 ---
@@ -955,7 +963,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: mcp-gateway-registry
+  namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -971,7 +979,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: mcp-gateway-registry
+  namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -999,13 +1007,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-mcp-gateway-egress-to-internet
-  namespace: mcp-gateway-registry
+  namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      app.kubernetes.io/name: mcp-gateway-registry
+      app.kubernetes.io/name: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   policyTypes:
   - Egress
   egress:
@@ -1027,7 +1035,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-all
-  namespace: argocd
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -1043,7 +1051,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns
-  namespace: argocd
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -1071,7 +1079,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-argocd-egress-to-internet
-  namespace: argocd
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:

@@ -15,23 +15,28 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: mcp-gateway
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}mcp-gateway
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "8"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   source:
     repoURL: {{ .Values.spec.source.repoURL }}
     path: gitops/apps/mcp-gateway-registry
     targetRevision: {{ .Values.spec.source.targetRevision }}
     helm:
       values: |
+        config:
+          namespacePrefix: {{ .Values.config.namespacePrefix }}
         app:
-          name: mcp-gateway
-          namespace: mcp-gateway-registry
+          name: {{ .Values.config.namespacePrefix }}mcp-gateway
+          namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
+        authentication:
+          keycloak:
+            internalUrl: "http://{{ .Values.config.namespacePrefix }}keycloak-keycloakx-http.{{ .Values.config.namespacePrefix }}keycloak.svc.cluster.local:8080/auth"
         externalUrls:
           registry: "https://mcp.{{ .Values.config.domain }}"
           authServer: "https://mcp.{{ .Values.config.domain }}/auth-server"
@@ -42,7 +47,7 @@ spec:
             targetRevision: {{ .Values.spec.source.targetRevision }}
   destination:
     server: 'https://kubernetes.default.svc'
-    namespace: mcp-gateway-registry
+    namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
@@ -56,7 +61,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-mcp-gateway-egress-to-keycloak
-  namespace: mcp-gateway-registry
+  namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -67,7 +72,7 @@ spec:
   - to:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: keycloak
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}keycloak
       podSelector:
         matchLabels:
           app.kubernetes.io/name: keycloakx
@@ -82,7 +87,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-mcp-gateway-egress-to-gerrit-mcp-server
-  namespace: mcp-gateway-registry
+  namespace: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -93,10 +98,10 @@ spec:
   - to:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: gerrit
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}gerrit
       podSelector:
         matchLabels:
-          app.kubernetes.io/name: gerrit-mcp-server
+          app.kubernetes.io/name: {{ .Values.config.namespacePrefix }}gerrit-mcp-server
     ports:
     - protocol: TCP
       port: 6322   # Gerrit MCP Server

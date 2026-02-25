@@ -15,7 +15,7 @@
 data "google_project" "project" {}
 
 resource "google_service_account" "sdv_wi_sa" {
-  for_each = var.wi_service_accounts
+  for_each = nonsensitive(var.wi_service_accounts)
 
   project      = data.google_project.project.project_id
   account_id   = each.value.account_id
@@ -29,7 +29,7 @@ resource "google_service_account" "sdv_wi_sa" {
 
 locals {
   flattened_roles_with_sa = flatten([
-    for sa_key, sa_value in var.wi_service_accounts : [
+    for sa_key, sa_value in nonsensitive(var.wi_service_accounts) : [
       for role in sa_value.roles : {
         sa_id      = sa_key
         account_id = sa_value.account_id
@@ -43,7 +43,7 @@ locals {
   }
 
   flattened_gke_sas = flatten([
-    for sa_key, sa_value in var.wi_service_accounts : [
+    for sa_key, sa_value in nonsensitive(var.wi_service_accounts) : [
       for gke_sa in sa_value.gke_sas : {
         sa_id      = sa_key
         account_id = sa_value.account_id

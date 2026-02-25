@@ -15,14 +15,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: grafana
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}grafana
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "5"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   source:
     repoURL: https://grafana.github.io/helm-charts
     chart: grafana
@@ -42,7 +42,7 @@ spec:
               - name: Prometheus
                 type: prometheus
                 access: proxy
-                url: http://prometheus-frontend.monitoring.svc:9090
+                url: http://{{ .Values.config.namespacePrefix }}prometheus-frontend.{{ .Values.config.namespacePrefix }}monitoring.svc:9090
                 isDefault: true
                 editable: true
 
@@ -101,7 +101,7 @@ spec:
         assertNoLeakedSecrets: false
   destination:
     server: https://kubernetes.default.svc
-    namespace: monitoring
+    namespace: {{ .Values.config.namespacePrefix }}monitoring
   syncPolicy:
     automated:
       prune: true
@@ -113,8 +113,8 @@ spec:
     - jqPathExpressions:
         - '.data["grafana.ini"]'
       kind: ConfigMap
-      name: grafana
-      namespace: monitoring
+      name: {{ .Values.config.namespacePrefix }}grafana
+      namespace: {{ .Values.config.namespacePrefix }}monitoring
 ---
 # Allow Grafana to access Prometheus
 {{- if .Values.config.enableNetworkPolicies }}
@@ -122,7 +122,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-grafana-egress-to-prometheus
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -147,13 +147,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-grafana
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: grafana-post-job
+      job-name: {{ .Values.config.namespacePrefix }}grafana-post-job
   policyTypes:
   - Egress
   egress:
@@ -172,13 +172,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-internet
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: grafana-post-job
+      job-name: {{ .Values.config.namespacePrefix }}grafana-post-job
   policyTypes:
   - Egress
   egress:
@@ -200,13 +200,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-kube-api
-  namespace: monitoring
+  namespace: {{ .Values.config.namespacePrefix }}monitoring
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: grafana-post-job
+      job-name: {{ .Values.config.namespacePrefix }}grafana-post-job
   policyTypes:
   - Egress
   egress:

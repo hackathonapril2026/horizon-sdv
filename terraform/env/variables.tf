@@ -69,13 +69,29 @@ variable "sdv_github_app_private_key" {
 variable "sdv_keycloak_admin_password" {
   description = "The secret KEYCLOAK_INITIAL_PASSWORD value"
   type        = string
+  default     = "Change_Me_123"
+
+  validation {
+    condition = (
+      var.sdv_keycloak_admin_password != "Change_Me_123" &&
+      length(var.sdv_keycloak_admin_password) >= 12 &&
+      length(regexall("[a-z]", var.sdv_keycloak_admin_password)) > 0 &&
+      length(regexall("[A-Z]", var.sdv_keycloak_admin_password)) > 0 &&
+      length(regexall("[0-9]", var.sdv_keycloak_admin_password)) > 0 &&
+      length(regexall("[^a-zA-Z0-9]", var.sdv_keycloak_admin_password)) > 0
+    )
+    error_message = local.password_policy_error
+  }
 }
 
 variable "sdv_keycloak_horizon_admin_password" {
   description = "The secret Github KEYCLOAK_HORIZON_ADMIN_PASSWORD value"
   type        = string
+  default     = "Change_Me_123"
+
   validation {
     condition = (
+      var.sdv_keycloak_horizon_admin_password != "Change_Me_123" &&
       length(var.sdv_keycloak_horizon_admin_password) >= 12 &&
       length(regexall("[a-z]", var.sdv_keycloak_horizon_admin_password)) > 0 &&
       length(regexall("[A-Z]", var.sdv_keycloak_horizon_admin_password)) > 0 &&
@@ -145,6 +161,70 @@ variable "sdv_gcp_backend_bucket" {
 
 variable "enable_arm64" {
   type = bool
+}
+
+# --- SUB-ENVIRONMENT CONFIGURATION ---
+
+variable "sdv_sub_env_configs" {
+  description = "Configuration for each sub-environment including required passwords"
+  type = map(object({
+    keycloak_admin_password         = string
+    keycloak_horizon_admin_password = string
+    manual_secrets                  = optional(map(string), {})
+    branch                          = optional(string, null)
+  }))
+  default   = {}
+  sensitive = true
+
+  validation {
+    condition = alltrue([
+      for env in keys(var.sdv_sub_env_configs) :
+      can(regex("^[a-z0-9]([a-z0-9-]{0,2}[a-z0-9])?$", env))
+    ])
+    error_message = "Sub-environment names must be lowercase alphanumeric with hyphens, 1-4 characters."
+  }
+
+  validation {
+    condition = alltrue([
+      for env, config in var.sdv_sub_env_configs :
+      config.keycloak_admin_password != "Change_Me_123" &&
+      length(config.keycloak_admin_password) >= 12 &&
+      can(regex("[A-Z]", config.keycloak_admin_password)) &&
+      can(regex("[a-z]", config.keycloak_admin_password)) &&
+      can(regex("[0-9]", config.keycloak_admin_password)) &&
+      can(regex("[^a-zA-Z0-9]", config.keycloak_admin_password))
+    ])
+    error_message = "Each sub-env keycloak_admin_password must not be 'Change_Me_123' and must be at least 12 chars with uppercase, lowercase, numbers, and special characters."
+  }
+
+  validation {
+    condition = alltrue([
+      for env, config in var.sdv_sub_env_configs :
+      config.keycloak_horizon_admin_password != "Change_Me_123" &&
+      length(config.keycloak_horizon_admin_password) >= 12 &&
+      can(regex("[A-Z]", config.keycloak_horizon_admin_password)) &&
+      can(regex("[a-z]", config.keycloak_horizon_admin_password)) &&
+      can(regex("[0-9]", config.keycloak_horizon_admin_password)) &&
+      can(regex("[^a-zA-Z0-9]", config.keycloak_horizon_admin_password))
+    ])
+    error_message = "Each sub-env keycloak_horizon_admin_password must not be 'Change_Me_123' and must be at least 12 chars with uppercase, lowercase, numbers, and special characters."
+  }
+
+  validation {
+    condition = alltrue([
+      for env, config in var.sdv_sub_env_configs :
+      alltrue([
+        for k, v in config.manual_secrets :
+        v != "Change_Me_123" &&
+        length(v) >= 12 &&
+        can(regex("[A-Z]", v)) &&
+        can(regex("[a-z]", v)) &&
+        can(regex("[0-9]", v)) &&
+        can(regex("[^a-zA-Z0-9]", v))
+      ])
+    ])
+    error_message = "Sub-env manual_secrets values must not be 'Change_Me_123' and must meet the password policy (12+ chars, uppercase, lowercase, number, symbol)."
+  }
 }
 
 variable "sdv_enable_network_policies" {

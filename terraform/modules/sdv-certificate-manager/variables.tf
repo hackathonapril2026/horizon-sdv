@@ -17,7 +17,7 @@ variable "name" {
   type    = string
 }
 
-variable "domain" {
-  description = "Define the domain of the certificate"
-  type        = string
+variable "domains" {
+  type        = map(string)
+  description = "Map of env_name => domain_name"
 }

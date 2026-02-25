@@ -15,14 +15,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: postgresql
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}postgresql
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "2"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   source:
     repoURL: https://github.com/bitnami/charts
     targetRevision: {{ .Values.config.applications.postgresql.version }}
@@ -48,10 +48,10 @@ spec:
           persistence:
             accessMode: "ReadWriteOnce"
             enabled: true
-            existingClaim: "postgresql-data"
+            existingClaim: "{{ .Values.config.namespacePrefix }}postgresql-data"
   destination:
     server: https://kubernetes.default.svc
-    namespace: keycloak
+    namespace: {{ .Values.config.namespacePrefix }}keycloak
   syncPolicy:
     syncOptions:
       - CreateNamespace=true

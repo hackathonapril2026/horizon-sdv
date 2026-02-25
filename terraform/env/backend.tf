@@ -13,7 +13,7 @@
 # limitations under the License.
 
 terraform {
-  required_version = ">= 1.9.6"
+  required_version = ">= 1.14.2"
   backend "gcs" {
     prefix = "horizon-sdv-tf-state"
   }

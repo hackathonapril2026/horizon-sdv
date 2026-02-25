@@ -15,7 +15,7 @@
 data "google_project" "project" {}
 
 locals {
-  sdv_secrets = var.gcp_secrets_map
+  sdv_secrets = nonsensitive(var.gcp_secrets_map)
 }
 
 # Use to debug the secret values

@@ -8,6 +8,7 @@ Horizon SDV is designed to simplify the deployment and management of Android wor
 - [Technologies](#technologies)
 - [Project directories and files](#project-directories-and-files)
 - [Configuration Placeholders](#configuration-placeholders)
+- [Sub-Environments](#sub-environments)
 - [Section #1 - GitHub Foundation Setup](#section-1---github-foundation-setup)
   - [Section #1a - GitHub Prerequisites](#section-1a---github-prerequisites)
   - [Section #1b - Create GitHub Organization](#section-1b---create-github-organization)
@@ -68,12 +69,20 @@ It is required to replace them with actual values as you follow the setup instru
 |----------------------------|------------------------------------------------------------------------|--------------------------------------------|
 | `GCP_PROJECT_NUMBER`       | Your GCP Project Number. ([more](#section-2a---gcp-project-details))   | `9876543210`                               |
 | `SUB_DOMAIN`               | The desired subdomain for your cluster apps.                           | `dev`                                      |
+| `SUB_ENV_NAME`             | Sub-environment name (when using sub-environments).                   | `dev`                                      |
 | `HORIZON_DOMAIN`           | Your desired primary domain name.                                      | `your-domain.com`                          |
 | `GCP_PROJECT_ID`           | Your GCP Project ID. ([more](#section-2a---gcp-project-details))       | `my-cloud-project-abc-123`                 |
 | `REPOSITORY_URL`           | The URL of your GitHub repository.                                     | `https://github.com/your-gh-org/your-repo` |
 | `BRANCH_NAME`              | The branch of your repository to use ([more](#branching-strategy))       | `feature-xyz` or `main`                    |
 | `GITHUB_ORGANIZATION_NAME` | Your GitHub organization's name. ([more](#section-2c---create-a-github-organization)) | `your-gh-org`               |
 | `GITHUB_REPOSITORY_NAME`   | Your GutHub Repository's name. ([more](#section-3c---fork-the-repository)) | `horizon-sdv`                          |
+
+## Sub-Environments
+
+Horizon SDV supports optional **sub-environments**: multiple isolated platform instances on the same GKE cluster, each with its own namespaces and sub-domain. The rest of this deployment guide describes the **main** environment. Sub-environments are optional and configured via `terraform.tfvars`.
+
+- **[Sub-Environment Deployment Guide](guides/sub_environments/sub_environment_deployment_guide.md)** — Configure, deploy, access, and destroy sub-environments.
+- **[Sub-Environment Developer Guide](guides/sub_environments/sub_environment_developer_guide.md)** — For contributors adding or changing applications that must support sub-environments.
 
 ## Section #1 - GitHub Foundation Setup
 This section covers the steps for creating and configuring GitHub organization, GitHub App and GitHub Repository.
@@ -352,6 +361,7 @@ This sections covers the steps to be performed before Terraform workflow is run.
     - `sdv_dns_dnssec_enabled`: Enable DNSSEC for the Cloud DNS zone. Requires domain ownership verification at [Google Search Console](https://search.google.com/search-console). Set to `false` to disable DNSSEC. Default: `true`.
     - `sdv_enable_kms_encryption`: Enable KMS encryption for Kubernetes secrets at rest using customer-managed encryption keys. Set to `false` (default) to skip KMS encryption and allow clean Terraform destroy. Set to `true` to enable application-layer secrets encryption. **Warning:** Once enabled and applied, KMS keyrings cannot be deleted from GCP; the only way to remove them is to delete the entire project.
     - `manual_secrets` : Optional map of secret values that can be set manually.
+    - **Sub-Environments:** To deploy one or more sub-environments on the same cluster, define the `sdv_sub_env_configs` variable in `terraform.tfvars`. See the [Sub-Environment Deployment Guide](guides/sub_environments/sub_environment_deployment_guide.md#configuring-sub-environments) for the variable structure, required passwords, and naming rules.
 
 #### Terraform workflow
 Steps to start the Terraform workflow.
@@ -676,7 +686,7 @@ Follow the below steps to assign a user to required Keycloak group,
 
 
 ## Section #4 - Run Cluster Apps
-This section details how to sign in to and use cluster applications, including their functionalities within the cluster environment.
+This section details how to sign in to and use cluster applications, including their functionalities within the cluster environment. When using sub-environments, each sub-environment has its own landing page and application URLs at `https://<SUB_ENV_NAME>.<SUB_DOMAIN>.<HORIZON_DOMAIN>`. See the [Sub-Environment Deployment Guide – Accessing Sub-Environment Applications](guides/sub_environments/sub_environment_deployment_guide.md#accessing-sub-environment-applications) for the URL pattern and application list.
 
 ### Section #4a - Horizon Landing Page
 You can access the landing page by going to `https://<SUB_DOMAIN><HORIZON_DOMAIN>` which enables you to launch any of the applications running within the Horizon GKE Cluster.    

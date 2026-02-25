@@ -63,6 +63,47 @@ module "gerrit_admin_key" {
   convert_to_openssh = true
 }
 
+# --- Generate random passwords for SUB-ENVIRONMENTS ---
+resource "random_password" "sub_env_pw" {
+  for_each = toset(nonsensitive(local.sub_env_password_keys))
+
+  length      = local.secret_password_specs[split("_", each.key)[1]].length
+  min_lower   = local.secret_password_specs[split("_", each.key)[1]].min_lower
+  min_upper   = local.secret_password_specs[split("_", each.key)[1]].min_upper
+  min_numeric = local.secret_password_specs[split("_", each.key)[1]].min_numeric
+  min_special = local.secret_password_specs[split("_", each.key)[1]].min_special
+
+  keepers = {
+    rotation_trigger = contains(var.force_update_secret_ids, each.key) ? timestamp() : "static"
+  }
+}
+
+# Generate Cuttlefish SSH keys for each sub-environment
+module "cuttlefish_key_subenv" {
+  for_each = toset(nonsensitive(keys(var.sdv_sub_env_configs)))
+
+  source             = "../modules/sdv-ssh-keypair"
+  name               = "${each.key}_cuttlefish_vm_ssh_key"
+  dir                = "./cuttlefish_vm_keys/${each.key}"
+  algorithm          = "RSA"
+  rsa_bits           = 4096
+  write_files        = true
+  convert_to_openssh = true
+}
+
+# Generate Gerrit SSH keys for each sub-environment
+module "gerrit_admin_key_subenv" {
+  for_each = toset(nonsensitive(keys(var.sdv_sub_env_configs)))
+
+  source             = "../modules/sdv-ssh-keypair"
+  name               = "${each.key}_gerrit_admin_ssh_key"
+  dir                = "./gerrit_admin_keys/${each.key}"
+  algorithm          = "ECDSA"
+  ecdsa_curve        = "P521"
+  write_files        = true
+  convert_to_openssh = true
+}
+
 # Validate GitHub secrets
 resource "terraform_data" "validate_github_auth" {
   lifecycle {
@@ -167,11 +208,17 @@ module "base" {
 
   sdv_ssl_certificate_name   = "horizon-sdv"
   sdv_ssl_certificate_domain = "${var.sdv_env_name}.${var.sdv_root_domain}"
+  sdv_sub_environments       = nonsensitive(keys(var.sdv_sub_env_configs))
+  sdv_sub_env_branches = {
+    for env, config in var.sdv_sub_env_configs :
+    nonsensitive(env) => coalesce(config.branch, var.sdv_github_repo_branch)
+  }
 
   #
   # To create a new SA with access from GKE to GC, add a new saN block.
   #
-  sdv_wi_service_accounts = {
+  sdv_wi_service_accounts = merge(
+    {
     sa1 = {
       account_id   = "gke-jenkins-sa"
       display_name = "jenkins SA"
@@ -339,7 +386,7 @@ module "base" {
       ])
     },
     sa9 = {
-      account_id   = "gke-mcp-gateway-registry-sa"
+      account_id   = "gke-mcp-gateway-sa"
       display_name = "mcp-gateway-registry SA"
       description  = "mcp-gateway-registry/mcp-gateway-registry-sa in GKE cluster makes use of this account through WI"
 
@@ -354,13 +401,17 @@ module "base" {
         "roles/iam.serviceAccountTokenCreator",
       ])
     }
-  }
+    },
+    local.sub_env_service_accounts
+  )
 
   #
   # Define the secrets and values and gke access rules
   sdv_gcp_secrets_map = merge(
     local.sdv_gcp_common_secrets_map,
-    var.github_auth_method == "app" ? local.sdv_gcp_github_app_secrets_map : local.sdv_gcp_github_pat_secrets_map
+    var.github_auth_method == "app" ? local.sdv_gcp_github_app_secrets_map : local.sdv_gcp_github_pat_secrets_map,
+    local.sub_env_secrets,
+    local.sub_env_github_secrets
   )
 
   sdv_gcp_parameters_map = {
@@ -413,6 +464,11 @@ module "base" {
       parameter_id         = "sdv_github_auth_method"
       parameter_version_id = "v1"
       value                = base64encode(var.github_auth_method)
+    }
+    p11 = {
+      parameter_id         = "sdv_sub_environments"
+      parameter_version_id = "v1"
+      value                = base64encode(jsonencode(nonsensitive(keys(var.sdv_sub_env_configs))))
     }
   }
 

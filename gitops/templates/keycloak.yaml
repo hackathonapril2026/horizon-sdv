@@ -15,14 +15,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: keycloak
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}keycloak
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "3"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   source:
     chart: keycloakx
     repoURL: https://codecentric.github.io/helm-charts
@@ -58,7 +58,7 @@ spec:
           existingSecret: postgresql-initial-creds
           vendor: postgres
           port: 5432
-          hostname: postgresql
+          hostname: {{ .Values.config.namespacePrefix }}postgresql
           username: dbusername
           database: keycloak
 
@@ -70,7 +70,7 @@ spec:
 
   destination:
     server: https://kubernetes.default.svc
-    namespace: keycloak
+    namespace: {{ .Values.config.namespacePrefix }}keycloak
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
@@ -82,7 +82,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-keycloak-ingress-from-clients
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -96,25 +96,25 @@ spec:
     - podSelector: {}  # Allow from same namespace (post-jobs)
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: jenkins
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}jenkins
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: gerrit
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}gerrit
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: monitoring
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}monitoring
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: headlamp
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}headlamp
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: mcp-gateway-registry
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}mcp-gateway-registry
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: mtk-connect
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}mtk-connect
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: argocd
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}argocd
     ports:
     - protocol: TCP
       port: 8080   # HTTP API
@@ -127,7 +127,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-keycloak-egress-to-postgres
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -154,7 +154,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-postgres-ingress
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -180,7 +180,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-keycloak
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -189,14 +189,14 @@ spec:
     - key: job-name
       operator: In
       values:
-      - keycloak-post-job
-      - keycloak-post-argocd-job
-      - keycloak-post-headlamp-job
-      - keycloak-post-jenkins-job
-      - keycloak-post-mcp-gateway-registry-job
-      - keycloak-post-mtk-connect-job
-      - keycloak-post-gerrit-job
-      - keycloak-post-grafana-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-argocd-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-headlamp-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-jenkins-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-mcp-gateway-registry-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-mtk-connect-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-gerrit-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-grafana-job
   policyTypes:
   - Egress
   egress:
@@ -215,7 +215,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-internet
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -224,14 +224,14 @@ spec:
     - key: job-name
       operator: In
       values:
-      - keycloak-post-job
-      - keycloak-post-argocd-job
-      - keycloak-post-headlamp-job
-      - keycloak-post-jenkins-job
-      - keycloak-post-mcp-gateway-registry-job
-      - keycloak-post-mtk-connect-job
-      - keycloak-post-gerrit-job
-      - keycloak-post-grafana-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-argocd-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-headlamp-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-jenkins-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-mcp-gateway-registry-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-mtk-connect-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-gerrit-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-grafana-job
   policyTypes:
   - Egress
   egress:
@@ -253,7 +253,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-kube-api
-  namespace: keycloak
+  namespace: {{ .Values.config.namespacePrefix }}keycloak
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -262,14 +262,14 @@ spec:
     - key: job-name
       operator: In
       values:
-      - keycloak-post-job
-      - keycloak-post-argocd-job
-      - keycloak-post-headlamp-job
-      - keycloak-post-jenkins-job
-      - keycloak-post-mcp-gateway-registry-job
-      - keycloak-post-mtk-connect-job
-      - keycloak-post-gerrit-job
-      - keycloak-post-grafana-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-argocd-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-headlamp-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-jenkins-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-mcp-gateway-registry-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-mtk-connect-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-gerrit-job
+      - {{ .Values.config.namespacePrefix }}keycloak-post-grafana-job
   policyTypes:
   - Egress
   egress:

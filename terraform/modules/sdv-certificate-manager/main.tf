@@ -15,36 +15,41 @@
 data "google_project" "project" {}
 
 resource "google_certificate_manager_certificate" "horizon_sdv_cert" {
-  project = data.google_project.project.project_id
-  name    = var.name
-  scope   = "DEFAULT"
+  for_each = var.domains
+  project  = data.google_project.project.project_id
+
+  name  = "${var.name}-${each.key}"
+  scope = "DEFAULT"
+
   managed {
     domains = [
-      google_certificate_manager_dns_authorization.instance.domain,
-      "*.${google_certificate_manager_dns_authorization.instance.domain}"
+      google_certificate_manager_dns_authorization.instance[each.key].domain,
+      "*.${google_certificate_manager_dns_authorization.instance[each.key].domain}"
     ]
     dns_authorizations = [
-      google_certificate_manager_dns_authorization.instance.id
+      google_certificate_manager_dns_authorization.instance[each.key].id
     ]
   }
 }
 
 resource "google_certificate_manager_dns_authorization" "instance" {
-  name   = "horizon-sdv-dns-auth"
-  domain = var.domain
+  for_each = var.domains
+
+  name   = "${var.name}-auth-${each.key}"
+  domain = each.value
 }
 
 resource "google_certificate_manager_certificate_map" "horizon_sdv_map" {
   project     = data.google_project.project.project_id
-  name        = "horizon-sdv-map"
+  name        = "${var.name}-map"
   description = "Certificate Manager Map for Horizon SDV"
 }
 
 resource "google_certificate_manager_certificate_map_entry" "horizon_sdv_map_entry" {
-  name         = "horizon-sdv-map-entry"
-  description  = "Certificate Manager Map Entry for Horizon SDV"
-  map          = google_certificate_manager_certificate_map.horizon_sdv_map.name
-  certificates = [google_certificate_manager_certificate.horizon_sdv_cert.id]
-  matcher      = "PRIMARY"
-}
+  for_each = var.domains
 
+  name         = "${var.name}-entry-${each.key}"
+  map          = google_certificate_manager_certificate_map.horizon_sdv_map.name
+  certificates = [google_certificate_manager_certificate.horizon_sdv_cert[each.key].id]
+  hostname     = each.value
+}

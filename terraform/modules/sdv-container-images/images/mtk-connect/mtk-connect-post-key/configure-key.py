@@ -28,10 +28,11 @@ URL_DOMAIN = ""
 OLD_KEY_ID_LS = []
 OLD_KEY_VAL = ''
 
+NAMESPACE_PREFIX = os.getenv("NAMESPACE_PREFIX", "")
 KEY_DEL_TIME_DELTA = 2 # in days
-NAMESPACE_MTK_CONNECT = "mtk-connect"
+NAMESPACE_MTK_CONNECT = f"{NAMESPACE_PREFIX}mtk-connect"
 SECRET_NAME_MTK_CONNECT = "mtk-connect-apikey"
-NAMESPACE_JENKINS = "jenkins"
+NAMESPACE_JENKINS = f"{NAMESPACE_PREFIX}jenkins"
 SECRET_NAME_JENKINS = "jenkins-mtk-connect-apikey"
 
 API_REQUEST_OPT = {

@@ -197,6 +197,8 @@ module "sdv_gke_apps" {
 
   domain_name    = var.github_domain_name
   subdomain_name = var.github_env_name
+  sub_environments = var.sdv_sub_environments
+  sub_env_branches = var.sdv_sub_env_branches
 
   # Network policies configuration
   enable_network_policies = var.sdv_enable_network_policies
@@ -210,10 +212,11 @@ module "sdv_gke_apps" {
 }
 
 module "sdv_certificate_manager" {
-  source = "../sdv-certificate-manager"
+  for_each = local.cert_domains_per_env
+  source   = "../sdv-certificate-manager"
 
-  name   = var.sdv_ssl_certificate_name
-  domain = var.sdv_ssl_certificate_domain
+  name    = each.key == "main" ? var.sdv_ssl_certificate_name : "${each.key}-${var.sdv_ssl_certificate_name}"
+  domains = each.value
 
   depends_on = [
     module.sdv_apis,
@@ -223,10 +226,10 @@ module "sdv_certificate_manager" {
 module "sdv_dns_zone" {
   source = "../sdv-dns-zone"
 
-  zone_name       = "${var.github_env_name}-${var.sdv_ssl_certificate_name}-com"
-  dns_name        = "${var.github_env_name}.${var.github_domain_name}."
-  dns_auth_record = module.sdv_certificate_manager.dns_auth_record
-  dnssec_enabled  = var.sdv_dns_dnssec_enabled
+  zone_name        = "${var.github_env_name}-${var.sdv_ssl_certificate_name}-com"
+  dns_name         = "${var.github_env_name}.${var.github_domain_name}."
+  dns_auth_records = flatten([for k, v in module.sdv_certificate_manager : v.dns_auth_records])
+  dnssec_enabled   = var.sdv_dns_dnssec_enabled
 
   depends_on = [
     module.sdv_certificate_manager
@@ -267,12 +270,18 @@ module "sdv_sa_key_secret_gce_creds" {
   location           = var.sdv_location
   project_id         = data.google_project.project.project_id
 
-  gke_access = [
-    {
-      ns = "jenkins"
+  gke_access = concat(
+    [
+      {
+        ns = "jenkins"
+        sa = "jenkins-sa"
+      }
+    ],
+    [for env in var.sdv_sub_environments : {
+      ns = "${env}-jenkins"
       sa = "jenkins-sa"
-    }
-  ]
+    }]
+  )
 
   depends_on = [
     module.sdv_wi

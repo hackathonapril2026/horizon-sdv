@@ -15,14 +15,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: mtk-connect
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "4"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   source:
     repoURL: {{ .Values.spec.source.repoURL }}
     targetRevision: {{ .Values.spec.source.targetRevision }}
@@ -33,13 +33,14 @@ spec:
             repoURL: {{ .Values.spec.source.repoURL }}
             targetRevision: {{ .Values.spec.source.targetRevision }}
         config:
+          namespacePrefix: {{ .Values.config.namespacePrefix }}
           applications:
             mtkconnect:
               version: {{ .Values.config.applications.mtkconnect.version }}
     path: gitops/apps/mtk-connect
   destination:
     server: https://kubernetes.default.svc
-    namespace: mtk-connect
+    namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
@@ -51,7 +52,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-mtk-connect-egress-to-mongodb
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -76,7 +77,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-mongodb-ingress-from-mtk-connect
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -101,13 +102,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-mtk-connect
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: mtk-connect-post-job
+      job-name: {{ .Values.config.namespacePrefix }}mtk-connect-post-job
   policyTypes:
   - Egress
   egress:
@@ -128,13 +129,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-internet
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: mtk-connect-post-job
+      job-name: {{ .Values.config.namespacePrefix }}mtk-connect-post-job
   policyTypes:
   - Egress
   egress:
@@ -156,13 +157,13 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-post-jobs-egress-to-kube-api
-  namespace: mtk-connect
+  namespace: {{ .Values.config.namespacePrefix }}mtk-connect
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   podSelector:
     matchLabels:
-      job-name: mtk-connect-post-job
+      job-name: {{ .Values.config.namespacePrefix }}mtk-connect-post-job
   policyTypes:
   - Egress
   egress:

@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+{{- if not .Values.config.isSubEnvironment }}
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -126,4 +127,5 @@ spec:
     ports:
     - protocol: TCP
       port: 8080  # Webhook port
+{{- end }}
 {{- end }}

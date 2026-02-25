@@ -15,6 +15,17 @@
 # Description
 # Configuration file containing variables for the "sdv-gke-apps" module.
 
+variable "sub_environments" {
+  type        = list(string)
+  description = "List of sub-environments to be deployed."
+}
+
+variable "sub_env_branches" {
+  description = "Map of sub-environment name to Git branch for ArgoCD sync"
+  type        = map(string)
+  default     = {}
+}
+
 variable "github_auth_method" {
   description = "Authentication method for Argo CD: 'app' or 'pat'."
   type        = string

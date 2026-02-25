@@ -15,14 +15,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: jenkins
-  namespace: argocd
+  name: {{ .Values.config.namespacePrefix }}jenkins
+  namespace: {{ .Values.config.namespacePrefix }}argocd
   annotations:
     argocd.argoproj.io/sync-wave: "6"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: horizon-sdv
+  project: {{ .Values.config.namespacePrefix }}horizon-sdv
   sources:
     - chart: jenkins
       repoURL: https://charts.jenkins.io
@@ -38,6 +38,7 @@ spec:
             zone: {{ .Values.config.zone }}
             backendBucket: {{ .Values.config.backendBucket }}
             domain: {{ .Values.config.domain }}
+            namespacePrefix: {{ .Values.config.namespacePrefix }}
             workloads:
               android:
                 url: {{ .Values.config.workloads.android.url }}
@@ -81,15 +82,15 @@ spec:
       path: gitops/workloads
   destination:
     server: https://kubernetes.default.svc
-    namespace: jenkins
+    namespace: {{ .Values.config.namespacePrefix }}jenkins
   syncPolicy:
     syncOptions:
       - CreateNamespace=true
     automated: {}
   ignoreDifferences:
     - kind: Secret
-      name: jenkins
-      namespace: jenkins
+      name: {{ .Values.config.namespacePrefix }}jenkins
+      namespace: {{ .Values.config.namespacePrefix }}jenkins
       jsonPointers:
         - /data
 ---
@@ -99,7 +100,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-controller-egress-ssh-to-cuttlefish
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -125,7 +126,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-controller-egress-to-gerrit
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -138,7 +139,7 @@ spec:
   - to:
     - namespaceSelector:
         matchLabels:
-          kubernetes.io/metadata.name: gerrit
+          kubernetes.io/metadata.name: {{ .Values.config.namespacePrefix }}gerrit
     ports:
     - protocol: TCP
       port: 29418  # Gerrit SSH Git protocol
@@ -152,7 +153,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-controller-ingress-from-agents
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -182,7 +183,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-agent-egress-to-controller
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -212,7 +213,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-agent-egress-to-kube-api
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -242,7 +243,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-agent-egress-ssh-to-cuttlefish
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:
@@ -268,7 +269,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-jenkins-agent-egress-to-internet
-  namespace: jenkins
+  namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "0"
 spec:

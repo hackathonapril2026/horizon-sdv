@@ -15,8 +15,8 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: landingpage
-  namespace: horizon
+  name: {{ .Values.config.namespacePrefix }}landingpage
+  namespace: {{ .Values.config.namespacePrefix }}horizon
 spec:
   replicas: 1
   selector:
@@ -37,8 +37,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: landingpage
-  namespace: horizon
+  name: {{ .Values.config.namespacePrefix }}landingpage
+  namespace: {{ .Values.config.namespacePrefix }}horizon
 spec:
   selector:
     app.kubernetes.io/name: landingpage

@@ -15,6 +15,18 @@
 # Description:
 # Configuration file containing variables for the "base" module.
 
+variable "sdv_sub_environments" {
+  description = "List of sub-environments to create"
+  type        = list(string)
+  default     = []
+}
+
+variable "sdv_sub_env_branches" {
+  description = "Map of sub-environment name to Git branch for ArgoCD sync"
+  type        = map(string)
+  default     = {}
+}
+
 variable "github_auth_method" {
   description = "Authentication method for Argo CD: 'app' or 'pat'."
   type        = string

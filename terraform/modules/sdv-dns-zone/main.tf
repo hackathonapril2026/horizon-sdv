@@ -36,17 +36,18 @@ resource "google_dns_managed_zone" "sdv-cloud-dns-zone" {
   }
 }
 
-# Create Google certificate manager certificate CNAME record required for DNS Authz
+# Create Google certificate manager certificate CNAME records required for DNS Authz
 resource "google_dns_record_set" "sdv_auth_cname" {
+  count        = length(var.dns_auth_records)
   project      = data.google_project.project.project_id
   managed_zone = google_dns_managed_zone.sdv-cloud-dns-zone.name
 
-  name = var.dns_auth_record.name
-  type = var.dns_auth_record.type
+  name = var.dns_auth_records[count.index].name
+  type = var.dns_auth_records[count.index].type
   ttl  = 300
 
   rrdatas = [
-    var.dns_auth_record.data
+    var.dns_auth_records[count.index].data
   ]
 
   depends_on = [
