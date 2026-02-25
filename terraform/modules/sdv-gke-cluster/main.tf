@@ -74,6 +74,9 @@ resource "google_container_cluster" "sdv_cluster" {
   }
 
   addons_config {
+    network_policy_config {
+      disabled = false
+    }
     http_load_balancing {
       disabled = false
     }
