@@ -348,6 +348,9 @@ This sections covers the steps to be performed before Terraform workflow is run.
     - `sdv_keycloak_horizon_admin_password`: Plain text value follwing the required password rules mentioned above.
   - Optional
     - `enable_arm64`: ARM64 Support (enable: `true` or disable: `false`).
+    - `sdv_enable_network_policies`: Enable or disable network policies for all workloads. Set to `false` to disable all NetworkPolicy resources (useful for debugging connectivity issues). Default: `true`.
+    - `sdv_dns_dnssec_enabled`: Enable DNSSEC for the Cloud DNS zone. Requires domain ownership verification at [Google Search Console](https://search.google.com/search-console). Set to `false` to disable DNSSEC. Default: `true`.
+    - `sdv_enable_kms_encryption`: Enable KMS encryption for Kubernetes secrets at rest using customer-managed encryption keys. Set to `false` (default) to skip KMS encryption and allow clean Terraform destroy. Set to `true` to enable application-layer secrets encryption. **Warning:** Once enabled and applied, KMS keyrings cannot be deleted from GCP; the only way to remove them is to delete the entire project.
     - `manual_secrets` : Optional map of secret values that can be set manually.
 
 #### Terraform workflow
@@ -396,6 +399,18 @@ To make your Cloud DNS zone active and reachable on the internet, you must updat
 5. Update your Domain Registrar with custom nameservers.
 
 The process may differ based on your Domain Registrar.
+
+#### DNSSEC implementation details (if enabled)
+
+If you set `sdv_dns_dnssec_enabled = true` in `terraform.tfvars`, Terraform creates a Cloud DNS zone with DNSSEC. The following applies only when DNSSEC is enabled; you can set `sdv_dns_dnssec_enabled = false` to skip these steps.
+
+- **Zone creation and authorization:** When DNSSEC is enabled, Terraform creates a zone during deployment. You must verify that the account is authorized to create that zone. This can be done in [Google Search Console](https://search.google.com/search-console).
+
+- **DS record (optional):** After the zone is created by Terraform, you can retrieve a **DS** record and add it to the main `horizon-sdv.com` zone to make the domain fully DNSSEC compliant. The setup works even without this step.
+
+- **Verification:** DNSSEC can be verified on the [DNSSEC Debugger](https://dnssec-debugger.verisignlabs.com/) site.
+
+- **Disabling DNSSEC:** DNSSEC can be disabled in `terraform.tfvars`; in that case the steps above are not needed.
 
 ### Section #3d - Connect to GKE via Connect Gateway
 Follow the steps mentioned in this section to connect to the GKE cluster using the Connect Gateway.   
