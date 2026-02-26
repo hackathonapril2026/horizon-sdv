@@ -108,9 +108,11 @@ Enable Gemini AI to support in diagnosis of build and test failures.
 
 ### `GEMINI_PREVIEW_FEATURES`
 Enable preview features to experiment with alternative model versions.
+For known issues and recommended settings, see [Gemini CLI integration](common/agentic-ai/gemini.md#known-issues).
 
 ### `GEMINI_LOCATION_GLOBAL`
 Change to global endpoint to allow for additional models.
+For known issues and recommended settings, see [Gemini CLI integration](common/agentic-ai/gemini.md#known-issues).
 
 ### `GEMINI_MODEL`
 Override the model to use.
