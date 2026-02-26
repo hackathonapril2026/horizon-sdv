@@ -38,11 +38,11 @@ variable "manual_secrets" {
   }
 }
 
-variable "github_auth_method" {
+variable "git_auth_method" {
   description = "Auth method for Argo CD 'app' or 'pat'"
   type        = string
   validation {
-    condition     = contains(["app", "pat"], var.github_auth_method)
+    condition     = contains(["app", "pat"], var.git_auth_method)
     error_message = "The auth method must be either 'app' or 'pat'."
   }
 }
@@ -85,7 +85,7 @@ variable "sdv_keycloak_admin_password" {
 }
 
 variable "sdv_keycloak_horizon_admin_password" {
-  description = "The secret Github KEYCLOAK_HORIZON_ADMIN_PASSWORD value"
+  description = "The secret KEYCLOAK_HORIZON_ADMIN_PASSWORD value"
   type        = string
   default     = "Change_Me_123"
 
@@ -102,30 +102,30 @@ variable "sdv_keycloak_horizon_admin_password" {
   }
 }
 
-variable "sdv_github_pat" {
-  description = "Github access token"
+variable "sdv_git_pat" {
+  description = "Git personal access token"
   type        = string
   default     = ""
   sensitive   = true
 }
 
-variable "sdv_github_repo_branch" {
-  description = "Github repo branch"
+variable "sdv_git_repo_branch" {
+  description = "Git repository branch"
   type        = string
 }
 
-variable "sdv_github_repo_name" {
-  description = "Github repo name"
+variable "sdv_git_repo_name" {
+  description = "Git repository name"
   type        = string
 }
 
-variable "sdv_github_repo_owner" {
-  description = "Github repo owner (github user or organization name)"
+variable "sdv_git_repo_owner" {
+  description = "Git repository owner (user or organization name)"
   type        = string
 }
 
 variable "sdv_env_name" {
-  description = "Github environment name"
+  description = "Environment name (used as the sub-domain for the platform)"
   type        = string
 }
 

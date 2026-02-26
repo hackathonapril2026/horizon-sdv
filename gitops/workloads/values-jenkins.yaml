@@ -434,9 +434,9 @@ controller:
                   value: "jenkins-gerrit-http-password"
                 - key: "HORIZON_DOMAIN"
                   value: {{ .Values.config.domain }}
-                - key: "HORIZON_GITHUB_URL"
+                - key: "HORIZON_GIT_URL"
                   value: {{ .Values.config.workloads.android.url }}
-                - key: "HORIZON_GITHUB_BRANCH"
+                - key: "HORIZON_GIT_BRANCH"
                   value: {{ .Values.config.workloads.android.branch }}
                 - key: "ANDROID_BUILD_BUCKET_ROOT_NAME"
                   value: {{ .Values.config.projectID }}-aaos
@@ -529,7 +529,7 @@ controller:
                       git {
                         remote {
                           url('{{ .Values.config.workloads.android.url }}')
-                          credentials('jenkins-github-creds')
+                          credentials('jenkins-git-creds')
                         }
                         branch('*/{{ .Values.config.workloads.android.branch }}')
                       }
@@ -578,9 +578,9 @@ controller:
                   scm:
                     github:
                       configuredByUrl: true
-                      credentialsId: "jenkins-github-creds"
-                      repoOwner: "{{ .Values.github.repoOwner }}"
-                      repository: "{{ .Values.github.repoName }}"
+                      credentialsId: "jenkins-git-creds"
+                      repoOwner: "{{ .Values.git.repoOwner }}"
+                      repository: "{{ .Values.git.repoName }}"
                       repositoryUrl: "{{ .Values.config.workloads.android.url }}"
                       traits:
                       - gitHubBranchDiscovery:

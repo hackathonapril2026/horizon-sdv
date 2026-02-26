@@ -37,8 +37,8 @@ resource "google_secret_manager_secret" "sdv_gsms" {
   }
 }
 
-resource "google_secret_manager_secret_version" "sdv_gsmsv_use_github_value" {
-  for_each = { for idx, secret in local.sdv_secrets : idx => secret if secret.use_github_value }
+resource "google_secret_manager_secret_version" "sdv_gsmsv_use_git_value" {
+  for_each = { for idx, secret in local.sdv_secrets : idx => secret if secret.apply_value }
 
   secret      = google_secret_manager_secret.sdv_gsms[each.key].id
   secret_data = each.value.value
@@ -54,15 +54,15 @@ resource "google_secret_manager_secret_version" "sdv_gsmsv_use_github_value" {
   ]
 }
 
-resource "google_secret_manager_secret_version" "sdv_gsmsv_dont_use_github_value" {
-  for_each = { for idx, secret in local.sdv_secrets : idx => secret if !secret.use_github_value }
+resource "google_secret_manager_secret_version" "sdv_gsmsv_dont_use_git_value" {
+  for_each = { for idx, secret in local.sdv_secrets : idx => secret if !secret.apply_value }
 
   secret      = google_secret_manager_secret.sdv_gsms[each.key].id
   secret_data = each.value.value
 
   depends_on = [
     google_secret_manager_secret.sdv_gsms,
-    google_secret_manager_secret_version.sdv_gsmsv_use_github_value
+    google_secret_manager_secret_version.sdv_gsmsv_use_git_value
   ]
 }
 
@@ -75,8 +75,8 @@ resource "google_secret_manager_secret_iam_binding" "sdv_secret_accessor" {
   ]
 
   depends_on = [
-    google_secret_manager_secret_version.sdv_gsmsv_dont_use_github_value,
-    google_secret_manager_secret_version.sdv_gsmsv_use_github_value
+    google_secret_manager_secret_version.sdv_gsmsv_dont_use_git_value,
+    google_secret_manager_secret_version.sdv_gsmsv_use_git_value
   ]
 }
 

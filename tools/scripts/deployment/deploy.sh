@@ -48,21 +48,21 @@ setup_workspace() {
         log_info "Container environment detected. Setting up workspace..."
 
         # Extract Repo Details from terraform.tfvars
-        REPO_OWNER=$(grep '^\s*sdv_github_repo_owner\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
-        REPO_NAME=$(grep '^\s*sdv_github_repo_name\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
-        REPO_BRANCH=$(grep '^\s*sdv_github_repo_branch\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
-        GITHUB_PAT=$(grep '^\s*sdv_github_pat\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
+        REPO_OWNER=$(grep '^\s*sdv_git_repo_owner\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
+        REPO_NAME=$(grep '^\s*sdv_git_repo_name\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
+        REPO_BRANCH=$(grep '^\s*sdv_git_repo_branch\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
+        GIT_PAT=$(grep '^\s*sdv_git_pat\s*=' "$CONTAINER_CONFIG" | cut -d'"' -f2)
 
         # Clone repository
-        if [[ "$GITHUB_PAT" == "<OPTIONAL>" || "$GITHUB_PAT" == "<REQUIRED>" ]]; then GITHUB_PAT=""; fi
+        if [[ "$GIT_PAT" == "<OPTIONAL>" || "$GIT_PAT" == "<REQUIRED>" ]]; then GIT_PAT=""; fi
         
         log_info "Cloning ${REPO_OWNER}/${REPO_NAME} (Branch: ${REPO_BRANCH})..."
-        if [[ -n "$GITHUB_PAT" ]]; then
-            git clone -q -b "$REPO_BRANCH" "https://${GITHUB_PAT}@github.com/${REPO_OWNER}/${REPO_NAME}.git" .
+        if [[ -n "$GIT_PAT" ]]; then
+            git clone -q -b "$REPO_BRANCH" "https://${GIT_PAT}@github.com/${REPO_OWNER}/${REPO_NAME}.git" .
         else
             if ! git clone -q -b "$REPO_BRANCH" "https://github.com/${REPO_OWNER}/${REPO_NAME}.git" . 2>/dev/null; then
                 log_warn "Public clone failed. Repository might be private."
-                read -s -p "Enter GitHub PAT: " MANUAL_PAT; echo ""
+                read -s -p "Enter Git PAT: " MANUAL_PAT; echo ""
                 if [[ -z "$MANUAL_PAT" ]]; then log_err "No token provided."; exit 1; fi
                 git clone -q -b "$REPO_BRANCH" "https://${MANUAL_PAT}@github.com/${REPO_OWNER}/${REPO_NAME}.git" .
             fi

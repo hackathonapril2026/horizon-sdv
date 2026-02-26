@@ -76,16 +76,16 @@ pipelineJob('Android/Environment/ABFS/Server Administration/Server Operations') 
     }
 
     stringParam {
-      name('TERRAFORM_GITHUB_URL')
+      name('TERRAFORM_GIT_URL')
       defaultValue('https://github.com/terraform-google-modules/terraform-google-abfs.git')
-      description('''<p>ABFS Terraform GitHub repo.</p>''')
+      description('''<p>ABFS Terraform Git repo.</p>''')
       trim(true)
     }
 
     stringParam {
-      name('TERRAFORM_GITHUB_VERSION')
+      name('TERRAFORM_GIT_VERSION')
       defaultValue('961f5aa3c3be87a242597cbd4bc08821f28a7085')
-      description('''<p>ABFS Terraform GitHub repo sha1 version.</p>''')
+      description('''<p>ABFS Terraform Git repo sha1 version.</p>''')
       trim(true)
     }
 
@@ -117,10 +117,10 @@ pipelineJob('Android/Environment/ABFS/Server Administration/Server Operations') 
       scm {
         git {
           remote {
-            url("${HORIZON_GITHUB_URL}")
-            credentials('jenkins-github-creds')
+            url("${HORIZON_GIT_URL}")
+            credentials('jenkins-git-creds')
           }
-          branch("*/${HORIZON_GITHUB_BRANCH}")
+          branch("*/${HORIZON_GIT_BRANCH}")
         }
       }
       scriptPath('workloads/android/pipelines/environment/abfs/server_administration/server_operations/Jenkinsfile')

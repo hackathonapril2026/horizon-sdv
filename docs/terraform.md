@@ -61,16 +61,16 @@ Main entry point for terraform execution is `env/main.tf` file. This file contai
 - sdv_github_app_id (Github Application ID)
 - sdv_github_app_install_id (GitHub Installation ID)
 - sdv_github_app_private_key (GitHub Application Private Key)
-- github_auth_method (Authentication method either GitHub app or pat)
-- sdv_github_pat (GitHub Personal Access Token)
+- git_auth_method (Authentication method either app (GitHub) or pat)
+- sdv_git_pat (Git Personal Access Token)
 - sdv_jenkins_admin_password (Jenkins initial admin account password)
 - sdv_keycloak_admin_password (Keycloak initial admin account password)
 - sdv_gerrit_admin_password (Gerrit initial admin accont password)
 - sdv_gerrit_ssh_private_key (Gerrit initial admin SSH private key)
 - sdv_keycloak_horizon_admin_password (Keycloak initial horizon realm admin account password)
 - sdv_cuttlefish_ssh_private_key (GCE SSH access to Cuttlefish VMs private key)
-- sdv_github_repo_name (Repository Name)
-- sdv_github_repo_owner (Repository Owner: GitHub Organization name or GitHub user name who owns the GitHub repo)
+- sdv_git_repo_name (Repository Name)
+- sdv_git_repo_owner (Repository Owner: GitHub Organization name or Git user name who owns the Git repo)
 - sdv_env_name (Environment and SubDomain name)
 - sdv_root_domain (Top level Domain Name)
 - sdv_gcp_project_id (GCP Project ID)
@@ -221,7 +221,7 @@ Creates JSON service account key and enable access for GKE cluster.
 Defines replication policy of secret attached to the Secret.
 
 ## Module - sdv-secrets
-Module manages secrets in Google Cloud Secret Manager by creating secrets, their versions, and setting IAM bindings for access control.The secrets are replicated to location. Resource "google_secret_manager_secret_version" "sdv_gsmsv_use_github_value"  creates secret versions for secrets that use GitHub values. It ignores changes to the secret data and depends on the creation of the secret resource. Resource "google_secret_manager_secret_version" "sdv_gsmsv_dont_use_github_value" creates secret versions for secrets that do not use GitHub values. It depends on the creation of both the secret resource and the secret versions that use GitHub values. 'secret_iam_binding his' sets IAM bindings for each secret, granting the roles/secretmanager.secretAccessor role to specified members.
+Module manages secrets in Google Cloud Secret Manager by creating secrets, their versions, and setting IAM bindings for access control.The secrets are replicated to location. Resource "google_secret_manager_secret_version" "sdv_gsmsv_use_git_value"  creates secret versions for secrets that use GitHub values. It ignores changes to the secret data and depends on the creation of the secret resource. Resource "google_secret_manager_secret_version" "sdv_gsmsv_dont_use_git_value" creates secret versions for secrets that do not use GitHub values. It depends on the creation of both the secret resource and the secret versions that use GitHub values. 'secret_iam_binding his' sets IAM bindings for each secret, granting the roles/secretmanager.secretAccessor role to specified members.
 
 ## Module - sdv-ssh-keypair
 Module to Generate SSH keys required for Gerrit and Cuttlefish VMs. Converts the generated keys into required format and saves them to local files with required file system permissions.

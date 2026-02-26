@@ -178,22 +178,22 @@ stringData:
 apiVersion: v1
 kind: Secret
 metadata:
-  name: jenkins-github-creds
+  name: jenkins-git-creds
   namespace: {{ .Values.config.namespacePrefix }}jenkins
   labels:
-    {{- if eq .Values.github.authMethod "app" }}
+    {{- if eq .Values.git.authMethod "app" }}
     "jenkins.io/credentials-type": "gitHubApp"
     {{- else }}
     "jenkins.io/credentials-type": "usernamePassword"
     {{- end }}
   annotations:
-    "jenkins.io/credentials-description": "GitHub"
+    "jenkins.io/credentials-description": "Git"
     argocd.argoproj.io/sync-wave: "1"
 type: Opaque
 stringData:
-  id: "github-creds"
-  {{- if eq .Values.github.authMethod "pat" }}
-  username: {{ .Values.github.username }}
+  id: "git-creds"
+  {{- if eq .Values.git.authMethod "pat" }}
+  username: {{ .Values.git.username }}
   {{- end }}
 ---
 apiVersion: v1
@@ -267,7 +267,7 @@ spec:
 apiVersion: external-secrets.io/v1beta1
 kind: ExternalSecret
 metadata:
-  name: jenkins-github-creds-secret
+  name: jenkins-git-creds-secret
   namespace: {{ .Values.config.namespacePrefix }}jenkins
   annotations:
     argocd.argoproj.io/sync-wave: "1"
@@ -277,10 +277,10 @@ spec:
     kind: SecretStore
     name: jenkins-secret-store
   target:
-    name: jenkins-github-creds
+    name: jenkins-git-creds
     creationPolicy: Merge
   data:
-    {{- if eq .Values.github.authMethod "app" }}
+    {{- if eq .Values.git.authMethod "app" }}
     - secretKey: appID
       remoteRef:
         key: {{ .Values.config.namespacePrefix }}github-app-id-b64
@@ -292,7 +292,7 @@ spec:
     {{- else }}
     - secretKey: password
       remoteRef:
-        key: {{ .Values.config.namespacePrefix }}github-pat-b64
+        key: {{ .Values.config.namespacePrefix }}git-pat-b64
         decodingStrategy: Base64
     {{- end }}
 ---

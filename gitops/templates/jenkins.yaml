@@ -29,9 +29,9 @@ spec:
       targetRevision: {{ .Values.config.workloads.android.helm.version }}
       helm:
         values: |
-          github:
-              repoOwner: {{ .Values.github.repoOwner }}
-              repoName: {{ .Values.github.repoName }}
+          git:
+              repoOwner: {{ .Values.git.repoOwner }}
+              repoName: {{ .Values.git.repoName }}
           config:
             projectID: {{ .Values.config.projectID }}
             region: {{ .Values.config.region }}

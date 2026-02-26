@@ -29,7 +29,7 @@ variable "gcp_secrets_map" {
   type = map(object({
     secret_id        = string
     value            = string
-    use_github_value = bool
+    apply_value = bool
     gke_access = list(object({
       ns = string
       sa = string

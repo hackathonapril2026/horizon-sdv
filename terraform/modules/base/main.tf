@@ -189,14 +189,14 @@ module "sdv_gke_apps" {
   gcp_backend_bucket = var.gcp_backend_bucket_name
   gcp_registry_id    = var.sdv_artifact_registry_repository_id
 
-  github_repo_url    = "https://github.com/${var.github_repo_owner}/${var.github_repo_name}"
-  github_auth_method = var.github_auth_method
-  github_repo_owner  = var.github_repo_owner
-  github_repo_name   = var.github_repo_name
-  github_repo_branch = var.github_repo_branch
+  git_repo_url    = "https://github.com/${var.git_repo_owner}/${var.git_repo_name}"
+  git_auth_method = var.git_auth_method
+  git_repo_owner  = var.git_repo_owner
+  git_repo_name   = var.git_repo_name
+  git_repo_branch = var.git_repo_branch
 
-  domain_name    = var.github_domain_name
-  subdomain_name = var.github_env_name
+  domain_name    = var.domain_name
+  subdomain_name = var.env_name
   sub_environments = var.sdv_sub_environments
   sub_env_branches = var.sdv_sub_env_branches
 
@@ -226,8 +226,8 @@ module "sdv_certificate_manager" {
 module "sdv_dns_zone" {
   source = "../sdv-dns-zone"
 
-  zone_name        = "${var.github_env_name}-${var.sdv_ssl_certificate_name}-com"
-  dns_name         = "${var.github_env_name}.${var.github_domain_name}."
+  zone_name       = "${var.env_name}-${var.sdv_ssl_certificate_name}-com"
+  dns_name        = "${var.env_name}.${var.domain_name}."
   dns_auth_records = flatten([for k, v in module.sdv_certificate_manager : v.dns_auth_records])
   dnssec_enabled   = var.sdv_dns_dnssec_enabled
 

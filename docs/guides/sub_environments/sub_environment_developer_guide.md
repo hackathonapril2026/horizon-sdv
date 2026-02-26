@@ -40,7 +40,7 @@ terraform.tfvars
         │
         ▼
 terraform/env/locals.tf
-  └── Generates: sub_env_service_accounts, sub_env_secrets, sub_env_github_secrets
+  └── Generates: sub_env_service_accounts, sub_env_secrets, sub_env_git_secrets
         │
         ▼
 terraform/env/main.tf  ──►  GCP IAM Service Accounts
@@ -148,10 +148,10 @@ One set of secrets is created per sub-environment. All secret IDs are prefixed w
 | `postgres_admin`          | `<env>-postgres-admin-password-b64`                | Auto-generated (b64)            | `<env>-keycloak / keycloak-sa`                  |
 | `mcp_gateway_admin`       | `<env>-mcp-gateway-registry-admin-password-b64`    | Auto-generated (b64)            | `<env>-mcp-gateway-registry / mcp-gateway-registry-sa` |
 
-In addition, GitHub authentication secrets are created per sub-environment, prefixed with `<env>-`:
+In addition, Git authentication secrets are created per sub-environment, prefixed with `<env>-`:
 
 - **GitHub App** (`github_auth_method = "app"`): `<env>-github-app-id-b64`, `<env>-github-app-installation-id-b64`, `<env>-github-app-private-key-b64`, `<env>-github-app-private-key-pkcs8-b64`
-- **GitHub PAT** (`github_auth_method = "pat"`): `<env>-github-pat-b64`
+- **GitHub PAT** (`github_auth_method = "pat"`): `<env>-git-pat-b64`
 
 Secrets that can be set manually (instead of auto-generated) are identified by their legacy `s5`/`s6`/`s9`/`s12`/`s14`/`s17` keys in the `manual_secrets` map within `sdv_sub_env_configs`.
 
@@ -191,10 +191,10 @@ The `sdv-gke-apps` Terraform module provisions the following Kubernetes resource
 |---------------------------------------|---------------------------------------------------------------|
 | `kubernetes_namespace`                | `dev-argocd`                                                  |
 | `kubernetes_service_account`          | `argocd-sa` in `dev-argocd`                                   |
-| `kubernetes_secret` (GitHub creds)    | `argocd-github-creds` in `dev-argocd`                         |
+| `kubernetes_secret` (Git creds)       | `argocd-git-creds` in `dev-argocd`                            |
 | `kubernetes_secret` (ArgoCD admin)    | `argocd-secret` in `dev-argocd`                               |
 | `kubectl_manifest` (SecretStore)      | `argocd-secret-store` in `dev-argocd`                         |
-| `kubectl_manifest` (ExternalSecret)   | `argocd-github-creds` ExternalSecret in `dev-argocd`          |
+| `kubectl_manifest` (ExternalSecret)   | `argocd-git-creds` ExternalSecret in `dev-argocd`             |
 | `kubectl_manifest` (ExternalSecret)   | `argocd-secret` ExternalSecret in `dev-argocd`                |
 | `kubectl_manifest` (AppProject)       | `dev-horizon-sdv` AppProject in `dev-argocd`                  |
 | `kubectl_manifest` (Application)      | `dev-horizon-sdv` Application in `dev-argocd`                 |
@@ -218,7 +218,7 @@ locals {
         subdomain        = var.subdomain_name
         is_main          = true
         env_name         = "main"
-        branch           = var.github_repo_branch
+        branch           = var.git_repo_branch
       }
     },
     {
@@ -228,7 +228,7 @@ locals {
         subdomain        = "${env}.${var.subdomain_name}"
         is_main          = false
         env_name         = env
-        branch           = lookup(var.sub_env_branches, env, var.github_repo_branch)
+        branch           = lookup(var.sub_env_branches, env, var.git_repo_branch)
       }
     }
   )
@@ -397,7 +397,7 @@ If the new application needs a GCP-managed secret per sub-environment, add an en
 # In secret_templates:
 my_app_admin = {
   secret_suffix    = "my-app-admin-password-b64"
-  use_github_value = false
+  apply_value      = false
   ns               = "my-app"
   sa               = "my-app-sa"
   value_key        = "my_app_admin"
@@ -469,7 +469,7 @@ The table below summarises the naming conventions used for all sub-environment r
 | GCP IAM SA (Jenkins)              | `gke-jenkins-sa`                     | `gke-dev-jenkins-sa`                      |
 | GCP IAM SA (monitoring)           | `dev-monitoring-sa`                  | `dev-monitoring-sa` *(per-sub-env only)*  |
 | GCP Secret (ArgoCD admin)         | `argocd-admin-password-b64`          | `dev-argocd-admin-password-b64`           |
-| GCP Secret (GitHub PAT)           | `github-pat-b64`                     | `dev-github-pat-b64`                      |
+| GCP Secret (Git PAT)              | `git-pat-b64`                        | `dev-git-pat-b64`                         |
 | Certificate Manager certificate   | `horizon-sdv-main`                   | `horizon-sdv-dev`                         |
 | Certificate Manager DNS auth      | `horizon-sdv-auth-main`              | `horizon-sdv-auth-dev`                    |
 | Certificate map entry             | `horizon-sdv-entry-main`             | `horizon-sdv-entry-dev`                   |

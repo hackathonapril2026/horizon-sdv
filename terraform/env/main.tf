@@ -104,27 +104,27 @@ module "gerrit_admin_key_subenv" {
   convert_to_openssh = true
 }
 
-# Validate GitHub secrets
-resource "terraform_data" "validate_github_auth" {
+# Validate git auth secrets
+resource "terraform_data" "validate_git_auth" {
   lifecycle {
     precondition {
-      condition     = var.github_auth_method != "pat" || (var.github_auth_method == "pat" && length(var.sdv_github_pat) > 0 && var.sdv_github_pat != "<OPTIONAL>")
-      error_message = "Selected 'pat' auth but 'sdv_github_pat' is empty or invalid."
+      condition     = var.git_auth_method != "pat" || (var.git_auth_method == "pat" && length(var.sdv_git_pat) > 0 && var.sdv_git_pat != "<OPTIONAL>")
+      error_message = "Selected 'pat' auth but 'sdv_git_pat' is empty or invalid."
     }
 
     precondition {
-      condition     = var.github_auth_method != "app" || (var.github_auth_method == "app" && length(var.sdv_github_app_id) > 0 && var.sdv_github_app_id != "<OPTIONAL>")
+      condition     = var.git_auth_method != "app" || (var.git_auth_method == "app" && length(var.sdv_github_app_id) > 0 && var.sdv_github_app_id != "<OPTIONAL>")
       error_message = "Selected 'app' auth but 'sdv_github_app_id' is empty or invalid."
     }
 
     precondition {
-      condition     = var.github_auth_method != "app" || (var.github_auth_method == "app" && length(var.sdv_github_app_install_id) > 0 && var.sdv_github_app_install_id != "<OPTIONAL>")
+      condition     = var.git_auth_method != "app" || (var.git_auth_method == "app" && length(var.sdv_github_app_install_id) > 0 && var.sdv_github_app_install_id != "<OPTIONAL>")
       error_message = "Selected 'app' auth but 'sdv_github_app_install_id' is empty or invalid."
     }
 
     precondition {
-      condition = var.github_auth_method != "app" || (
-        var.github_auth_method == "app" &&
+      condition = var.git_auth_method != "app" || (
+        var.git_auth_method == "app" &&
         length(var.sdv_github_app_private_key) > 50 &&
         !can(regex("paste content here", var.sdv_github_app_private_key))
       )
@@ -136,9 +136,9 @@ resource "terraform_data" "validate_github_auth" {
 module "base" {
   source = "../modules/base"
 
-  github_repo_owner  = var.sdv_github_repo_owner
-  github_repo_name   = var.sdv_github_repo_name
-  github_auth_method = var.github_auth_method
+  git_repo_owner  = var.sdv_git_repo_owner
+  git_repo_name   = var.sdv_git_repo_name
+  git_auth_method = var.git_auth_method
 
   # The project is used by provider.tf to define the GCP project
   sdv_project  = var.sdv_gcp_project_id
@@ -193,9 +193,9 @@ module "base" {
   sdv_openbsw_build_node_pool_machine_type   = "c2d-highcpu-8"
   sdv_openbsw_build_node_pool_max_node_count = 20
 
-  github_env_name         = var.sdv_env_name
-  github_domain_name      = var.sdv_root_domain
-  github_repo_branch      = var.sdv_github_repo_branch
+  env_name         = var.sdv_env_name
+  domain_name      = var.sdv_root_domain
+  git_repo_branch         = var.sdv_git_repo_branch
   gcp_backend_bucket_name = var.sdv_gcp_backend_bucket
 
   sdv_network_egress_router_name = "sdv-egress-internet"
@@ -211,7 +211,7 @@ module "base" {
   sdv_sub_environments       = nonsensitive(keys(var.sdv_sub_env_configs))
   sdv_sub_env_branches = {
     for env, config in var.sdv_sub_env_configs :
-    nonsensitive(env) => coalesce(config.branch, var.sdv_github_repo_branch)
+    nonsensitive(env) => coalesce(config.branch, var.sdv_git_repo_branch)
   }
 
   #
@@ -409,9 +409,9 @@ module "base" {
   # Define the secrets and values and gke access rules
   sdv_gcp_secrets_map = merge(
     local.sdv_gcp_common_secrets_map,
-    var.github_auth_method == "app" ? local.sdv_gcp_github_app_secrets_map : local.sdv_gcp_github_pat_secrets_map,
+    var.git_auth_method == "app" ? local.sdv_gcp_github_app_secrets_map : local.sdv_gcp_git_pat_secrets_map,
     local.sub_env_secrets,
-    local.sub_env_github_secrets
+    local.sub_env_git_secrets
   )
 
   sdv_gcp_parameters_map = {
@@ -451,19 +451,19 @@ module "base" {
       value                = base64encode(var.sdv_gcp_backend_bucket)
     }
     p8 = {
-      parameter_id         = "sdv_github_repo_name"
+      parameter_id         = "sdv_git_repo_name"
       parameter_version_id = "v1"
-      value                = base64encode(var.sdv_github_repo_name)
+      value                = base64encode(var.sdv_git_repo_name)
     }
     p9 = {
-      parameter_id         = "sdv_github_repo_branch"
+      parameter_id         = "sdv_git_repo_branch"
       parameter_version_id = "v1"
-      value                = base64encode(var.sdv_github_repo_branch)
+      value                = base64encode(var.sdv_git_repo_branch)
     }
     p10 = {
-      parameter_id         = "sdv_github_auth_method"
+      parameter_id         = "sdv_git_auth_method"
       parameter_version_id = "v1"
-      value                = base64encode(var.github_auth_method)
+      value                = base64encode(var.git_auth_method)
     }
     p11 = {
       parameter_id         = "sdv_sub_environments"

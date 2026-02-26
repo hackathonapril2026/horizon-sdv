@@ -235,17 +235,17 @@ EOT
   ]...)
 
   secret_templates = {
-    keycloak_idp_client = { secret_suffix = "keycloak-idp-client-secret", use_github_value = false, ns = "keycloak", sa = "keycloak-sa", value_key = "keycloak_idp_client" }
-    argocd_admin        = { secret_suffix = "argocd-admin-password-b64", use_github_value = true, ns = "argocd", sa = "argocd-sa", value_key = "argocd_admin" }
-    jenkins_admin       = { secret_suffix = "jenkins-admin-password-b64", use_github_value = false, ns = "jenkins", sa = "jenkins-sa", value_key = "jenkins_admin" }
-    keycloak_admin      = { secret_suffix = "keycloak-admin-password-b64", use_github_value = true, ns = "keycloak", sa = "keycloak-sa", value_key = "keycloak_admin" }
-    gerrit_admin        = { secret_suffix = "gerrit-admin-password-b64", use_github_value = false, ns = "gerrit", sa = "gerrit-sa", value_key = "gerrit_admin" }
-    gerrit_ssh          = { secret_suffix = "gerrit-admin-ssh-key-b64", use_github_value = false, ns = "gerrit", sa = "gerrit-sa", value_key = "gerrit_ssh" }
-    jenkins_cuttlefish_ssh = { secret_suffix = "jenkins-cuttlefish-ssh-key-b64", use_github_value = false, ns = "jenkins", sa = "jenkins-sa", value_key = "jenkins_cuttlefish_ssh" }
-    grafana_admin       = { secret_suffix = "grafana-admin-password-b64", use_github_value = false, ns = "monitoring", sa = "monitoring-sa", value_key = "grafana_admin" }
-    keycloak_horizon_admin = { secret_suffix = "keycloak-horizon-admin-password-b64", use_github_value = true, ns = "jenkins", sa = "jenkins-sa", value_key = "keycloak_horizon_admin" }
-    postgres_admin      = { secret_suffix = "postgres-admin-password-b64", use_github_value = false, ns = "keycloak", sa = "keycloak-sa", value_key = "postgres_admin" }
-    mcp_gateway_admin   = { secret_suffix = "mcp-gateway-registry-admin-password-b64", use_github_value = true, ns = "mcp-gateway-registry", sa = "mcp-gateway-registry-sa", value_key = "mcp_gateway_admin" }
+    keycloak_idp_client = { secret_suffix = "keycloak-idp-client-secret", apply_value = false, ns = "keycloak", sa = "keycloak-sa", value_key = "keycloak_idp_client" }
+    argocd_admin        = { secret_suffix = "argocd-admin-password-b64", apply_value = true, ns = "argocd", sa = "argocd-sa", value_key = "argocd_admin" }
+    jenkins_admin       = { secret_suffix = "jenkins-admin-password-b64", apply_value = false, ns = "jenkins", sa = "jenkins-sa", value_key = "jenkins_admin" }
+    keycloak_admin      = { secret_suffix = "keycloak-admin-password-b64", apply_value = true, ns = "keycloak", sa = "keycloak-sa", value_key = "keycloak_admin" }
+    gerrit_admin        = { secret_suffix = "gerrit-admin-password-b64", apply_value = false, ns = "gerrit", sa = "gerrit-sa", value_key = "gerrit_admin" }
+    gerrit_ssh          = { secret_suffix = "gerrit-admin-ssh-key-b64", apply_value = false, ns = "gerrit", sa = "gerrit-sa", value_key = "gerrit_ssh" }
+    jenkins_cuttlefish_ssh = { secret_suffix = "jenkins-cuttlefish-ssh-key-b64", apply_value = false, ns = "jenkins", sa = "jenkins-sa", value_key = "jenkins_cuttlefish_ssh" }
+    grafana_admin       = { secret_suffix = "grafana-admin-password-b64", apply_value = false, ns = "monitoring", sa = "monitoring-sa", value_key = "grafana_admin" }
+    keycloak_horizon_admin = { secret_suffix = "keycloak-horizon-admin-password-b64", apply_value = true, ns = "jenkins", sa = "jenkins-sa", value_key = "keycloak_horizon_admin" }
+    postgres_admin      = { secret_suffix = "postgres-admin-password-b64", apply_value = false, ns = "keycloak", sa = "keycloak-sa", value_key = "postgres_admin" }
+    mcp_gateway_admin   = { secret_suffix = "mcp-gateway-registry-admin-password-b64", apply_value = true, ns = "mcp-gateway-registry", sa = "mcp-gateway-registry-sa", value_key = "mcp_gateway_admin" }
   }
 
   _sub_env_secret_values = {
@@ -270,7 +270,7 @@ EOT
       "s_${env}_${tpl_key}" => {
         secret_id        = "${env}-${tpl.secret_suffix}"
         value            = local._sub_env_secret_values[env][tpl.value_key]
-        use_github_value = tpl.use_github_value
+        apply_value = tpl.apply_value
         gke_access = [
           {
             ns = "${env}-${tpl.ns}"
@@ -281,13 +281,13 @@ EOT
     }
   ]...)
 
-  sub_env_github_secrets = length(var.sdv_sub_env_configs) == 0 ? {} : merge([
+  sub_env_git_secrets = length(var.sdv_sub_env_configs) == 0 ? {} : merge([
     for env in keys(var.sdv_sub_env_configs) :
-    var.github_auth_method == "app" ? {
-      "s_${env}_github_app_id" = {
+    var.git_auth_method == "app" ? {
+      "s_${env}_git_app_id" = {
         secret_id        = "${env}-github-app-id-b64"
         value            = base64encode(var.sdv_github_app_id)
-        use_github_value = true
+        apply_value = true
         gke_access = [
           { ns = "${env}-argocd", sa = "argocd-sa" },
           { ns = "${env}-jenkins", sa = "jenkins-sa" }
@@ -296,7 +296,7 @@ EOT
       "s_${env}_github_app_install" = {
         secret_id        = "${env}-github-app-installation-id-b64"
         value            = base64encode(var.sdv_github_app_install_id)
-        use_github_value = true
+        apply_value = true
         gke_access = [
           { ns = "${env}-argocd", sa = "argocd-sa" },
           { ns = "${env}-jenkins", sa = "jenkins-sa" }
@@ -305,7 +305,7 @@ EOT
       "s_${env}_github_app_key" = {
         secret_id        = "${env}-github-app-private-key-b64"
         value            = base64encode(var.sdv_github_app_private_key)
-        use_github_value = true
+        apply_value = true
         gke_access = [
           { ns = "${env}-argocd", sa = "argocd-sa" },
           { ns = "${env}-jenkins", sa = "jenkins-sa" }
@@ -314,16 +314,16 @@ EOT
       "s_${env}_github_app_pkcs8" = {
         secret_id        = "${env}-github-app-private-key-pkcs8-b64"
         value            = base64encode(data.external.pkcs8_converter.result.result)
-        use_github_value = true
+        apply_value = true
         gke_access = [
           { ns = "${env}-jenkins", sa = "jenkins" }
         ]
       }
       } : {
-      "s_${env}_github_pat" = {
-        secret_id        = "${env}-github-pat-b64"
-        value            = base64encode(var.sdv_github_pat)
-        use_github_value = true
+      "s_${env}_git_pat" = {
+        secret_id        = "${env}-git-pat-b64"
+        value            = base64encode(var.sdv_git_pat)
+        apply_value = true
         gke_access = [
           { ns = "${env}-jenkins", sa = "jenkins-sa" },
           { ns = "${env}-argocd", sa = "argocd-sa" }
@@ -338,7 +338,7 @@ EOT
     s4 = {
       secret_id        = "keycloak-idp-client-secret"
       value            = "dummy"
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "keycloak"
@@ -349,7 +349,7 @@ EOT
     s5 = {
       secret_id        = "argocd-admin-password-b64"
       value            = base64encode(bcrypt(local.resolved_secret_values["s5"]))
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "argocd"
@@ -360,7 +360,7 @@ EOT
     s6 = {
       secret_id        = "jenkins-admin-password-b64"
       value            = base64encode(local.resolved_secret_values["s6"])
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "jenkins"
@@ -371,7 +371,7 @@ EOT
     s7 = {
       secret_id        = "keycloak-admin-password-b64"
       value            = base64encode(var.sdv_keycloak_admin_password)
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "keycloak"
@@ -384,7 +384,7 @@ EOT
     s9 = {
       secret_id        = "gerrit-admin-password-b64"
       value            = base64encode(local.resolved_secret_values["s9"])
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "gerrit"
@@ -397,7 +397,7 @@ EOT
     s10 = {
       secret_id        = "gerrit-admin-ssh-key-b64"
       value            = base64encode(module.gerrit_admin_key.private_key_openssh)
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "gerrit"
@@ -411,7 +411,7 @@ EOT
       secret_id        = "jenkins-cuttlefish-ssh-key-b64"
       # SSH compatibility to adhere to POSIX compliance (newline).
       value            = base64encode(format("%s\n", module.cuttlefish_key.private_key_openssh))
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "jenkins"
@@ -422,7 +422,7 @@ EOT
     s12 = {
       secret_id        = "grafana-admin-password-b64"
       value            = base64encode(local.resolved_secret_values["s12"])
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "monitoring"
@@ -433,7 +433,7 @@ EOT
     s13 = {
       secret_id        = "keycloak-horizon-admin-password-b64"
       value            = base64encode(var.sdv_keycloak_horizon_admin_password)
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "jenkins"
@@ -444,7 +444,7 @@ EOT
     s14 = {
       secret_id        = "postgres-admin-password-b64"
       value            = base64encode(local.resolved_secret_values["s14"])
-      use_github_value = false
+      apply_value = false
       gke_access = [
         {
           ns = "keycloak"
@@ -455,7 +455,7 @@ EOT
     s17 = {
       secret_id        = "mcp-gateway-registry-admin-password-b64"
       value            = base64encode(local.resolved_secret_values["s17"])
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "mcp-gateway-registry"
@@ -468,7 +468,7 @@ EOT
     s1 = {
       secret_id        = "github-app-id-b64"
       value            = base64encode(var.sdv_github_app_id)
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "argocd"
@@ -483,7 +483,7 @@ EOT
     s2 = {
       secret_id        = "github-app-installation-id-b64"
       value            = base64encode(var.sdv_github_app_install_id)
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "argocd"
@@ -498,7 +498,7 @@ EOT
     s3 = {
       secret_id        = "github-app-private-key-b64"
       value            = base64encode(var.sdv_github_app_private_key)
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "argocd"
@@ -513,7 +513,7 @@ EOT
     s8 = {
       secret_id        = "github-app-private-key-pkcs8-b64"
       value            = base64encode(data.external.pkcs8_converter.result.result)
-      use_github_value = true
+      apply_value = true
       gke_access = [
         {
           ns = "jenkins"
@@ -522,11 +522,11 @@ EOT
       ]
     }
   }
-  sdv_gcp_github_pat_secrets_map = {
+  sdv_gcp_git_pat_secrets_map = {
     s16 = {
-      secret_id        = "github-pat-b64"
-      value            = base64encode(var.sdv_github_pat)
-      use_github_value = true
+      secret_id        = "git-pat-b64"
+      value            = base64encode(var.sdv_git_pat)
+      apply_value = true
       gke_access = [
         {
           ns = "jenkins"

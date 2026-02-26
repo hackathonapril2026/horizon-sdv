@@ -32,18 +32,18 @@ sdv_gcp_backend_bucket   = "<REQUIRED>"
 sdv_env_name        = "<REQUIRED>"
 sdv_root_domain     = "<REQUIRED>"
 
-# GitHub Integration
-sdv_github_repo_owner  = "<REQUIRED>"
-sdv_github_repo_name   = "<REQUIRED>"
-sdv_github_repo_branch = "<REQUIRED>"
+# Git Repository Integration
+sdv_git_repo_owner  = "<REQUIRED>"
+sdv_git_repo_name   = "<REQUIRED>"
+sdv_git_repo_branch = "<REQUIRED>"
 
-# GitHub Auth type
-# Select `app` or `pat`
-github_auth_method = "<REQUIRED>"
+# Git auth type
+# Select `app` to use GitHub App credentials or `pat` to use a Personal Access Token
+git_auth_method = "<REQUIRED>"
 
-# GitHub Personal Access Token (PAT)
+# Personal Access Token (PAT)
 # Replace with actual value if selected auth type is `pat`
-sdv_github_pat         = "<OPTIONAL>"
+sdv_git_pat = "<OPTIONAL>"
 
 # GitHub App Credentials
 # Replace with actual value if selected auth type is `app`
@@ -118,7 +118,7 @@ manual_secrets = {
 #     keycloak_admin_password         = "Change_Me_123"
 #     keycloak_horizon_admin_password = "Change_Me_123"
 #
-#     # Optional: Git branch for this sub-env's ArgoCD sync (defaults to sdv_github_repo_branch)
+#     # Optional: Git branch for this sub-env's ArgoCD sync (defaults to sdv_git_repo_branch)
 #     # branch = "dev"
 #
 #     # Optional: Auto-generated passwords for specific secrets

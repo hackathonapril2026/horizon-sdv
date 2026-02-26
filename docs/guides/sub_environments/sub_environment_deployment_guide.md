@@ -80,7 +80,7 @@ sdv_sub_env_configs = {
     keycloak_horizon_admin_password = "<HORIZON_ADMIN_PASS>"
 
     # Optional: sync this sub-environment's ArgoCD from a specific branch.
-    # Defaults to sdv_github_repo_branch if not set.
+    # Defaults to sdv_git_repo_branch if not set.
     branch = "<BRANCH_NAME>"
 
     # Optional: override auto-generated passwords for specific secrets.
@@ -107,7 +107,7 @@ sdv_sub_env_configs = {
 
 | Field            | Description                                                                                         | Default                       |
 |------------------|-----------------------------------------------------------------------------------------------------|-------------------------------|
-| `branch`         | Git branch that Argo CD in this sub-environment will sync from                                      | `sdv_github_repo_branch`      |
+| `branch`         | Git branch that Argo CD in this sub-environment will sync from                                      | `sdv_git_repo_branch`      |
 | `manual_secrets` | Map of secret IDs to plain-text values for secrets you want to set manually instead of auto-generating. Each value must not be `Change_Me_123` and must meet the same password policy as the required passwords. | `{}` (all auto-generated)  |
 
 ### Password Requirements
@@ -148,7 +148,7 @@ Once you have added the `sdv_sub_env_configs` block to `terraform.tfvars`, run t
 Terraform will create the following for each new sub-environment:
 
 1. **GCP IAM service accounts** — one per application (ArgoCD, Jenkins, Keycloak, Gerrit, monitoring, etc.) with the naming convention `gke-<SUB_ENV_NAME>-<app>-sa`.
-2. **GCP Secret Manager secrets** — admin passwords, SSH keypairs, and GitHub credentials, prefixed with `<SUB_ENV_NAME>-`.
+2. **GCP Secret Manager secrets** — admin passwords, SSH keypairs, and Git credentials, prefixed with `<SUB_ENV_NAME>-`.
 3. **GCP Certificate Manager certificate** — for the sub-environment's sub-domain `<SUB_ENV_NAME>.<SUB_DOMAIN>.<HORIZON_DOMAIN>`.
 4. **Cloud DNS CNAME record** — for the certificate DNS authorisation.
 5. **Kubernetes namespace** `<SUB_ENV_NAME>-argocd` and an Argo CD Helm release scoped to it.

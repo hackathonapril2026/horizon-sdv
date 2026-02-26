@@ -26,7 +26,7 @@ variable "sub_env_branches" {
   default     = {}
 }
 
-variable "github_auth_method" {
+variable "git_auth_method" {
   description = "Authentication method for Argo CD: 'app' or 'pat'."
   type        = string
 }
@@ -76,23 +76,23 @@ variable "argocd_application_name" {
   default     = "horizon-sdv"
 }
 
-variable "github_repo_url" {
-  description = "The URL of the GitHub repository."
+variable "git_repo_url" {
+  description = "The URL of the git repository."
   type        = string
 }
 
-variable "github_repo_branch" {
+variable "git_repo_branch" {
   description = "The target branch for Argo CD."
   type        = string
 }
 
-variable "github_repo_owner" {
-  description = "Define the GitHub repository name"
+variable "git_repo_owner" {
+  description = "Git repository owner (user or organization name)"
   type        = string
 }
 
-variable "github_repo_name" {
-  description = "Define the GitHub repository name"
+variable "git_repo_name" {
+  description = "Git repository name"
   type        = string
 }
 

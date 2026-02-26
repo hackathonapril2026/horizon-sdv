@@ -21,7 +21,7 @@ locals {
         subdomain        = var.subdomain_name
         is_main          = true
         env_name         = "main"
-        branch           = var.github_repo_branch
+        branch           = var.git_repo_branch
       }
     },
     {
@@ -31,7 +31,7 @@ locals {
         subdomain        = "${env}.${var.subdomain_name}"
         is_main          = false
         env_name         = env
-        branch           = lookup(var.sub_env_branches, env, var.github_repo_branch)
+        branch           = lookup(var.sub_env_branches, env, var.git_repo_branch)
       }
     }
   )
@@ -78,12 +78,12 @@ resource "kubernetes_service_account" "argocd_sa" {
   ]
 }
 
-# Create empty GitHub creds secret for each environment
-resource "kubernetes_secret" "argocd_github_creds" {
+# Create empty Git creds secret for each environment
+resource "kubernetes_secret" "argocd_git_creds" {
   for_each = local.all_environments
 
   metadata {
-    name      = "argocd-github-creds"
+    name      = "argocd-git-creds"
     namespace = kubernetes_namespace.argocd[each.key].metadata[0].name
     labels = {
       "argocd.argoproj.io/secret-type" = "repository"
@@ -91,9 +91,9 @@ resource "kubernetes_secret" "argocd_github_creds" {
   }
 
   data = {
-    "url"      = var.github_repo_url
+    "url"      = var.git_repo_url
     "type"     = "git"
-    "username" = var.github_auth_method == "pat" ? "git" : null
+    "username" = var.git_auth_method == "pat" ? "git" : null
   }
 
   depends_on = [
@@ -149,8 +149,8 @@ resource "helm_release" "argocd_main" {
 
   depends_on = [
     helm_release.external_secrets,
-    kubernetes_service_account.argocd_sa,
-    kubernetes_secret.argocd_github_creds,
+    kubernetes_service_account.argocd_sa, 
+    kubernetes_secret.argocd_git_creds,
     kubernetes_secret.argocd_secret
   ]
 }
@@ -189,7 +189,7 @@ resource "helm_release" "argocd_subenvs" {
   depends_on = [
     helm_release.argocd_main,
     kubernetes_service_account.argocd_sa,
-    kubernetes_secret.argocd_github_creds,
+    kubernetes_secret.argocd_git_creds,
     kubernetes_secret.argocd_secret
   ]
 }
@@ -226,8 +226,8 @@ resource "kubectl_manifest" "argocd_secret_store" {
   ]
 }
 
-# Create ExternalSecret for GitHub creds for each environment
-resource "kubectl_manifest" "es_github_creds" {
+# Create ExternalSecret for Git creds for each environment
+resource "kubectl_manifest" "es_git_creds" {
   for_each = local.all_environments
 
   validate_schema = false
@@ -236,7 +236,7 @@ resource "kubectl_manifest" "es_github_creds" {
     apiVersion: external-secrets.io/v1beta1
     kind: ExternalSecret
     metadata:
-      name: argocd-github-creds
+      name: argocd-git-creds
       namespace: ${kubernetes_namespace.argocd[each.key].metadata[0].name}
     spec:
       refreshInterval: 10s
@@ -244,10 +244,10 @@ resource "kubectl_manifest" "es_github_creds" {
         kind: SecretStore
         name: argocd-secret-store
       target:
-        name: ${kubernetes_secret.argocd_github_creds[each.key].metadata[0].name}
+        name: ${kubernetes_secret.argocd_git_creds[each.key].metadata[0].name}
         creationPolicy: Merge
       data:
-      %{if var.github_auth_method == "app"}
+      %{if var.git_auth_method == "app"}
       - secretKey: githubAppID
         remoteRef:
           key: ${each.value.namespace_prefix}github-app-id-b64
@@ -263,14 +263,14 @@ resource "kubectl_manifest" "es_github_creds" {
       %{else}
       - secretKey: password
         remoteRef:
-          key: ${each.value.namespace_prefix}github-pat-b64
+          key: ${each.value.namespace_prefix}git-pat-b64
           decodingStrategy: Base64
       %{endif}
   EOT
 
   depends_on = [
     kubectl_manifest.argocd_secret_store,
-    kubernetes_secret.argocd_github_creds
+    kubernetes_secret.argocd_git_creds
   ]
 }
 
@@ -359,16 +359,16 @@ resource "kubectl_manifest" "argocd_application" {
     spec:
       project: "${each.value.namespace_prefix}${var.argocd_application_name}"
       source:
-        repoURL: ${var.github_repo_url}
+        repoURL: ${var.git_repo_url}
         path: gitops
         targetRevision: ${each.value.branch}
         helm:
           values: |
-            github:
-              authMethod: ${var.github_auth_method}
+            git:
+              authMethod: ${var.git_auth_method}
               username: "git"
-              repoOwner: ${var.github_repo_owner}
-              repoName: ${var.github_repo_name}
+              repoOwner: ${var.git_repo_owner}
+              repoName: ${var.git_repo_name}
             config:
               domain: ${each.value.subdomain}.${var.domain_name}
               projectID: ${var.gcp_project_id}
@@ -397,11 +397,11 @@ resource "kubectl_manifest" "argocd_application" {
                 gerrit: ${var.gcp_cloud_region}-docker.pkg.dev/${var.gcp_project_id}/${var.gcp_registry_id}/gerrit-post:${var.images["gerrit-post"].version}
               workloads:
                 android:
-                  url: ${var.github_repo_url}
+                  url: ${var.git_repo_url}
                   branch: ${each.value.branch}
             spec:
               source:
-                repoURL: ${var.github_repo_url}
+                repoURL: ${var.git_repo_url}
                 targetRevision: ${each.value.branch}
       destination:
         server: https://kubernetes.default.svc

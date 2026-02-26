@@ -64,11 +64,11 @@ This is the Docker registry the ABDS docker image/containers for server will be 
 
 Spanner is used by the ABFS server and as such, this is the schema file for the database.
 
-### `TERRAFORM_GITHUB_URL`
+### `TERRAFORM_GIT_URL`
 
 The URL for Google Terraform modules for ABFS.
 
-### `TERRAFORM_GITHUB_VERSION`
+### `TERRAFORM_GIT_VERSION`
 
 The sha1 for Google Terraform modules for ABFS.
 
@@ -92,11 +92,11 @@ These are as follows:
 -   `CLOUD_REGION`
     - The GCP project region. Important for bucket, registry paths used in pipelines.
 
--   `HORIZON_GITHUB_URL`
-    - The URL to the Horizon SDV GitHub repository.
+-   `HORIZON_GIT_URL`
+    - The URL to the Horizon SDV Git repository.
 
--   `HORIZON_GITHUB_BRANCH`
-    - The branch name the job will be configured for from `HORIZON_GITHUB_URL`.
+-   `HORIZON_GIT_BRANCH`
+    - The branch name the job will be configured for from `HORIZON_GIT_URL`.
 
 -   `JENKINS_SERVICE_ACCOUNT`
     - Service account to use for pipelines. Required to ensure correct roles and permissions for GCP resources.

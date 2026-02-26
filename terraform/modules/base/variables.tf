@@ -27,33 +27,33 @@ variable "sdv_sub_env_branches" {
   default     = {}
 }
 
-variable "github_auth_method" {
+variable "git_auth_method" {
   description = "Authentication method for Argo CD: 'app' or 'pat'."
   type        = string
 }
 
-variable "github_repo_owner" {
-  description = "Define the GitHub repository name"
+variable "git_repo_owner" {
+  description = "Git repository owner (user or organization name)"
   type        = string
 }
 
-variable "github_repo_name" {
-  description = "Define the GitHub repository name"
+variable "git_repo_name" {
+  description = "Git repository name"
   type        = string
 }
 
-variable "github_repo_branch" {
-  description = "Github repo branch"
+variable "git_repo_branch" {
+  description = "Git repository branch"
   type        = string
 }
 
-variable "github_env_name" {
-  description = "Define the GitHub environment name"
+variable "env_name" {
+  description = "Define the environment name"
   type        = string
 }
 
-variable "github_domain_name" {
-  description = "Define the GitHub domain name"
+variable "domain_name" {
+  description = "Define the domain name"
   type        = string
 }
 
@@ -279,7 +279,7 @@ variable "sdv_gcp_secrets_map" {
   type = map(object({
     secret_id        = string
     value            = string
-    use_github_value = bool
+    apply_value = bool
     gke_access = list(object({
       ns = string
       sa = string

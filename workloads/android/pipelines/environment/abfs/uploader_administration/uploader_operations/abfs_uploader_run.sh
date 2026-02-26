@@ -17,7 +17,7 @@
 function abfs_override_tf() {
   cat > main_override.tf <<EOL
 module "abfs-uploaders" {
-  source = "git::${TERRAFORM_GITHUB_URL}//modules/uploaders?ref=${TERRAFORM_GITHUB_VERSION}"
+  source = "git::${TERRAFORM_GIT_URL}//modules/uploaders?ref=${TERRAFORM_GIT_VERSION}"
 }
 EOL
 }
