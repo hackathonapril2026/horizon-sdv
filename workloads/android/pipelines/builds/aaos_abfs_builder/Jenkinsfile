@@ -242,10 +242,10 @@ pipeline {
                     export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     timeout "${GEMINI_AI_EXECUTION_TIMEOUT}"h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
+                    GEMINI_EXIT_CODE=$?
 
                     echo "Check artifacts create in gemini-assist"
                     ls -la ${GEMINI_ANALYSIS_PATH}/gemini-assist || true
-                    GEMINI_EXIT_CODE="$?"
 
                     # Restore order to cache/PV and workspace.
                     # Avoid gemini deafness and it applying changes, cleanup!
@@ -256,9 +256,16 @@ pipeline {
                     bash -c 'source \"${WORKSPACE}/workloads/common/agentic-ai/gemini/gemini_environment.sh\" && \
                              move_gemini_artifacts \"${GEMINI_ANALYSIS_PATH%/}\" \"${WORKSPACE}\"' || true
 
+                    find . -type f -name "headless*.json" -size 0 -delete
+
+                    # Fail stage if gemini-client-error.zip exists (CLI error even when exit code was 0)
+                    if [ -f "${GEMINI_ANALYSIS_PATH}/gemini-client-error.zip" ] || [ -f "${WORKSPACE}/gemini-client-error.zip" ]; then
+                      echo "ERROR: Gemini AI assistant reported errors (gemini-client-error.zip present)"
+                      GEMINI_EXIT_CODE=1
+                    fi
+
                     set -e
                     exit ${GEMINI_EXIT_CODE}
-                    find . -type f -name "headless*.json" -size 0 -delete
                   '''
                 }
                 archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
@@ -287,19 +294,26 @@ pipeline {
           steps {
             container(name: 'builder') {
               catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                script {
+                  env.AAOS_BUILD_STAGE_FAILED = (currentBuild.currentResult != 'SUCCESS') ? 'true' : 'false'
+                }
                 sh '''
-                  AAOS_LUNCH_TARGET="${AAOS_LUNCH_TARGET}" \
-                  AAOS_REVISION="${AAOS_REVISION}" \
-                  ANDROID_VERSION="${ANDROID_VERSION}" \
-                  ABFS_BUILDER="true" \
-                  ./workloads/android/pipelines/builds/aaos_builder/aaos_avd_sdk.sh || true
+                  if [ "${AAOS_BUILD_STAGE_FAILED}" != "true" ]; then
+                    AAOS_LUNCH_TARGET="${AAOS_LUNCH_TARGET}" \
+                    AAOS_REVISION="${AAOS_REVISION}" \
+                    ANDROID_VERSION="${ANDROID_VERSION}" \
+                    ABFS_BUILDER="true" \
+                    ./workloads/android/pipelines/builds/aaos_builder/aaos_avd_sdk.sh || true
+                  fi
 
+                  AAOS_LUNCH_TARGET="${AAOS_LUNCH_TARGET}" \
                   AAOS_ARTIFACT_ROOT_NAME="${ANDROID_BUILD_BUCKET_ROOT_NAME}" \
                   AAOS_ARTIFACT_STORAGE_SOLUTION="${AAOS_ARTIFACT_STORAGE_SOLUTION}" \
                   ABFS_BUILDER="true" \
                   STORAGE_BUCKET_DESTINATION="${STORAGE_BUCKET_DESTINATION}" \
                   STORAGE_LABELS="${STORAGE_LABELS}" \
                   ENABLE_GEMINI_AI_ASSISTANT="${ENABLE_GEMINI_AI_ASSISTANT}" \
+                  AAOS_BUILD_STAGE_FAILED="${AAOS_BUILD_STAGE_FAILED}" \
                   ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh
                 '''
                 archiveArtifacts artifacts: '*artifacts*.txt', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true

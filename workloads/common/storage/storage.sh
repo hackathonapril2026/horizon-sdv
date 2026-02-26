@@ -101,8 +101,6 @@ function gcs_bucket() {
                     echo "Copied ${file} to ${STORAGE_BUCKET_DESTINATION}"
                     echo "    gcloud storage ${copycmd} ${STORAGE_BUCKET_DESTINATION}/$(basename "$file") ." | tee -a "${ARTIFACT_SUMMARY}"
                 fi
-            else
-                echo "WARNING: File $file ignored!"
             fi
         done
     done

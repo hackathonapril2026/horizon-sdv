@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -29,6 +29,8 @@
 #  - AAOS_ARTIFACT_STORAGE_SOLUTION: the persistent storage location for
 #        artifacts (GCS_BUCKET default).
 #  - AAOS_ARTIFACT_ROOT_NAME: the name of the bucket to store artifacts.
+#  - AAOS_BUILD_STAGE_FAILED: when "true", OUT_DIR artifacts are not added to
+#        AAOS_ARTIFACT_LIST (used by storage when build failed but AI Review ran).
 #  - ANDROID_VERSION: the Android version (default: 14).
 #  - REPO_SYNC_JOBS: the number of parallel repo sync jobs to use Default: 3).
 #  - MAX_REPO_SYNC_JOBS: the maximum number of parallel repo sync jobs
@@ -209,8 +211,8 @@ if [ -d "${AAOS_CACHE_DIRECTORY}" ]; then
                     USAGE=$(df -h "${AAOS_CACHE_DIRECTORY}" | tail -1 | awk '{print "Used " $3 " of " $2}')
                     echo "WARNING: Insufficient disk space - ${USED_PERCENTAGE}% (${USAGE})"
 
-                    # List the oldest target directory
-                    OLDEST_DIR=$(find "${AAOS_CACHE_DIRECTORY}"/aaos_builds* -mindepth 1 -maxdepth 1 -type d -name 'out_sdv*' -exec ls -drt {} + | head -1)
+                    # List the oldest target directory (exclude current lunch target)
+                    OLDEST_DIR=$(find "${AAOS_CACHE_DIRECTORY}"/aaos_builds* -mindepth 1 -maxdepth 1 -type d -name 'out_sdv*' ! -name "out_sdv-${AAOS_LUNCH_TARGET}" -exec ls -drt {} + | head -1)
                     if [ -z "${OLDEST_DIR}" ]; then
                         echo "No further target directories to clean up."
                         break
@@ -299,10 +301,10 @@ declare -a AAOS_ARTIFACT_LIST=(
     "${AAOS_BUILD_LOG_FILE}"
 )
 
-# Gemini AI assistant: used to determine storage
+# Gemini AI assistant: only upload Gemini artifacts when build failed (AI Review ran)
 ENABLE_GEMINI_AI_ASSISTANT=${ENABLE_GEMINI_AI_ASSISTANT:-false}
 
-if [[ "${ENABLE_GEMINI_AI_ASSISTANT}" == "true" ]]; then
+if [[ "${ENABLE_GEMINI_AI_ASSISTANT}" == "true" ]] && [[ "${AAOS_BUILD_STAGE_FAILED}" == "true" ]]; then
     AAOS_ARTIFACT_LIST+=(
       "${ORIG_WORKSPACE}/gemini-assist/"
       "${ORIG_WORKSPACE}/*.json"
@@ -327,11 +329,13 @@ case "${AAOS_LUNCH_TARGET}" in
         # FIXME: we can build full flashable image but may require special
         # permissions, for now host the individual parts.
         # ${VERSION}-${DATE}-rpi5.img # rpi5-mkimg.sh
-        AAOS_ARTIFACT_LIST+=(
-            "${OUT_DIR}/target/product/${AAOS_ARCH}/boot.img"
-            "${OUT_DIR}/target/product/${AAOS_ARCH}/system.img"
-            "${OUT_DIR}/target/product/${AAOS_ARCH}/vendor.img"
-        )
+        if [[ "${AAOS_BUILD_STAGE_FAILED}" != "true" ]]; then
+            AAOS_ARTIFACT_LIST+=(
+                "${OUT_DIR}/target/product/${AAOS_ARCH}/boot.img"
+                "${OUT_DIR}/target/product/${AAOS_ARCH}/system.img"
+                "${OUT_DIR}/target/product/${AAOS_ARCH}/vendor.img"
+            )
+        fi
 
         case "${AAOS_LUNCH_TARGET}" in
             # Download the RPi manifest if we are building for an RPi device.
@@ -380,12 +384,14 @@ case "${AAOS_LUNCH_TARGET}" in
         AAOS_BUILD_CTS="false"
         AAOS_MAKE_CMDLINE="m -j${AAOS_PARALLEL_BUILD_JOBS}&& m emu_img_zip -j${AAOS_PARALLEL_BUILD_JOBS}&& m sbom -j${AAOS_PARALLEL_BUILD_JOBS}"
         # Newer versions, sbom is under SOONG
-        AAOS_ARTIFACT_LIST+=(
-            "${OUT_DIR}/soong/sbom/sdk_car_${AAOS_ARCH}/sbom.spdx.json"
-            "${OUT_DIR}/target/product/emulator_car64_${AAOS_ARCH}/sbom.spdx.json"
-            "${OUT_DIR}/target/product/emulator_car64_${AAOS_ARCH}/${AAOS_SDK_SYSTEM_IMAGE_PREFIX}*.zip"
-            "${OUT_DIR}/target/product/emulator_car64_${AAOS_ARCH}/${AAOS_SDK_ADDON_FILE}"
-        )
+        if [[ "${AAOS_BUILD_STAGE_FAILED}" != "true" ]]; then
+            AAOS_ARTIFACT_LIST+=(
+                "${OUT_DIR}/soong/sbom/sdk_car_${AAOS_ARCH}/sbom.spdx.json"
+                "${OUT_DIR}/target/product/emulator_car64_${AAOS_ARCH}/sbom.spdx.json"
+                "${OUT_DIR}/target/product/emulator_car64_${AAOS_ARCH}/${AAOS_SDK_SYSTEM_IMAGE_PREFIX}*.zip"
+                "${OUT_DIR}/target/product/emulator_car64_${AAOS_ARCH}/${AAOS_SDK_ADDON_FILE}"
+            )
+        fi
         POST_STORAGE_COMMANDS+=(
             "rm -f devices.xml"
             "rm -f ${AAOS_SDK_ADDON_FILE}"
@@ -414,14 +420,18 @@ case "${AAOS_LUNCH_TARGET}" in
   
             # Always build aosp_cf and then CTS.
             AAOS_MAKE_CMDLINE="m cts -j ${threads}"
-            AAOS_ARTIFACT_LIST+=("${OUT_DIR}/host/linux-x86/cts/android-cts.zip")
+            if [[ "${AAOS_BUILD_STAGE_FAILED}" != "true" ]]; then
+                AAOS_ARTIFACT_LIST+=("${OUT_DIR}/host/linux-x86/cts/android-cts.zip")
+            fi
         else
-            AAOS_ARTIFACT_LIST+=(
-                "${OUT_DIR}/dist/cvd-host_package.tar.gz"
-                "${OUT_DIR}/dist/sbom/sbom.spdx.json"
-                "${OUT_DIR}/dist/aosp_cf_${AAOS_ARCH}_auto-img*.zip"
-                "${WIFI_APK_NAME}"
-            )
+            if [[ "${AAOS_BUILD_STAGE_FAILED}" != "true" ]]; then
+                AAOS_ARTIFACT_LIST+=(
+                    "${OUT_DIR}/dist/cvd-host_package.tar.gz"
+                    "${OUT_DIR}/dist/sbom/sbom.spdx.json"
+                    "${OUT_DIR}/dist/aosp_cf_${AAOS_ARCH}_auto-img*.zip"
+                    "${WIFI_APK_NAME}"
+                )
+            fi
         fi
         POST_STORAGE_COMMANDS+=(
             "rm -f ${WIFI_APK_NAME}"
@@ -429,9 +439,11 @@ case "${AAOS_LUNCH_TARGET}" in
         ;;
     *tangorpro_car*)
         AAOS_BUILD_CTS="false"
-        AAOS_ARTIFACT_LIST+=(
-            "${OUT_DIR}.tgz"
-        )
+        if [[ "${AAOS_BUILD_STAGE_FAILED}" != "true" ]]; then
+            AAOS_ARTIFACT_LIST+=(
+                "${OUT_DIR}.tgz"
+            )
+        fi
         AAOS_MAKE_CMDLINE="m -j${AAOS_PARALLEL_BUILD_JOBS} && m android.hardware.automotive.vehicle@2.0-default-service android.hardware.automotive.audiocontrol-service.example -j${AAOS_PARALLEL_BUILD_JOBS}"
         # Pixel Tablet binaries for Android ap1a/ap2a/ap3a/ap4a/bp1a
         case "${AAOS_LUNCH_TARGET}" in
