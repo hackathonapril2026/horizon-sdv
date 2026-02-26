@@ -23,7 +23,7 @@ pipelineJob('Utilities/Storage/GCS/Object - Add Metadata') {
       name('URL_PATH')
       defaultValue('')
       description('''<p>path to the desired object - e.g. gs://bucketname/path/objectname)
-      <br>or path to folder (ending with / or /*) - e.g. gs://bucketname/path/</p>''')
+      <br>or path to folder (can contain any number of wildcard characters) - e.g. gs://bucketname/path/ or gs://bucketname/subpath/*x86*</p>''')
       trim(true)
     }
     stringParam {

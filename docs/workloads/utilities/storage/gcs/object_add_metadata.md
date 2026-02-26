@@ -25,7 +25,7 @@ Path to the desired object in GCS (e.g. `gs://bucketname/path/objectname`)
 
 or
 
-Path to desired folder in GCS (ending with / or /*) (e.g. `gs://bucketname/path/`)
+Path to desired folder - can contain any number of wildcard characters (e.g. `gs://bucketname/path/` or `gs://bucketname/subpath/*x86*`)
 
 
 ### `KEYVALUE_PAIRS`

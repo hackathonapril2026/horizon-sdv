@@ -22,7 +22,7 @@ pipelineJob('Utilities/Storage/GCS/Filtered Objects - Delete') {
     stringParam {
       name('BUCKET_PATH')
       defaultValue('')
-      description('''<p>path to query (ending with / or /*) <br>e.g. gs://bucketname/path/*</p>''')
+      description('''<p>path to query (can contain any number of wildcard characters) <br>e.g. gs://bucketname/path/ or gs://bucketname/subpath/*x86*</p>''')
       trim(true)
     }
     choiceParam {

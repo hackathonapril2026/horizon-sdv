@@ -22,7 +22,7 @@ Run the `Jenkins → Utilities → Docker Image Template` to create a container 
 
 ### `BUCKET_PATH`
 
-Path to desired folder (ending with / or /*) (e.g. `gs://bucketname/path/`)
+Path to desired folder - can contain any number of wildcard characters (e.g. `gs://bucketname/path/` or `gs://bucketname/subpath/*x86*`)
 
 ### `FILTER_TYPE`
 Type of filtering to be done: Specific Metadata, Any Metadata, No Metadata
