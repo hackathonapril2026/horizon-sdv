@@ -15,16 +15,32 @@
 # limitations under the License.
 
 # Description:
-# Single Gemini analysis script: runs one prompt (single) or 2–3 prompts (sequenced with
-# context chaining) depending on how many prompt files are set. One prompt file → single
-# run; two or three → sequenced (order matters; do not reorder). When all are unset,
-# default AAOS three-step paths are used (Argo ai-review). Requires jq for extraction.
+# Runs Gemini CLI analysis for build failure triage, RCA, and proposed fixes.
+#
+# Modes:
+#   Single:  One prompt file (GEMINI_PROMPT_FILE) → single Gemini run.
+#   Sequenced: Two or three prompt files → multi-step analysis with context chaining.
+#     Step 1 output is appended to step 2 prompt; step 2 output to step 3. Order matters.
+#
+# Default prompts (when GEMINI_PROMPT_FILE* are unset):
+#   Step 1: Triage – parse build log, identify first fatal error.
+#   Step 2: RCA – root cause analysis with dependency graph mapping.
+#   Step 3: Fixes – generate proposed patches in gemini-assist/.
+#
+# Output:
+#   - headless_output*.json: Raw Gemini API responses.
+#   - step*_output.md: Extracted markdown from each step (sequenced mode).
+#   - gemini-assist/: Proposed fixes (step 3) and step outputs; archived by Jenkins.
+#
+# Requires: jq (for extracting text from JSON responses).
+# Environment: See gemini_environment.sh for GEMINI_* variables.
 #
 set -o pipefail
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
 source "${SCRIPT_DIR}"/gemini_environment.sh "$0"
 
+# Default AAOS three-step prompts (used when GEMINI_PROMPT_FILE* are unset)
 REPO_ROOT="${REPO_ROOT:-/workspace}"
 DEFAULT_PROMPT_DIR="${REPO_ROOT}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced"
 DEFAULT_P1="${DEFAULT_PROMPT_DIR}/build_prompt_step1_triage.txt"
@@ -33,6 +49,7 @@ DEFAULT_P3="${DEFAULT_PROMPT_DIR}/build_prompt_step3_fixes.txt"
 
 RESULT=0
 
+# If GEMINI_PROMPT_FILE* contains a file path, base64-encode it (for Jenkins parameter passing).
 normalize_prompt_var() {
     local var_name="$1"
     local val="${!var_name:-}"
@@ -42,6 +59,9 @@ normalize_prompt_var() {
     fi
 }
 
+# Resolve prompt spec to a readable file path.
+#   spec: File path, or base64-encoded prompt content.
+#   Returns: Path to prompt file, or empty if invalid.
 resolve_prompt_to_file() {
     local spec="$1"
     local out_name="$2"
@@ -54,9 +74,12 @@ resolve_prompt_to_file() {
     rm -f "${decoded}"; echo ""; return 0
 }
 
+# Extract the latest Gemini output to a markdown file.
+#   Uses the most recent headless_output*.json; tries jq to get text, falls back to raw tail.
 extract_last_output_to() {
     local out_file="$1"
     local latest=""
+    # Find the most recent headless_output*.json (by mtime)
     for f in headless_output*.json; do
         [ -f "$f" ] || continue
         if [ -z "$latest" ] || [ "$f" -nt "$latest" ]; then latest="$f"; fi
@@ -66,6 +89,7 @@ extract_last_output_to() {
         echo "(Step output missing)" > "${out_file}"; return 1
     fi
     if command -v jq >/dev/null 2>&1; then
+        # Try single-object format first, then streaming array format
         jq -r '.candidates[0].content.parts[0].text // .outputText // .text // .result // empty' "${latest}" 2>/dev/null | head -c 500000 > "${out_file}"
         [ ! -s "${out_file}" ] && jq -rs '[.[] | .candidates[0].content.parts[0].text? // .outputText? // .text? // empty] | add // empty' "${latest}" 2>/dev/null | head -c 500000 > "${out_file}"
     fi
@@ -77,7 +101,9 @@ extract_last_output_to() {
     return 0
 }
 
-# Run one prompt: cat prompt file to CLI, tee to JSON, move artifacts. Uses global GEMINI_*.
+# Run a single Gemini prompt: pipe prompt to CLI, capture JSON, handle artifacts.
+#   If Gemini creates gemini*.md in cwd but gemini-assist/ doesn't exist, moves them there.
+#   On failure, archives gemini-client-error.zip for debugging.
 run_one_prompt() {
     local prompt_file="$1"
     local out_json="${2:-${GEMINI_OUTPUT_FILE_NAME}}"
@@ -87,6 +113,7 @@ run_one_prompt() {
     RESULT=${PIPESTATUS[1]}
     if [ "${RESULT}" -eq 0 ]; then
         echo -e "${GREEN}Completed analysis using ${prompt_file}${NC}"
+        # If Gemini wrote gemini*.md to cwd but gemini-assist/ doesn't exist, create it and move files
         if [ ! -d "${GEMINI_ARTIFACT_PATH}" ]; then
             if compgen -G "${GEMINI_ARTIFACT_FILES_WILDCARD}" > /dev/null; then
                 mkdir -p "${GEMINI_ARTIFACT_PATH}"
@@ -96,6 +123,7 @@ run_one_prompt() {
             fi
         fi
     fi
+    # On failure, archive client error JSON for debugging (workspace and GEMINI_ANALYSIS_PATH)
     if [ "${RESULT}" -ne 0 ] && compgen -G "/tmp/gemini-client-error-*.json" > /dev/null; then
         zip -j /tmp/gemini-client-error.zip /tmp/gemini-client-error-*.json 2>/dev/null || true
         cp /tmp/gemini-client-error.zip "${WORKSPACE}"/gemini-client-error.zip 2>/dev/null || true
@@ -107,6 +135,7 @@ run_one_prompt() {
     return "${RESULT}"
 }
 
+# Resolve prompt files: use env vars or fall back to default AAOS prompts
 USE_DEFAULT_PROMPTS=0
 [ -z "${GEMINI_PROMPT_FILE:-}" ] && USE_DEFAULT_PROMPTS=1
 normalize_prompt_var GEMINI_PROMPT_FILE
@@ -126,10 +155,12 @@ p3_file="$(resolve_prompt_to_file "${GEMINI_PROMPT_FILE_3}" "step3_prompt.txt")"
 [ -z "$p3_file" ] && [ "${USE_DEFAULT_PROMPTS}" -eq 1 ] && p3_file="${DEFAULT_P3}"
 
 if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${p3_file}" ]; then
-    # Sequenced: 2 or 3 steps with context chaining (order matters; do not reorder)
+    # --- Sequenced mode: 2 or 3 steps with context chaining ---
+    # Step 1: Triage
     run_one_prompt "${p1_file}" "${GEMINI_OUTPUT_FILE_NAME}" || { RESULT=$?; exit "${RESULT}"; }
     extract_last_output_to "step1_output.md" || true
 
+    # Step 2: RCA (with step 1 output as context)
     if [ -n "${p2_file}" ] && [ -f "${p2_file}" ]; then
         composed="step2_composed.txt"
         { cat "${p2_file}"; echo ""; echo "---"; echo "## Context from previous step"; echo ""; cat step1_output.md 2>/dev/null || true; } > "${composed}"
@@ -137,6 +168,7 @@ if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${
         extract_last_output_to "step2_output.md" || true
     fi
 
+    # Step 3: Proposed fixes (with step 2 or step 1 output as context)
     if [ -n "${p3_file}" ] && [ -f "${p3_file}" ]; then
         composed="step3_composed.txt"
         if [ -f step2_output.md ]; then ctx=step2_output.md; else ctx=step1_output.md; fi
@@ -145,7 +177,7 @@ if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${
         extract_last_output_to "step3_output.md" || true
     fi
 
-    # Copy step markdown into gemini-assist so storage/artifact list can archive them
+    # Copy step outputs into gemini-assist/ so Jenkins archiveArtifacts and storage can find them
     dest_dir="${GEMINI_ARTIFACT_PATH:-gemini-assist}"
     if [[ "$dest_dir" != /* ]]; then dest_dir="${PWD}/${dest_dir}"; fi
     mkdir -p "${dest_dir}"
@@ -155,7 +187,7 @@ if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${
 
     [ -n "${GEMINI_ANALYSIS_PATH:-}" ] && [ -d "${GEMINI_ARTIFACT_PATH:-gemini-assist}" ] && echo -e "${GREEN}Sequenced analysis complete; artifacts in ${GEMINI_ARTIFACT_PATH:-gemini-assist}${NC}"
 else
-    # Single prompt
+    # --- Single prompt mode ---
     run_one_prompt "${p1_file}" || RESULT=$?
 fi
 
