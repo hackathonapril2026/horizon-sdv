@@ -193,9 +193,12 @@ module "base" {
   sdv_openbsw_build_node_pool_machine_type   = "c2d-highcpu-8"
   sdv_openbsw_build_node_pool_max_node_count = 20
 
+  sdv_abfs_build_node_pool_version = var.sdv_abfs_build_node_pool_version
+  sdv_cluster_version              = var.sdv_cluster_version
+
   env_name         = var.sdv_env_name
   domain_name      = var.sdv_root_domain
-  git_repo_branch         = var.sdv_git_repo_branch
+  git_repo_branch      = var.sdv_git_repo_branch
   gcp_backend_bucket_name = var.sdv_gcp_backend_bucket
 
   sdv_network_egress_router_name = "sdv-egress-internet"

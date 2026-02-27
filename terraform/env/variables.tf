@@ -226,6 +226,15 @@ variable "sdv_sub_env_configs" {
     error_message = "Sub-env manual_secrets values must not be 'Change_Me_123' and must meet the password policy (12+ chars, uppercase, lowercase, number, symbol)."
   }
 }
+variable "sdv_abfs_build_node_pool_version" {
+  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the node pool to this GKE version."
+  type        = string
+}
+
+variable "sdv_cluster_version" {
+  description = "GKE cluster control plane version (e.g. 1.33.5-gke.2172001). Replaces release_channel so ABFS node pool can set auto_upgrade = false for CASFS kernel. Set to current master version when migrating."
+  type        = string
+}
 
 variable "sdv_enable_network_policies" {
   description = "Enable network policies for all workloads. When disabled, all network policies will be removed. Default is enabled."

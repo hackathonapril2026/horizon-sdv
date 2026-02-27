@@ -22,6 +22,11 @@ variable "cluster_name" {
   type        = string
 }
 
+variable "cluster_version" {
+  description = "GKE cluster control plane version (e.g. 1.33.5-gke.2172001). Used when not using release_channel; pins the cluster and allows node pools to set auto_upgrade = false."
+  type        = string
+}
+
 variable "node_pool_name" {
   description = "Name of the cluster node pool"
   type        = string
@@ -79,6 +84,11 @@ variable "abfs_build_node_pool_max_node_count" {
   description = "Number max of nodes for the ABFS build node pool"
   type        = number
   default     = 3
+}
+
+variable "abfs_build_node_pool_version" {
+  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the node pool to this GKE version."
+  type        = string
 }
 
 variable "openbsw_build_node_pool_name" {

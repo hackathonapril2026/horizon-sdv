@@ -54,10 +54,9 @@ resource "google_container_cluster" "sdv_cluster" {
     enabled = true
   }
 
-  # Release channel feature, which provide control over automatic upgrades of GKE clusters.
-  release_channel {
-    channel = "STABLE"
-  }
+  # Explicit cluster version (cluster must be unenrolled from release channel first: gcloud container clusters update CLUSTER --release-channel=None --zone=ZONE).
+  # Required so the ABFS node pool can set auto_upgrade = false for CASFS kernel pin.
+  min_master_version = var.cluster_version
 
   # The maintenance policy to use for the cluster - when updates can occur
   maintenance_policy {
@@ -261,6 +260,7 @@ resource "google_container_node_pool" "sdv_abfs_build_node_pool" {
   name           = var.abfs_build_node_pool_name
   location       = var.location
   cluster        = google_container_cluster.sdv_cluster.name
+  version        = var.abfs_build_node_pool_version
   node_count     = var.abfs_build_node_pool_node_count
   node_locations = var.node_locations
   node_config {
@@ -300,6 +300,11 @@ resource "google_container_node_pool" "sdv_abfs_build_node_pool" {
     max_node_count = var.abfs_build_node_pool_max_node_count
   }
 
+  # Block auto-upgrade so pool stays on pinned version (CASFS kernel module compatibility).
+  management {
+    auto_repair  = true
+    auto_upgrade = false
+  }
 }
 
 resource "google_container_node_pool" "sdv_openbsw_build_node_pool" {

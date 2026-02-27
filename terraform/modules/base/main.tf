@@ -133,6 +133,7 @@ module "sdv_gke_cluster" {
 
   project_id      = data.google_project.project.project_id
   cluster_name    = var.sdv_cluster_name
+  cluster_version = var.sdv_cluster_version
   location        = var.sdv_location
   network         = var.sdv_network
   subnetwork      = var.sdv_subnetwork
@@ -157,6 +158,7 @@ module "sdv_gke_cluster" {
   abfs_build_node_pool_machine_type   = var.sdv_abfs_build_node_pool_machine_type
   abfs_build_node_pool_min_node_count = var.sdv_abfs_build_node_pool_min_node_count
   abfs_build_node_pool_max_node_count = var.sdv_abfs_build_node_pool_max_node_count
+  abfs_build_node_pool_version = var.sdv_abfs_build_node_pool_version
 
   # OpenBSW node pool configuration
   openbsw_build_node_pool_name           = var.sdv_openbsw_build_node_pool_name

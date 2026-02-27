@@ -102,6 +102,11 @@ variable "sdv_cluster_name" {
   type        = string
 }
 
+variable "sdv_cluster_version" {
+  description = "GKE cluster control plane version (e.g. 1.33.5-gke.2172001). Replaces release_channel so node pools can set auto_upgrade = false (e.g. ABFS for CASFS kernel)."
+  type        = string
+}
+
 variable "sdv_cluster_node_pool_name" {
   description = "Name of the cluster node pool"
   type        = string
@@ -225,6 +230,11 @@ variable "sdv_abfs_build_node_pool_max_node_count" {
   description = "Number of max of nodes for the build node pool"
   type        = number
   default     = 20
+}
+
+variable "sdv_abfs_build_node_pool_version" {
+  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the node pool to this GKE version."
+  type        = string
 }
 
 variable "sdv_openbsw_build_node_pool_name" {

@@ -70,6 +70,12 @@ sdv_keycloak_horizon_admin_password = "Change_Me_123"
 # Optional Overrides
 enable_arm64 = true
 
+# GKE cluster: explicit version (replaces release_channel; set to current master version when migrating)
+sdv_cluster_version = "1.33.5-gke.2172001"
+
+# ABFS build node pool: pin GKE version for CASFS kernel compatibility (auto_upgrade = false on this pool only)
+sdv_abfs_build_node_pool_version = "1.32.7-gke.1079000"
+
 # ========================================
 # Network Policies Configuration
 # ========================================
