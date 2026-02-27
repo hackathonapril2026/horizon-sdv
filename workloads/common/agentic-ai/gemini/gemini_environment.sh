@@ -54,9 +54,17 @@ GEMINI_PREVIEW_FEATURES=${GEMINI_PREVIEW_FEATURES:-false}
 GEMINI_LOCATION_GLOBAL=${GEMINI_LOCATION_GLOBAL:-false}
 
 # Workspace and artifact storage paths
-if [ -z "${WORKSPACE}" ]; then
+if [ -z "${WORKSPACE:-}" ]; then
     WORKSPACE="${HOME}"
 fi
+
+# Colours for logging (define before first use so sourced under set -u is safe).
+GREEN='\033[1;32m'
+# shellcheck disable=SC2034
+ORANGE='\033[1;33m'
+# shellcheck disable=SC2034
+RED='\033[1;31m'
+NC='\033[0m'
 
 # Options that must be env variables for gemini cli to operate.
 export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
@@ -75,14 +83,6 @@ fi
 # shellcheck disable=SC2034
 BUILD_NUMBER=${BUILD_NUMBER:-00}
 JOB_NAME=${JOB_NAME:-aaos}
-
-# Colours for logging.
-GREEN='\033[1;32m'
-# shellcheck disable=SC2034
-ORANGE='\033[1;33m'
-# shellcheck disable=SC2034
-RED='\033[1;31m'
-NC='\033[0m'
 
 # Declare artifact array.
 declare -a GEMINI_ARTIFACT_LIST=()
