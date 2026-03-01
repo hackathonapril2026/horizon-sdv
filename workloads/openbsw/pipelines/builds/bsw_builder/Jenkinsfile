@@ -375,16 +375,14 @@ pipeline {
           }
           steps {
             container(name: 'builder') {
-              maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
-                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                  sh '''
-                    set +x
-                    export REPO_ROOT="${WORKSPACE}"
-                    export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
-                    [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
-                    export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
-                    export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                    export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
+              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                sh '''
+                  set +x
+                  export REPO_ROOT="${WORKSPACE}"
+                  export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
+                  [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                  export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
+                  export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     BSW_PROMPT_DIR="${WORKSPACE}/workloads/openbsw/pipelines/builds/bsw_builder/prompt/sequenced"
                     export GEMINI_PROMPT_FILE="${BSW_PROMPT_DIR}/build_prompt_step1_triage.txt"
                     export GEMINI_PROMPT_FILE_2="${BSW_PROMPT_DIR}/build_prompt_step2_rca.txt"
@@ -401,7 +399,6 @@ pipeline {
                     archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
                   }
                 }
-              }
             }
           }
         }

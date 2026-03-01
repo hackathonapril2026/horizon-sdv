@@ -160,11 +160,6 @@ pipelineJob('Android/Builds/AAOS Builder') {
       choices(['1', '2', '4', '8'])
     }
 
-    nonStoredPassword {
-      name('GEMINI_API_KEY')
-      description('''<p>Optional API key.</code>.</p>''')
-    }
-
     separator {
       name('AOSP Mirror Parameters')
       sectionHeader('AOSP Mirror Parameters')

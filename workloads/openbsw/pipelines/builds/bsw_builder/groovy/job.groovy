@@ -304,11 +304,6 @@ pipelineJob('OpenBSW/Builds/BSW Builder') {
       trim(true)
     }
 
-    nonStoredPassword {
-      name('GEMINI_API_KEY')
-      description('''<p>Optional API key.</code>.</p>''')
-    }
-
     separator {
       name('Storage Options')
       sectionHeader('Storage Options')

@@ -281,23 +281,21 @@ pipeline {
           }
           steps {
             container(name: 'builder') {
-              maskPasswords(varPasswordPairs: [[var: 'GEMINI_API_KEY']], varMaskRegexes: []) {
-                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-                  sh '''
-                    set +ex
-                    export GEMINI_ANALYSIS_PATH="/aaos-cache/aaos_builds"
-                    echo "Analysis path: ${GEMINI_ANALYSIS_PATH}"
-                    # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
-                    cp -f aaos-build*.* "${GEMINI_ANALYSIS_PATH%/}/" || true
-                    cd "${GEMINI_ANALYSIS_PATH%/}" || true
-                    export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step1_triage.txt"
-                    export GEMINI_PROMPT_FILE_2="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step2_rca.txt"
-                    export GEMINI_PROMPT_FILE_3="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step3_fixes.txt"
-                    export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
-                    [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
-                    export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
-                    export GEMINI_API_KEY="${GEMINI_API_KEY}"
-                    export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
+              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                sh '''
+                  set +ex
+                  export GEMINI_ANALYSIS_PATH="/aaos-cache/aaos_builds"
+                  echo "Analysis path: ${GEMINI_ANALYSIS_PATH}"
+                  # Copy artifacts so Gemini can analyse the source in situ (avoid workspace security issues).
+                  cp -f aaos-build*.* "${GEMINI_ANALYSIS_PATH%/}/" || true
+                  cd "${GEMINI_ANALYSIS_PATH%/}" || true
+                  export GEMINI_PROMPT_FILE="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step1_triage.txt"
+                  export GEMINI_PROMPT_FILE_2="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step2_rca.txt"
+                  export GEMINI_PROMPT_FILE_3="${WORKSPACE}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced/build_prompt_step3_fixes.txt"
+                  export GEMINI_PREVIEW_FEATURES="${GEMINI_PREVIEW_FEATURES}"
+                  [ "$GEMINI_LOCATION_GLOBAL" = "true" ] && export GOOGLE_CLOUD_LOCATION="global" || export GOOGLE_CLOUD_LOCATION="${CLOUD_REGION}"
+                  export GOOGLE_CLOUD_PROJECT="${CLOUD_PROJECT}"
+                  export GEMINI_COMMAND_LINE="${GEMINI_COMMAND_LINE}"
                     "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_initialise.sh
                     timeout "${GEMINI_AI_EXECUTION_TIMEOUT}"h "${WORKSPACE}"/workloads/common/agentic-ai/gemini/gemini_analysis.sh
                     GEMINI_EXIT_CODE=$?
@@ -325,13 +323,12 @@ pipeline {
                     set -e
                     exit ${GEMINI_EXIT_CODE}
                   '''
-                }
-                archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: false
-                script {
-                  if (fileExists('gemini-client-error.zip')) {
-                    archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
-                  }
+              }
+              archiveArtifacts artifacts: 'gemini-assist/*', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
+              archiveArtifacts artifacts: 'headless_output*.json', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: false
+              script {
+                if (fileExists('gemini-client-error.zip')) {
+                  archiveArtifacts artifacts: 'gemini-client-error.zip', followSymlinks: false, onlyIfSuccessful: false, allowEmptyArchive: true
                 }
               }
             }

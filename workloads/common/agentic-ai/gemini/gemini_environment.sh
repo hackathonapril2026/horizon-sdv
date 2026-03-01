@@ -25,7 +25,6 @@
 #   GEMINI_ARTIFACT_ROOT_NAME: Storage URL
 #
 #   Optional:
-#   GEMINI_API_KEY: Android AI Studio or project API key. Default Vertex AI.
 #   GOOGLE_GENAI_USE_VERTEXAI: Use Vertex AI (default: true)
 #   GEMINI_PROMPT_FILE: AI prompt file for use with AI assistant. If undefined,
 #     default version in repo will be used.
@@ -67,17 +66,9 @@ RED='\033[1;31m'
 NC='\033[0m'
 
 # Options that must be env variables for gemini cli to operate.
+export GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI:-True}
 export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
 export GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-}
-export GEMINI_API_KEY=${GEMINI_API_KEY:-}
-export GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI:-True}
-
-if [ -n "${GEMINI_API_KEY}" ]; then
-    echo -e "${GREEN}Using GEMINI_API_KEY${NC}"
-else
-    echo -e "${GREEN}Unset GEMINI_API_KEY${NC}"
-    unset GEMINI_API_KEY
-fi
 
 # Store BUILD_NUMBER and JOB_NAME for path in storage.
 # shellcheck disable=SC2034

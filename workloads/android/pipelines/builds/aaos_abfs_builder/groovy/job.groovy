@@ -222,11 +222,6 @@ git fetch https://android.googlesource.com/platform/build/soong refs/changes/92/
       choices(['1', '2', '4', '8'])
     }
 
-    nonStoredPassword {
-      name('GEMINI_API_KEY')
-      description('''<p>Optional API key.</code>.</p>''')
-    }
-
     separator {
       name('Gerrit Changeset Options')
       sectionHeader('Gerrit Changeset Options')

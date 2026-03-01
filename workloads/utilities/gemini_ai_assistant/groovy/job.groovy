@@ -78,11 +78,6 @@ pipelineJob('Utilities/Gemini AI Assistant') {
         <p><b>Note:</b> Prompts are piped via <b>stdin</b> and output is redirected to a JSON file.</p>''')
       trim(true)
     }
-
-    nonStoredPassword {
-      name('GEMINI_API_KEY')
-      description('''<p>Optional API key.</code>.</p>''')
-    }
   }
 
   logRotator {

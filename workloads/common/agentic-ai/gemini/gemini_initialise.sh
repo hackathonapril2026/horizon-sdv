@@ -17,7 +17,7 @@
 # Description:
 # Initialise / update gemini-cli.
 #
-# Note: only GEMINI_API_KEY or Vertex AI non-interactive mode.
+# Note: Vertex AI non-interactive mode only.
 #
 
 # Include common functions and variables.

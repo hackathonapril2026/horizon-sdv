@@ -229,11 +229,6 @@ e.g.<br/>gs://${ANDROID_BUILD_BUCKET_ROOT_NAME}/Android/Builds/AAOS_Builder/&lt;
       trim(true)
     }
 
-    nonStoredPassword {
-      name('GEMINI_API_KEY')
-      description('''<p>Optional API key.</code>.</p>''')
-    }
-
     separator {
       name('Agentic AI: Storage Options')
       sectionHeader('Agentic AI: Storage Options')

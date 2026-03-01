@@ -162,10 +162,6 @@ Set the maximum duration for the Gemini AI assistant.
 * Prevents jobs from hanging indefinitely.
 * Automatically terminates runaway processes to save build resources.
 
-### `GEMINI_API_KEY`
-
-Optional API Key to authenticate with Google AI services.
-
 ### `AAOS_ARTIFACT_STORAGE_SOLUTION`
 
 Define storage solution used to push artifacts.

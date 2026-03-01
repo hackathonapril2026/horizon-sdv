@@ -9,7 +9,6 @@ Jenkins job that runs the Gemini AI assistant CLI against user-provided artifact
 - **GEMINI_PROMPT_FILE_2** (optional) – Step 2 prompt file (upload). For sequenced runs; when set with step 1, analysis runs in two or three steps with context chaining (order matters).
 - **GEMINI_PROMPT_FILE_3** (optional) – Step 3 prompt file (upload). For sequenced runs; when set with step 1 (and optionally step 2), analysis runs in three steps.
 - **GEMINI_COMMAND_LINE** – Full Gemini CLI invocation (e.g. `gemini --yolo --output-format json`). To pin the model and avoid auto-routing to preview-only models, add `--model <model name>` (e.g. `--model gemini-2.5-pro`).
-- **GEMINI_API_KEY** – Optional API key for Gemini.
 
 Prompts are provided only via upload; there are no workspace path parameters.
 
