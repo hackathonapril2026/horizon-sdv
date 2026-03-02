@@ -196,9 +196,9 @@ module "base" {
   sdv_abfs_build_node_pool_version = var.sdv_abfs_build_node_pool_version
   sdv_cluster_version              = var.sdv_cluster_version
 
-  env_name         = var.sdv_env_name
-  domain_name      = var.sdv_root_domain
-  git_repo_branch      = var.sdv_git_repo_branch
+  env_name                = var.sdv_env_name
+  domain_name             = var.sdv_root_domain
+  git_repo_branch         = var.sdv_git_repo_branch
   gcp_backend_bucket_name = var.sdv_gcp_backend_bucket
 
   sdv_network_egress_router_name = "sdv-egress-internet"
@@ -222,188 +222,188 @@ module "base" {
   #
   sdv_wi_service_accounts = merge(
     {
-    sa1 = {
-      account_id   = "gke-jenkins-sa"
-      display_name = "jenkins SA"
-      description  = "the deployment of jenkins in GKE cluster makes use of this account through WIF"
+      sa1 = {
+        account_id   = "gke-jenkins-sa"
+        display_name = "jenkins SA"
+        description  = "the deployment of jenkins in GKE cluster makes use of this account through WIF"
 
-      gke_sas = [
-        {
-          gke_ns = "jenkins"
-          gke_sa = "jenkins-sa"
-        },
-        {
-          gke_ns = "jenkins"
-          gke_sa = "jenkins"
-        }
-      ]
+        gke_sas = [
+          {
+            gke_ns = "jenkins"
+            gke_sa = "jenkins-sa"
+          },
+          {
+            gke_ns = "jenkins"
+            gke_sa = "jenkins"
+          }
+        ]
 
-      roles = toset([
-        "roles/storage.objectUser",
-        "roles/artifactregistry.writer",
-        "roles/secretmanager.secretAccessor",
-        "roles/iam.serviceAccountTokenCreator",
-        "roles/container.admin",
-        "roles/iap.tunnelResourceAccessor",
-        "roles/iam.serviceAccountUser",
-        "roles/compute.instanceAdmin.v1",
-        "roles/workstations.admin",
-        "roles/storage.bucketViewer",
-        "roles/spanner.admin",
-        "roles/logging.admin",
-        "roles/editor",
-        "roles/iam.serviceAccountAdmin",
-        "roles/resourcemanager.projectIamAdmin"
-      ])
-    },
-    sa2 = {
-      account_id   = "gke-argocd-sa"
-      display_name = "gke-argocd SA"
-      description  = "argocd/argocd-sa in GKE cluster makes use of this account through WI"
+        roles = toset([
+          "roles/storage.objectUser",
+          "roles/artifactregistry.writer",
+          "roles/secretmanager.secretAccessor",
+          "roles/iam.serviceAccountTokenCreator",
+          "roles/container.admin",
+          "roles/iap.tunnelResourceAccessor",
+          "roles/iam.serviceAccountUser",
+          "roles/compute.instanceAdmin.v1",
+          "roles/workstations.admin",
+          "roles/storage.bucketViewer",
+          "roles/spanner.admin",
+          "roles/logging.admin",
+          "roles/editor",
+          "roles/iam.serviceAccountAdmin",
+          "roles/resourcemanager.projectIamAdmin"
+        ])
+      },
+      sa2 = {
+        account_id   = "gke-argocd-sa"
+        display_name = "gke-argocd SA"
+        description  = "argocd/argocd-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "argocd"
-          gke_sa = "argocd-sa"
-        }
-      ]
-      roles = toset([
-        "roles/secretmanager.secretAccessor",
-        "roles/iam.serviceAccountTokenCreator",
-      ])
-    },
-    sa3 = {
-      account_id   = "gke-keycloak-sa"
-      display_name = "keycloak SA"
-      description  = "keycloak/keycloak-sa in GKE cluster makes use of this account through WI"
+        gke_sas = [
+          {
+            gke_ns = "argocd"
+            gke_sa = "argocd-sa"
+          }
+        ]
+        roles = toset([
+          "roles/secretmanager.secretAccessor",
+          "roles/iam.serviceAccountTokenCreator",
+        ])
+      },
+      sa3 = {
+        account_id   = "gke-keycloak-sa"
+        display_name = "keycloak SA"
+        description  = "keycloak/keycloak-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "keycloak"
-          gke_sa = "keycloak-sa"
-        }
-      ]
+        gke_sas = [
+          {
+            gke_ns = "keycloak"
+            gke_sa = "keycloak-sa"
+          }
+        ]
 
-      roles = toset([
-        "roles/secretmanager.secretAccessor",
-        "roles/iam.serviceAccountTokenCreator",
-      ])
-    },
-    sa4 = {
-      account_id   = "gke-gerrit-sa"
-      display_name = "gke-gerrit SA"
-      description  = "gerrit/gerrit-sa in GKE cluster makes use of this account through WI"
+        roles = toset([
+          "roles/secretmanager.secretAccessor",
+          "roles/iam.serviceAccountTokenCreator",
+        ])
+      },
+      sa4 = {
+        account_id   = "gke-gerrit-sa"
+        display_name = "gke-gerrit SA"
+        description  = "gerrit/gerrit-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "gerrit"
-          gke_sa = "gerrit-sa"
-        }
-      ]
+        gke_sas = [
+          {
+            gke_ns = "gerrit"
+            gke_sa = "gerrit-sa"
+          }
+        ]
 
-      roles = toset([
-        "roles/secretmanager.secretAccessor",
-        "roles/iam.serviceAccountTokenCreator",
-      ])
-    },
-    sa5 = {
-      account_id   = "monitoring-sa"
-      display_name = "monitoring-sa"
-      description  = "monitoring-sa/monitoring-sa in GKE cluster makes use of this account through WI"
+        roles = toset([
+          "roles/secretmanager.secretAccessor",
+          "roles/iam.serviceAccountTokenCreator",
+        ])
+      },
+      sa5 = {
+        account_id   = "monitoring-sa"
+        display_name = "monitoring-sa"
+        description  = "monitoring-sa/monitoring-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "monitoring"
-          gke_sa = "monitoring-sa"
-        }
-      ]
+        gke_sas = [
+          {
+            gke_ns = "monitoring"
+            gke_sa = "monitoring-sa"
+          }
+        ]
 
-      roles = toset([
-        "roles/iam.workloadIdentityUser",
-        "roles/monitoring.viewer"
-      ])
-    },
-    sa6 = {
-      account_id   = "monitoring-writer-sa"
-      display_name = "monitoring-writer-sa"
-      description  = "monitoring-writer-sa/monitoring-writer-sa in GKE cluster makes use of this account through WI"
+        roles = toset([
+          "roles/iam.workloadIdentityUser",
+          "roles/monitoring.viewer"
+        ])
+      },
+      sa6 = {
+        account_id   = "monitoring-writer-sa"
+        display_name = "monitoring-writer-sa"
+        description  = "monitoring-writer-sa/monitoring-writer-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "monitoring"
-          gke_sa = "monitoring-writer-sa"
-        }
-      ]
-      roles = toset([
-        "roles/monitoring.metricWriter",
-        "roles/monitoring.viewer",
-        "roles/iam.serviceAccountTokenCreator",
-        "roles/iam.serviceAccountUser",
-        "roles/iam.workloadIdentityUser"
-      ])
-    },
-    sa7 = {
-      account_id   = "gke-terraform-workloads-sa"
-      display_name = "terraform-workloads-sa"
-      description  = "jenkins/terraform-workloads-sa in GKE cluster makes use of this account through WI to deploy extra on-demand resources via workload pipelines"
+        gke_sas = [
+          {
+            gke_ns = "monitoring"
+            gke_sa = "monitoring-writer-sa"
+          }
+        ]
+        roles = toset([
+          "roles/monitoring.metricWriter",
+          "roles/monitoring.viewer",
+          "roles/iam.serviceAccountTokenCreator",
+          "roles/iam.serviceAccountUser",
+          "roles/iam.workloadIdentityUser"
+        ])
+      },
+      sa7 = {
+        account_id   = "gke-terraform-workloads-sa"
+        display_name = "terraform-workloads-sa"
+        description  = "jenkins/terraform-workloads-sa in GKE cluster makes use of this account through WI to deploy extra on-demand resources via workload pipelines"
 
-      gke_sas = [
-        {
-          gke_ns = "jenkins"
-          gke_sa = "terraform-workloads-sa"
-        }
-      ]
+        gke_sas = [
+          {
+            gke_ns = "jenkins"
+            gke_sa = "terraform-workloads-sa"
+          }
+        ]
 
-      roles = toset([
-        "roles/storage.objectUser",
-        "roles/artifactregistry.writer",
-        "roles/secretmanager.secretAccessor",
-        "roles/iam.serviceAccountTokenCreator",
-        "roles/container.admin",
-        "roles/iap.tunnelResourceAccessor",
-        "roles/iam.serviceAccountUser",
-        "roles/compute.instanceAdmin.v1",
-        "roles/workstations.admin",
-        "roles/storage.bucketViewer",
-        "roles/spanner.admin",
-        "roles/logging.admin",
-        "roles/editor",
-        "roles/iam.serviceAccountAdmin",
-        "roles/resourcemanager.projectIamAdmin",
-        "roles/file.editor"
-      ])
-    },
-    sa8 = {
-      account_id   = "external-dns-sa"
-      display_name = "external-dns-sa"
-      description  = "external-dns-sa/external-dsn-sa in GKE cluster makes use of this account through WI"
+        roles = toset([
+          "roles/storage.objectUser",
+          "roles/artifactregistry.writer",
+          "roles/secretmanager.secretAccessor",
+          "roles/iam.serviceAccountTokenCreator",
+          "roles/container.admin",
+          "roles/iap.tunnelResourceAccessor",
+          "roles/iam.serviceAccountUser",
+          "roles/compute.instanceAdmin.v1",
+          "roles/workstations.admin",
+          "roles/storage.bucketViewer",
+          "roles/spanner.admin",
+          "roles/logging.admin",
+          "roles/editor",
+          "roles/iam.serviceAccountAdmin",
+          "roles/resourcemanager.projectIamAdmin",
+          "roles/file.editor"
+        ])
+      },
+      sa8 = {
+        account_id   = "external-dns-sa"
+        display_name = "external-dns-sa"
+        description  = "external-dns-sa/external-dsn-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "external-dns"
-          gke_sa = "external-dns-sa"
-        }
-      ]
-      roles = toset([
-        "roles/dns.admin"
-      ])
-    },
-    sa9 = {
-      account_id   = "gke-mcp-gateway-sa"
-      display_name = "mcp-gateway-registry SA"
-      description  = "mcp-gateway-registry/mcp-gateway-registry-sa in GKE cluster makes use of this account through WI"
+        gke_sas = [
+          {
+            gke_ns = "external-dns"
+            gke_sa = "external-dns-sa"
+          }
+        ]
+        roles = toset([
+          "roles/dns.admin"
+        ])
+      },
+      sa9 = {
+        account_id   = "gke-mcp-gateway-sa"
+        display_name = "mcp-gateway-registry SA"
+        description  = "mcp-gateway-registry/mcp-gateway-registry-sa in GKE cluster makes use of this account through WI"
 
-      gke_sas = [
-        {
-          gke_ns = "mcp-gateway-registry"
-          gke_sa = "mcp-gateway-registry-sa"
-        }
-      ]
-      roles = toset([
-        "roles/secretmanager.secretAccessor",
-        "roles/iam.serviceAccountTokenCreator",
-      ])
-    }
+        gke_sas = [
+          {
+            gke_ns = "mcp-gateway-registry"
+            gke_sa = "mcp-gateway-registry-sa"
+          }
+        ]
+        roles = toset([
+          "roles/secretmanager.secretAccessor",
+          "roles/iam.serviceAccountTokenCreator",
+        ])
+      }
     },
     local.sub_env_service_accounts
   )

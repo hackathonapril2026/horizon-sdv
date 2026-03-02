@@ -25,9 +25,9 @@ resource "google_artifact_registry_repository" "docker_repo" {
   # 1. Delete all images first: gcloud artifacts docker images delete <IMAGE> --delete-tags
   # 2. Delete the entire repository via gcloud: gcloud artifacts repositories delete <REPO> --location=<LOC> --quiet
   # 3. Use lifecycle prevent_destroy = false (already set below) to allow Terraform destroy
-  
+
   lifecycle {
-    prevent_destroy = false  # Allow Terraform to destroy this repository
+    prevent_destroy = false # Allow Terraform to destroy this repository
   }
 }
 

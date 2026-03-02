@@ -30,10 +30,10 @@ variable "sdv_gcp_region" {
 # These should not be changed unless you also update terraform/modules/sdv-kms/
 
 locals {
-  project_id       = var.sdv_gcp_project_id
-  region           = var.sdv_gcp_region
-  location         = var.sdv_gcp_region  # KMS location matches region
-  keyring_name     = "gke-secrets-keyring"
-  crypto_key_name  = "gke-secrets-key"
-  rotation_period  = "7776000s"  # 90 days
+  project_id      = var.sdv_gcp_project_id
+  region          = var.sdv_gcp_region
+  location        = var.sdv_gcp_region # KMS location matches region
+  keyring_name    = "gke-secrets-keyring"
+  crypto_key_name = "gke-secrets-key"
+  rotation_period = "7776000s" # 90 days
 }

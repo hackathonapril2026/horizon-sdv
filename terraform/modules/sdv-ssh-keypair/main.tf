@@ -33,8 +33,8 @@ resource "null_resource" "mkdir" {
 # If algorithm is ED25519, or RSA, use the OpenSSH attribute to get the correct key
 # to avoid conversion issues.
 resource "local_sensitive_file" "private_pem" {
-  count           = var.write_files ? 1 : 0
-  depends_on      = [null_resource.mkdir]
+  count      = var.write_files ? 1 : 0
+  depends_on = [null_resource.mkdir]
   content = (
     contains(["ED25519", "RSA"], var.algorithm)
     ? tls_private_key.this.private_key_openssh
@@ -65,7 +65,7 @@ resource "terraform_data" "to_openssh" {
     # 3. Use -P "" to ensure it never waits on input (hang)
     # 4. Append the POSIX newline manually because ssh-keygen might strip it
     # 5. Ensure errors are caught.
-    command = <<EOT
+    command     = <<EOT
       set -euo pipefail
       if ! grep -q "BEGIN OPENSSH PRIVATE KEY" "${local.private_path}"; then
         ssh-keygen -p -P "" -f "${local.private_path}" -N "" -o

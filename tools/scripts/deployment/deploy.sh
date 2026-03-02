@@ -168,22 +168,6 @@ check_auth() {
   fi
 }
 
-# Unenroll the GKE cluster from its release channel so Terraform can pin min_master_version.
-# Only runs if the cluster already exists; skipped silently on fresh deployments.
-unenroll_cluster_release_channel() {
-  if gcloud container clusters describe "$GKE_CLUSTER" \
-      --region="$LOCATION" \
-      --project="$PROJECT_ID" &>/dev/null; then
-    log_info "Ensuring cluster is not enrolled in a release channel..."
-    gcloud container clusters update "$GKE_CLUSTER" \
-      --release-channel=None \
-      --region="$LOCATION" \
-      --project="$PROJECT_ID" || log_warn "Failed to unenroll cluster from release channel."
-  else
-    log_info "Cluster '$GKE_CLUSTER' does not exist yet. Skipping release channel unenrollment."
-  fi
-}
-
 # Terraform Execution
 run_terraform() {
   cd "$TF_DIR"
@@ -257,7 +241,6 @@ run_terraform() {
     log_info "Note: KMS resources (if any) will persist in GCP (separate state)"
     terraform destroy -auto-approve
   else
-    unenroll_cluster_release_channel
     log_info "Running Terraform Apply..."
     terraform apply -auto-approve
   fi

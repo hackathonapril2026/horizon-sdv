@@ -158,7 +158,7 @@ module "sdv_gke_cluster" {
   abfs_build_node_pool_machine_type   = var.sdv_abfs_build_node_pool_machine_type
   abfs_build_node_pool_min_node_count = var.sdv_abfs_build_node_pool_min_node_count
   abfs_build_node_pool_max_node_count = var.sdv_abfs_build_node_pool_max_node_count
-  abfs_build_node_pool_version = var.sdv_abfs_build_node_pool_version
+  abfs_build_node_pool_version        = var.sdv_abfs_build_node_pool_version
 
   # OpenBSW node pool configuration
   openbsw_build_node_pool_name           = var.sdv_openbsw_build_node_pool_name
@@ -197,8 +197,8 @@ module "sdv_gke_apps" {
   git_repo_name   = var.git_repo_name
   git_repo_branch = var.git_repo_branch
 
-  domain_name    = var.domain_name
-  subdomain_name = var.env_name
+  domain_name      = var.domain_name
+  subdomain_name   = var.env_name
   sub_environments = var.sdv_sub_environments
   sub_env_branches = var.sdv_sub_env_branches
 
@@ -228,8 +228,8 @@ module "sdv_certificate_manager" {
 module "sdv_dns_zone" {
   source = "../sdv-dns-zone"
 
-  zone_name       = "${var.env_name}-${var.sdv_ssl_certificate_name}-com"
-  dns_name        = "${var.env_name}.${var.domain_name}."
+  zone_name        = "${var.env_name}-${var.sdv_ssl_certificate_name}-com"
+  dns_name         = "${var.env_name}.${var.domain_name}."
   dns_auth_records = flatten([for k, v in module.sdv_certificate_manager : v.dns_auth_records])
   dnssec_enabled   = var.sdv_dns_dnssec_enabled
 
@@ -351,7 +351,7 @@ module "sdv_iam_service_account_user" {
 resource "google_compute_firewall" "allow_tcp_22" {
   name     = "cuttlefish-allow-tcp-22"
   network  = var.sdv_network
-  priority = 900  # Higher priority than deny rule to ensure IAP SSH works
+  priority = 900 # Higher priority than deny rule to ensure IAP SSH works
 
   allow {
     protocol = "tcp"
@@ -359,9 +359,9 @@ resource "google_compute_firewall" "allow_tcp_22" {
   }
 
   source_ranges = concat(
-    ["35.235.240.0/20"],                           # Google Identity-Aware Proxy (IAP): required for IAP SSH
-    [var.nodes_range],                             # GKE node primary subnet (e.g. Jenkins agent SNAT'd to node)
-    [var.pods_range],                              # GKE pods secondary range
+    ["35.235.240.0/20"], # Google Identity-Aware Proxy (IAP): required for IAP SSH
+    [var.nodes_range],   # GKE node primary subnet (e.g. Jenkins agent SNAT'd to node)
+    [var.pods_range],    # GKE pods secondary range
     var.enable_arm64 ? [var.arm64_nodes_range] : [],
     var.enable_arm64 ? [var.arm64_pods_range] : [] # ARM64 pods secondary range
   )
@@ -393,15 +393,15 @@ resource "google_compute_firewall" "allow_google_health_checks_gateway" {
   name      = "allow-google-health-checks-gateway"
   network   = var.sdv_network
   direction = "INGRESS"
-  priority  = 900  # Higher priority than deny rule (950)
+  priority  = 900 # Higher priority than deny rule (950)
 
   allow {
     protocol = "tcp"
   }
 
   source_ranges = [
-    "130.211.0.0/22",  # Google Cloud health check IPs (legacy)
-    "35.191.0.0/16"    # Google Cloud health check IPs (current)
+    "130.211.0.0/22", # Google Cloud health check IPs (legacy)
+    "35.191.0.0/16"   # Google Cloud health check IPs (current)
   ]
 
   description = "Allow Google health checks from load balancer IPs (required for Gateway health checks)"
@@ -418,7 +418,7 @@ resource "google_compute_firewall" "deny_ssh_rdp_security_compliance" {
   name      = "deny-ssh-rdp-security-compliance"
   network   = var.sdv_network
   direction = "INGRESS"
-  priority  = 950  # Lower priority than allow rules (900)
+  priority  = 950 # Lower priority than allow rules (900)
 
   deny {
     protocol = "tcp"
@@ -454,9 +454,9 @@ resource "google_compute_firewall" "allow_internal_egress" {
   }
 
   destination_ranges = concat(
-    ["10.0.0.0/8"],                                # Internal VPC ranges
-    [var.pods_range],                              # GKE pods range
-    [var.services_range],                          # GKE services range
+    ["10.0.0.0/8"],                                 # Internal VPC ranges
+    [var.pods_range],                               # GKE pods range
+    [var.services_range],                           # GKE services range
     var.enable_arm64 ? [var.arm64_pods_range] : [], # ARM64 pods range if enabled
     var.enable_arm64 ? [var.arm64_services_range] : []
   )

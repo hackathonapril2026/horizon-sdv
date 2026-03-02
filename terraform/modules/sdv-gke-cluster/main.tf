@@ -54,8 +54,12 @@ resource "google_container_cluster" "sdv_cluster" {
     enabled = true
   }
 
-  # Explicit cluster version (cluster must be unenrolled from release channel first: gcloud container clusters update CLUSTER --release-channel=None --zone=ZONE).
-  # Required so the ABFS node pool can set auto_upgrade = false for CASFS kernel pin.
+  # Explicitly opt out of any release channel so Terraform can pin min_master_version
+  # and node pools can set auto_upgrade = false for CASFS kernel module compatibility.
+  release_channel {
+    channel = "UNSPECIFIED"
+  }
+
   min_master_version = var.cluster_version
 
   # The maintenance policy to use for the cluster - when updates can occur

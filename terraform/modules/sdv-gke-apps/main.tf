@@ -149,7 +149,7 @@ resource "helm_release" "argocd_main" {
 
   depends_on = [
     helm_release.external_secrets,
-    kubernetes_service_account.argocd_sa, 
+    kubernetes_service_account.argocd_sa,
     kubernetes_secret.argocd_git_creds,
     kubernetes_secret.argocd_secret
   ]
