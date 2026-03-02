@@ -25,7 +25,7 @@ metadata:
 spec:
   project: horizon-sdv
   source:
-    repoURL: https://gerrit.googlesource.com/k8s-gerrit
+    repoURL: https://github.com/GerritCodeReview/k8s-gerrit
     targetRevision: 7c0185d9f1c72fafde047bcb70d6943671fe7f06
     path: helm-charts/gerrit-operator
     helm:
