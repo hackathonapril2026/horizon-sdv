@@ -103,7 +103,7 @@ controller:
     - jsch:0.2.16-95.v3eecb_55fa_b_78
     - json-api:20251224-185.v0cc18490c62c
     - json-path-api:3.0.0-218.vcd4dd1355de2
-    - junit:1396.v095840ed8491
+    - junit:1402.va_87fd3d15dc3
     - kubernetes-client-api:7.3.1-256.v788a_0b_787114
     - kubernetes-credentials:207.v492f58828b_ed
     - mailer:525.v2458b_d8a_1a_71
