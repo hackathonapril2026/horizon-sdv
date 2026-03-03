@@ -343,7 +343,7 @@ module "base" {
         ])
       },
       sa7 = {
-        account_id   = "gke-terraform-workloads-sa"
+        account_id   = "gke-tf-wl-sa"
         display_name = "terraform-workloads-sa"
         description  = "jenkins/terraform-workloads-sa in GKE cluster makes use of this account through WI to deploy extra on-demand resources via workload pipelines"
 
