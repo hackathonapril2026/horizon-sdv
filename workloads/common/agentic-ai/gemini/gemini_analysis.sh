@@ -137,58 +137,75 @@ run_one_prompt() {
 
 # Resolve prompt files: use env vars or fall back to default AAOS prompts
 USE_DEFAULT_PROMPTS=0
-[ -z "${GEMINI_PROMPT_FILE:-}" ] && USE_DEFAULT_PROMPTS=1
+if [ -z "${GEMINI_PROMPT_FILE:-}" ] && [ -z "${GEMINI_PROMPT_FILE_2:-}" ] && [ -z "${GEMINI_PROMPT_FILE_3:-}" ]; then
+    USE_DEFAULT_PROMPTS=1
+fi
 normalize_prompt_var GEMINI_PROMPT_FILE
 normalize_prompt_var GEMINI_PROMPT_FILE_2
 normalize_prompt_var GEMINI_PROMPT_FILE_3
 
 p1_file="$(resolve_prompt_to_file "${GEMINI_PROMPT_FILE}" "step1_prompt.txt")"
-[ -z "$p1_file" ] && p1_file="${DEFAULT_P1}"
-if [ -z "${p1_file}" ] || [ ! -f "${p1_file}" ]; then
-    echo -e "${RED}Prompt required: set GEMINI_PROMPT_FILE or use default.${NC}"
-    exit 1
-fi
-
+[ -z "$p1_file" ] && [ "${USE_DEFAULT_PROMPTS}" -eq 1 ] && p1_file="${DEFAULT_P1}"
 p2_file="$(resolve_prompt_to_file "${GEMINI_PROMPT_FILE_2}" "step2_prompt.txt")"
 [ -z "$p2_file" ] && [ "${USE_DEFAULT_PROMPTS}" -eq 1 ] && p2_file="${DEFAULT_P2}"
 p3_file="$(resolve_prompt_to_file "${GEMINI_PROMPT_FILE_3}" "step3_prompt.txt")"
 [ -z "$p3_file" ] && [ "${USE_DEFAULT_PROMPTS}" -eq 1 ] && p3_file="${DEFAULT_P3}"
 
-if [ -n "${p2_file}" ] && [ -f "${p2_file}" ] || [ -n "${p3_file}" ] && [ -f "${p3_file}" ]; then
-    # --- Sequenced mode: 2 or 3 steps with context chaining ---
-    # Step 1: Triage
-    run_one_prompt "${p1_file}" "${GEMINI_OUTPUT_FILE_NAME}" || { RESULT=$?; exit "${RESULT}"; }
-    extract_last_output_to "step1_output.md" || true
+# Build the list of available prompt steps in order.
+prompt_steps=()
+[ -n "${p1_file}" ] && [ -f "${p1_file}" ] && prompt_steps+=("1:${p1_file}")
+[ -n "${p2_file}" ] && [ -f "${p2_file}" ] && prompt_steps+=("2:${p2_file}")
+[ -n "${p3_file}" ] && [ -f "${p3_file}" ] && prompt_steps+=("3:${p3_file}")
 
-    # Step 2: RCA (with step 1 output as context)
-    if [ -n "${p2_file}" ] && [ -f "${p2_file}" ]; then
-        composed="step2_composed.txt"
-        { cat "${p2_file}"; echo ""; echo "---"; echo "## Context from previous step"; echo ""; cat step1_output.md 2>/dev/null || true; } > "${composed}"
-        run_one_prompt "${composed}" "${GEMINI_OUTPUT_FILE_NAME}" || { RESULT=$?; exit "${RESULT}"; }
-        extract_last_output_to "step2_output.md" || true
-    fi
+if [ "${#prompt_steps[@]}" -eq 0 ]; then
+    echo -e "${RED}No valid prompt file found. Set GEMINI_PROMPT_FILE* or ensure defaults exist.${NC}"
+    exit 1
+fi
 
-    # Step 3: Proposed fixes (with step 2 or step 1 output as context)
-    if [ -n "${p3_file}" ] && [ -f "${p3_file}" ]; then
-        composed="step3_composed.txt"
-        if [ -f step2_output.md ]; then ctx=step2_output.md; else ctx=step1_output.md; fi
-        { cat "${p3_file}"; echo ""; echo "---"; echo "## Context from previous step(s)"; echo ""; cat "${ctx}" 2>/dev/null || true; } > "${composed}"
-        run_one_prompt "${composed}" "${GEMINI_OUTPUT_FILE_NAME}" || { RESULT=$?; exit "${RESULT}"; }
-        extract_last_output_to "step3_output.md" || true
-    fi
+if [ "${#prompt_steps[@]}" -le 1 ]; then
+    # --- Single prompt mode ---
+    first_entry="${prompt_steps[0]}"
+    first_prompt="${first_entry#*:}"
+    run_one_prompt "${first_prompt}" || RESULT=$?
+else
+    # --- Sequenced mode: run however many steps are available (2 or 3) ---
+    prev_output=""
+    generated_outputs=()
 
-    # Copy step outputs into gemini-assist/ so Jenkins archiveArtifacts and storage can find them
+    for entry in "${prompt_steps[@]}"; do
+        step_num="${entry%%:*}"
+        prompt_path="${entry#*:}"
+        run_input="${prompt_path}"
+
+        if [ -n "${prev_output}" ] && [ -f "${prev_output}" ]; then
+            composed="step${step_num}_composed.txt"
+            {
+                cat "${prompt_path}"
+                echo ""
+                echo "---"
+                echo "## Context from previous step(s)"
+                echo ""
+                cat "${prev_output}" 2>/dev/null || true
+            } > "${composed}"
+            run_input="${composed}"
+        fi
+
+        run_one_prompt "${run_input}" "${GEMINI_OUTPUT_FILE_NAME}" || { RESULT=$?; exit "${RESULT}"; }
+        step_output="step${step_num}_output.md"
+        extract_last_output_to "${step_output}" || true
+        prev_output="${step_output}"
+        generated_outputs+=("${step_output}")
+    done
+
+    # Copy generated step outputs into gemini-assist/ so Jenkins archiveArtifacts and storage can find them
     dest_dir="${GEMINI_ARTIFACT_PATH:-gemini-assist}"
     if [[ "$dest_dir" != /* ]]; then dest_dir="${PWD}/${dest_dir}"; fi
     mkdir -p "${dest_dir}"
-    for f in step1_output.md step2_output.md step3_output.md; do
+    for f in "${generated_outputs[@]}"; do
         [ -f "${f}" ] && cp -f "${f}" "${dest_dir}/" && echo -e "${GREEN}Copied ${f} to ${dest_dir}${NC}"
     done
 
     [ -n "${GEMINI_ANALYSIS_PATH:-}" ] && [ -d "${GEMINI_ARTIFACT_PATH:-gemini-assist}" ] && echo -e "${GREEN}Sequenced analysis complete; artifacts in ${GEMINI_ARTIFACT_PATH:-gemini-assist}${NC}"
-else
-    # --- Single prompt mode ---
-    run_one_prompt "${p1_file}" || RESULT=$?
 fi
 
 exit "${RESULT}"

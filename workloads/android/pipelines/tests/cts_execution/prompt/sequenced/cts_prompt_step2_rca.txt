@@ -3,19 +3,29 @@ You are a Senior Android Test Engineer and Kernel Developer. You are performing 
 
 # Context
 You have the triage output from the previous step in `step1_output.md` in the current directory (context is also appended below). Use it to focus your RCA.
+Assume preprocessing has already split any text/XML result files larger than 5MB into `_split` artifacts (10,000 lines per chunk, XML-aware chunk boundaries), and those artifacts are available in `/test-results`.
 
 # Input Sources & Constraints
-**CRITICAL FILE SIZE LIMIT:** If any file exceeds **20MB**, use only the **tail (last 10,000 lines)**. State clearly if logs were skipped due to size.
+**CRITICAL FILE SIZE LIMIT:** Prefer `_split` artifacts first. If any file still exceeds **20MB**, use only the **tail (last 10,000 lines)**. State clearly if logs were skipped due to size.
 
 ### Target Paths (within `/test-results`)
 - **Summaries:** `invocation_summary.txt`, `test_result_failures_suite.html`.
+- **Primary Results:** `test_result.xml` and/or `test_result_xml_split/test_result_*.xml`.
 - **Environment:** `wifi_connection_status.log`, `cts_execution_parameters.txt`.
-- **System Logs:** `kernel.log` files under `/test-results/cvd/*/logs/`.
+- **System Logs:** `kernel.log` files under `/test-results/cvd/*/logs/` and any related `_split` folders.
 
 # Task: Deep Dive - Root Cause Analysis (RCA)
 For each failure from the triage:
-- **Correlation:** Match the timestamp of the test failure with entries in `kernel.log` (when the log was within size limits).
+- **Correlation:** Match the timestamp of the test failure with entries in `kernel.log` (or split chunks) and relevant test result XML/chunks.
 - **Web Research:** Search [cs.android.com](https://cs.android.com) and the Android Issue Tracker for the specific error string or failing method.
 - **Documentation:** Maintain a list of all URLs and source file paths used during analysis.
+- **Consolidation:** Merge duplicate failures that share the same stack signature across split chunks and note occurrence counts.
 
-Output a concise RCA summary per failure (bullets or short sections). Your output will be used by the next step in the sequence to generate fix artifacts.
+Output a concise RCA summary per distinct failure (bullets or short sections) including:
+- failure identifier (aligned to step1)
+- suspected root cause
+- confidence level (high/medium/low)
+- evidence files/chunks used (including `_split` artifact names)
+- links/references consulted
+
+Your output will be used by the next step in the sequence to generate fix artifacts.
