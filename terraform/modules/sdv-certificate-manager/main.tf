@@ -41,7 +41,7 @@ resource "google_certificate_manager_dns_authorization" "instance" {
 
 resource "google_certificate_manager_certificate_map" "horizon_sdv_map" {
   project     = data.google_project.project.project_id
-  name        = "${var.name}-map"
+  name        = "horizon-sdv-map"
   description = "Certificate Manager Map for Horizon SDV"
 }
 

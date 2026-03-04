@@ -124,6 +124,18 @@ variable "sdv_cluster_node_pool_count" {
   default     = 1
 }
 
+variable "sdv_cluster_node_pool_min_node_count" {
+  description = "Minimum number of nodes for the cluster main node pool"
+  type        = number
+  default     = 1
+}
+
+variable "sdv_cluster_node_pool_max_node_count" {
+  description = "Maximum number of nodes for the cluster main node pool"
+  type        = number
+  default     = 6
+}
+
 variable "sdv_cluster_node_locations" {
   description = "Define node locations/zones"
   type        = list(string)

@@ -156,6 +156,18 @@ variable "node_count" {
   default     = 1
 }
 
+variable "node_pool_min_node_count" {
+  description = "Minimum number of nodes for the main node pool"
+  type        = number
+  default     = 1
+}
+
+variable "node_pool_max_node_count" {
+  description = "Maximum number of nodes for the main node pool"
+  type        = number
+  default     = 6
+}
+
 variable "enable_kms_encryption" {
   description = "Enable KMS encryption for Kubernetes secrets"
   type        = bool

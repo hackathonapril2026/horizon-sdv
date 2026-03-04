@@ -102,13 +102,10 @@ locals {
     }
   }
 
-  # One domain map per environment for dedicated certificate maps
-  cert_domains_per_env = merge(
-    { "main" = { "main" = "${var.env_name}.${var.domain_name}" } },
-    {
-      for env in var.sdv_sub_environments :
-      env => { (env) = "${env}.${var.env_name}.${var.domain_name}" }
-    }
+  # Merge Main + Sub-Envs into one map (for certificate manager domains)
+  cert_domains = merge(
+    { main = "${var.env_name}.${var.domain_name}" },
+    { for env in var.sdv_sub_environments : env => "${env}.${var.env_name}.${var.domain_name}" }
   )
 }
 

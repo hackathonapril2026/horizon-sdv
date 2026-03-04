@@ -19,7 +19,7 @@ metadata:
   namespace: {{ .Values.config.namespacePrefix }}gke-gateway
   annotations:
     argocd.argoproj.io/sync-wave: "1"
-    networking.gke.io/certmap: {{ .Values.config.namespacePrefix }}horizon-sdv-map
+    networking.gke.io/certmap: horizon-sdv-map
 spec:
   gatewayClassName: gke-l7-global-external-managed
   listeners:

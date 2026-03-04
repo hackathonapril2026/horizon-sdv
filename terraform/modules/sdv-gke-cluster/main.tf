@@ -208,10 +208,10 @@ resource "google_container_node_pool" "sdv_main_node_pool" {
     }
   }
 
-  # autoscaling {
-  #   min_node_count = 1
-  #   max_node_count = 3
-  # }
+  autoscaling {
+    min_node_count = var.node_pool_min_node_count
+    max_node_count = var.node_pool_max_node_count
+  }
 
 }
 

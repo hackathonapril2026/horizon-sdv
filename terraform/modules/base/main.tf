@@ -140,10 +140,12 @@ module "sdv_gke_cluster" {
   service_account = var.sdv_gcp_compute_sa_email
 
   # Default node pool configuration
-  node_pool_name = var.sdv_cluster_node_pool_name
-  machine_type   = var.sdv_cluster_node_pool_machine_type
-  node_count     = var.sdv_cluster_node_pool_count
-  node_locations = var.sdv_cluster_node_locations
+  node_pool_name           = var.sdv_cluster_node_pool_name
+  machine_type             = var.sdv_cluster_node_pool_machine_type
+  node_count               = var.sdv_cluster_node_pool_count
+  node_locations           = var.sdv_cluster_node_locations
+  node_pool_min_node_count = var.sdv_cluster_node_pool_min_node_count
+  node_pool_max_node_count = var.sdv_cluster_node_pool_max_node_count
 
   # build node pool configuration
   build_node_pool_name           = var.sdv_build_node_pool_name
@@ -214,11 +216,10 @@ module "sdv_gke_apps" {
 }
 
 module "sdv_certificate_manager" {
-  for_each = local.cert_domains_per_env
   source   = "../sdv-certificate-manager"
 
-  name    = each.key == "main" ? var.sdv_ssl_certificate_name : "${each.key}-${var.sdv_ssl_certificate_name}"
-  domains = each.value
+  name    = var.sdv_ssl_certificate_name
+  domains = local.cert_domains
 
   depends_on = [
     module.sdv_apis,
@@ -230,7 +231,7 @@ module "sdv_dns_zone" {
 
   zone_name        = "${var.env_name}-${var.sdv_ssl_certificate_name}-com"
   dns_name         = "${var.env_name}.${var.domain_name}."
-  dns_auth_records = flatten([for k, v in module.sdv_certificate_manager : v.dns_auth_records])
+  dns_auth_records = module.sdv_certificate_manager.dns_auth_records
   dnssec_enabled   = var.sdv_dns_dnssec_enabled
 
   depends_on = [
