@@ -27,6 +27,7 @@ ARG ABFS_DISTRIBUTION_REGISTRY
 # Gcloud CLI and kubectl version.
 ARG GCLOUD_CLI_VERSION="latest"
 ARG KUBECTL_VERSION="latest"
+ARG PACKER_VERSION="1.15.0"
 
 # Install gemini-cli if enabled.
 ARG ENABLE_GEMINI_AI_ASSISTANT="false"
@@ -62,6 +63,15 @@ RUN curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | \
     [ "$KUBECTL_VERSION" = "latest" ] &&  apt-get install -y kubectl || apt-get install -y kubectl="$KUBECTL_VERSION" && \
     apt-get -y clean
 # GCS:END
+
+# Install Packer for VM image baking via HashiCorp APT repo.
+RUN curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release || lsb_release -cs) main" | tee /etc/apt/sources.list.d/hashicorp.list && \
+    apt-get update -y && \
+    [ "$PACKER_VERSION" = "latest" ] && apt-get install -y packer || apt-get install -y "packer=${PACKER_VERSION}-1" && \
+    apt-get -y clean && \
+    rm -rf /var/lib/apt/lists/* && \
+    packer version
 
 # Install Google repo command tool
 RUN export REPO=$(mktemp /tmp/repo.XXXXXXXXX)  && \

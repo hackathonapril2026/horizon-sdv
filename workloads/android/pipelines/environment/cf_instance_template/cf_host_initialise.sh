@@ -174,27 +174,6 @@ function cuttlefish_install_cts() {
     echo -e "${GREEN}Installing CTS test harness completed in ${m}m${s}s.${NC}"
 }
 
-# Install Cuttlefish prebuilts
-function cuttlefish_install_prebuilt() {
-    # Register the apt repository on Artifact Registry
-    echo -e "${GREEN}Cuttlefish attempt prebuilt install on $1 ...${NC}"
-    sudo curl -fsSL https://us-apt.pkg.dev/doc/repo-signing-key.gpg \
-        -o /etc/apt/trusted.gpg.d/artifact-registry.asc
-    sudo chmod a+r /etc/apt/trusted.gpg.d/artifact-registry.asc
-    echo "deb https://us-apt.pkg.dev/projects/android-cuttlefish-artifacts android-cuttlefish $1" \
-        | sudo tee -a /etc/apt/sources.list.d/artifact-registry.list
-    sudo cat /etc/apt/sources.list.d/artifact-registry.list
-    sudo apt update -y
-
-    if ! sudo apt install -y cuttlefish-base cuttlefish-user cuttlefish-orchestration; then
-        echo -e "${RED}Failed to install prebuilt for revision ${1}${NC}"
-        return 1
-    else
-        echo -e "${GREEN}Installed prebuilt for revision ${1}${NC}"
-        return 0
-    fi
-}
-
 # Add the user to the CVD groups.
 function cuttlefish_user_groups() {
     declare -a cf_gids=(cvdnetwork kvm render)
@@ -250,81 +229,78 @@ function cuttlefish_cleanup() {
 function cuttlefish_build() {
     # Cuttlefish will request package restart, override mode.
     export NEEDRESTART_MODE=a
-    # Prebuilts are only supported on X86_64 and main currently, fall through to build on error.
-    if [ "${ANDROID_CUTTLEFISH_PREBUILT}" != "true" ] || ! cuttlefish_install_prebuilt "${CUTTLEFISH_REVISION}"; then
-        echo -e "${GREEN}Cuttlefish Building from ${CUTTLEFISH_URL} ${CUTTLEFISH_REVISION}.${NC}"; echo
-        git clone "${CUTTLEFISH_REPO_URL}" >/dev/null 2>&1
-        chown -R "$(whoami):$(whoami)" "${CUTTLEFISH_REPO_NAME}"
-        cd "${CUTTLEFISH_REPO_NAME}" || exit
-        git checkout "${CUTTLEFISH_REVISION}" > /dev/null 2>&1
+    echo -e "${GREEN}Cuttlefish Building from ${CUTTLEFISH_URL} ${CUTTLEFISH_REVISION}.${NC}"; echo
+    git clone "${CUTTLEFISH_REPO_URL}" >/dev/null 2>&1
+    chown -R "$(whoami):$(whoami)" "${CUTTLEFISH_REPO_NAME}"
+    cd "${CUTTLEFISH_REPO_NAME}" || exit
+    git checkout "${CUTTLEFISH_REVISION}" > /dev/null 2>&1
 
-        # Fake config ahead of post command
-        git config --global user.email "android@example.com"
-        git config --global user.name "Android Cuttlefish"
+    # Fake config ahead of post command
+    git config --global user.email "android@example.com"
+    git config --global user.name "Android Cuttlefish"
 
-        # Store the sha1 and last commit to file for future reference (branches move).
-        echo -e "${GREEN}android-cuttlefish:${CUTTLEFISH_REVISION} sha1:${NC}"
-        { echo "android-cuttlefish:${CUTTLEFISH_REVISION} sha1:"; echo; } | tee "${sha1File}"
-        git log -1 | tee -a "${sha1File}"
+    # Store the sha1 and last commit to file for future reference (branches move).
+    echo -e "${GREEN}android-cuttlefish:${CUTTLEFISH_REVISION} sha1:${NC}"
+    { echo "android-cuttlefish:${CUTTLEFISH_REVISION} sha1:"; echo; } | tee "${sha1File}"
+    git log -1 | tee -a "${sha1File}"
 
-        if [ -n "${CUTTLEFISH_POST_COMMAND}" ]; then
-            CMD="${CUTTLEFISH_POST_COMMAND};"
-            echo -e "${ORANGE}Running ${CMD} in ${CUTTLEFISH_REPO_NAME}${NC}"
-            if ! eval "${CMD}"
-            then
-                echo -e "${RED}Error: ${CUTTLEFISH_POST_COMMAND} failed,${NC}"
-                cuttlefish_cleanup
-                exit 1
-            else
-                echo -e "${GREEN}SUCCESS: ${CUTTLEFISH_POST_COMMAND}${NC}"
-                echo -e "${GREEN}android-cuttlefish:${CUTTLEFISH_REVISION} sha1:${NC}"
-                { echo ; echo "Post ${CUTTLEFISH_POST_COMMAND}"; echo; } |  tee -a "${sha1File}"
-                git log -1 | tee -a "${sha1File}"
-
-                if ! git diff --quiet; then
-                    echo -e "${GREEN}android-cuttlefish diffs:${NC}"
-                    { echo; echo; echo "android-cuttlefish diffs:"; echo; } | tee -a "${sha1File}"
-                    git diff | tee -a "${sha1File}"
-                fi
-            fi
-        fi
-
-        declare -r BUILD_SCRIPT=./tools/buildutils/build_packages.sh
-
-        # Build and install the cuttlefish packages
-        if ! [ -f "${BUILD_SCRIPT}" ]; then
-            echo -e "${RED}Error: ${CUTTLEFISH_REVISION} does not support ${BUILD_SCRIPT}${NC}"
-            echo -e "${RED}       Please choose a compatible version.${NC}"
+    if [ -n "${CUTTLEFISH_POST_COMMAND}" ]; then
+        CMD="${CUTTLEFISH_POST_COMMAND};"
+        echo -e "${ORANGE}Running ${CMD} in ${CUTTLEFISH_REPO_NAME}${NC}"
+        if ! eval "${CMD}"
+        then
+            echo -e "${RED}Error: ${CUTTLEFISH_POST_COMMAND} failed,${NC}"
             cuttlefish_cleanup
             exit 1
         else
-            echo -e "${GREEN}Cuttlefish build script: ${BUILD_SCRIPT}${NC}"
-            # Build cuttlefish packages
-            if ! yes Y | "${BUILD_SCRIPT}"; then
-                echo -e "${RED}Error: ${CUTTLEFISH_REVISION} failed on: ${BUILD_SCRIPT}${NC}"
-                cuttlefish_cleanup
-                exit 1
-            fi
+            echo -e "${GREEN}SUCCESS: ${CUTTLEFISH_POST_COMMAND}${NC}"
+            echo -e "${GREEN}android-cuttlefish:${CUTTLEFISH_REVISION} sha1:${NC}"
+            { echo ; echo "Post ${CUTTLEFISH_POST_COMMAND}"; echo; } |  tee -a "${sha1File}"
+            git log -1 | tee -a "${sha1File}"
 
-            # Install the cuttlefish packages
-            if ! sudo apt install -y ./cuttlefish-base_*.deb ./cuttlefish-user_*.deb ./cuttlefish-orchestration*.deb; then
-                echo -e "${RED}Error: ${CUTTLEFISH_REVISION} failed to install packages.${NC}"
-                cuttlefish_cleanup
-                exit 1
+            if ! git diff --quiet; then
+                echo -e "${GREEN}android-cuttlefish diffs:${NC}"
+                { echo; echo; echo "android-cuttlefish diffs:"; echo; } | tee -a "${sha1File}"
+                git diff | tee -a "${sha1File}"
             fi
+        fi
+    fi
 
-            # Clean up
+    declare -r BUILD_SCRIPT=./tools/buildutils/build_packages.sh
+
+    # Build and install the cuttlefish packages
+    if ! [ -f "${BUILD_SCRIPT}" ]; then
+        echo -e "${RED}Error: ${CUTTLEFISH_REVISION} does not support ${BUILD_SCRIPT}${NC}"
+        echo -e "${RED}       Please choose a compatible version.${NC}"
+        cuttlefish_cleanup
+        exit 1
+    else
+        echo -e "${GREEN}Cuttlefish build script: ${BUILD_SCRIPT}${NC}"
+        # Build cuttlefish packages
+        if ! yes Y | "${BUILD_SCRIPT}"; then
+            echo -e "${RED}Error: ${CUTTLEFISH_REVISION} failed on: ${BUILD_SCRIPT}${NC}"
             cuttlefish_cleanup
+            exit 1
         fi
 
-        # Add groups to the user and also root.
-        declare -a cf_ids=("$(whoami)" "${DEFAULT_USER}" "root")
-        for username in "${cf_ids[@]}"; do
-            cuttlefish_user_groups "${username}"
-        done
+        # Install the cuttlefish packages
+        if ! sudo apt install -y ./cuttlefish-base_*.deb ./cuttlefish-user_*.deb ./cuttlefish-orchestration*.deb; then
+            echo -e "${RED}Error: ${CUTTLEFISH_REVISION} failed to install packages.${NC}"
+            cuttlefish_cleanup
+            exit 1
+        fi
 
-        echo -e "${GREEN}Cuttlefish Build process complete.${NC}"
+        # Clean up
+        cuttlefish_cleanup
     fi
+
+    # Add groups to the user and also root.
+    declare -a cf_ids=("$(whoami)" "${DEFAULT_USER}" "root")
+    for username in "${cf_ids[@]}"; do
+        cuttlefish_user_groups "${username}"
+    done
+
+    echo -e "${GREEN}Cuttlefish Build process complete.${NC}"
 }
 
 # Install the Cuttlefish packages.

@@ -2,6 +2,7 @@
 
 ## Table of contents
 - [Introduction](#introduction)
+- [Packer and Startup Files](#packer-and-startup-files)
 - [Prerequisites](#prerequisites)
 - [Environment Variables/Parameters](#environment-variables)
 - [Example Usage](#examples)
@@ -17,7 +18,7 @@ Users may select from standard machine types or create custom machine types.  If
 - `CUSTOM_CPUS`
 - `CUSTOM_MEMORY`
 
-During the process of creating an instance template, this pipeline also creates a custom image which is referenced by the created instance template. This image is created using the same naming convention as the instance template.
+During the process of creating an instance template, this pipeline also creates a custom image which is referenced by the created instance template. The image is baked with Packer and then used by `gcloud` to create the final instance template. This image is created using the same naming convention as the instance template.
 
 For example:
 
@@ -32,12 +33,48 @@ The following gcloud commands can be used to view images and instance templates:
 
 <b>Important:</b> This pipeline may not be run concurrently - this is to avoid clashes with temporary artifacts the job creates in order to produce the Cuttlefish instance template.
 
+### Pipeline execution stages
+
+The script command interface uses three primary stages:
+
+- `1`: Build image with Packer and create/update the instance template.
+- `2`: Refresh SSH authorized key metadata on the existing instance template (no image rebuild).
+- `3`: Delete generated instance/template/image artifacts.
+
 ### References <a name="references"></a>
 
 - [Cuttlefish Virtual Devices](https://source.android.com/docs/devices/cuttlefish) for use with [CTS](https://source.android.com/docs/compatibility/cts) and emulators.
 - [Virtual Device for Android host-side utilities](https://github.com/google/android-cuttlefish)
 - [Compatibility Test Suite downloads](https://source.android.com/docs/compatibility/cts/downloads)
 - [Compute Instance Templates](https://cloud.google.com/sdk/gcloud/reference/compute/instance-templates/create)
+
+## Packer and Startup Files <a name="packer-and-startup-files"></a>
+
+The Cuttlefish image/template flow uses the following files together:
+
+- `workloads/android/pipelines/environment/cf_instance_template/packer/cuttlefish.pkr.hcl`
+  - Main Packer template.
+  - Defines the temporary build VM source image/machine/network.
+  - Copies provisioning scripts and runs provisioning steps.
+  - Produces the final GCE disk image used by the CF instance template.
+
+- `workloads/android/pipelines/environment/cf_instance_template/packer/provision_cf_host.sh`
+  - Script executed by Packer on the temporary build VM.
+  - Calls `cf_host_initialise.sh` to install/configure Cuttlefish host tooling.
+  - Ensures default user SSH bootstrap content is present during image bake.
+
+- `workloads/android/pipelines/environment/cf_instance_template/cf_host_initialise.sh`
+  - Performs host-side setup used by the Packer provisioning phase.
+  - Installs dependencies, builds/install Cuttlefish packages, and prepares host runtime.
+
+- `workloads/android/pipelines/environment/cf_instance_template/startup/refresh_authorized_keys.sh`
+  - Runtime startup script attached via instance template metadata.
+  - Runs when a VM boots from the template and rewrites `/home/jenkins/.ssh/authorized_keys`.
+  - Reads key from instance metadata (`jenkins-authorized-key`) and rewrites `authorized_keys` on every boot.
+
+In short: **Packer files create the immutable image**, while the **startup script updates SSH key material at boot** so key rotation does not require rebuilding the image.
+
+When the Jenkins SSH key rotates, use `UPDATE_SSH_AUTHORIZED_KEYS=true` to republish only the instance template metadata with the new key. This does not run a new Packer image bake.
 
 ## Prerequisites<a name="prerequisites"></a>
 
@@ -101,11 +138,22 @@ If user is deleting a uniquely-created instance template (i.e. name specified by
 - `Build` : trigger build to delete all artifacts.
 
 ### `UPDATE_SSH_AUTHORIZED_KEYS`
-Refresh SSH keys for current templates which is essential after any key rotation.
 
-Updates keys on existing instances, saving the significant time and cost associated with a full instance recreation.
-Key replacement is managed by the job and only needs to know the `ANDROID_CUTTLEFISH_REVISION` to derive the instance to
-update.
+Refreshes the `jenkins-authorized-key` metadata on the instance template using the public key derived from `SSH_PRIVATE_KEY_NAME`.
+
+Use this when rotating the Jenkins SSH key and you need new VMs created from the template to pick up the new key without rebuilding the Packer image.
+
+- `UPDATE_SSH_AUTHORIZED_KEYS`: set to `true`
+- `DELETE`: keep `false`
+- `ANDROID_CUTTLEFISH_REVISION` or `CUTTLEFISH_INSTANCE_NAME`: set to target template
+- `Build`: triggers stage 2 (template metadata refresh only)
+
+### `SSH_PRIVATE_KEY_NAME`
+
+Jenkins credential name of the private SSH key used by the pipeline.
+
+The pipeline derives the matching public key and injects it into instance template metadata (`jenkins-authorized-key`).
+At VM boot, the startup script writes this value to `/home/jenkins/.ssh/authorized_keys`.
 
 ### `REPO_USERNAME`
 
@@ -122,32 +170,6 @@ Command to run in the `ANDROID_CUTTLEFISH_REPO_URL` defined repo. e.g.
   - `git cherry-pick 78b66377`
 - Replace stale repos cuttlefish may be using, such as old kernel.org repos that have been deleted:
   - `sed -i 's|https://git.kernel.org/pub/scm/linux/kernel/git/jaegeuk/f2fs-tools|https://github.com/jaegeuk/f2fs-tools|g' base/cvd/MODULE.bazel`
-
-### `ANDROID_CUTTLEFISH_PREBUILT`
-
-Users have the option to build cuttlefish from scratch, ie. from [android-cuttlefish.git](https://github.com/google/android-cuttlefish.git) repository. Alternatively they may choose to install Google prebuilt versions of cuttlefish.
-
-Disabled: build and install from repo.
-Enabled:  download and install Google prebuilt versions.
-
-Note: this is only applicable to `ANDROID_CUTTLEFISH_REVISION` `main` branch currently, and if packages are not found it will default to building cuttlefish from scratch.
-
-### `VM_INSTANCE_CREATE`
-
-**Enable Stopped VM Instance Creation**
-
-If enabled, this job will create a Cuttlefish VM instance from the final instance template. It will be placed in stop
-state after creation. This is provided for development testing and debugging.
-
-This would allow developers to:
-- Connect to the instance directly
-- Run tests on the instance manually, bypassing Jenkins
-
-**Important:**
-- Be aware that creating this instance may incur additional costs for your project.
-- Enable this only for instance templates created for developement purposes that are created with a well defined `CUTTLEFISH_INSTANCE_NAME`.
-- Set `MAX_RUN_DURATION` to 0 to ensure VM instance is never deleted on runtime expiry.
-- It is advisable to `DELETE` these development instances when testing is completed.
 
 ### `MACHINE_TYPE`
 
@@ -257,7 +279,6 @@ If user wishes to create a temporary test instance to work with, then they can d
 - `ANDROID_CUTTLEFISH_REVISION`: choose the version you wish to build the template from
 - `CUTTLEFISH_INSTANCE_NAME` : provide a name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
 - `MAX_RUN_DURATION` : set to 0 to avoid instance being deleted after this time.
-- `VM_INSTANCE_CREATE` : Enable this option so that the instance template will create a VM instance for user to start, connect to and work with.
 - `Build`
 
 Once they have finished with the instances, they should delete to avoid excessive costs.

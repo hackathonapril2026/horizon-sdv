@@ -26,6 +26,8 @@ One-time setup requirements.
 - Before running this pipeline job, ensure that the following templates have been created by running the corresponding jobs:
   - Docker image template: `Android Workflows/Environment/Docker Image Template`
   - Cuttlefish instance template: `Android Workflows/Environment/CF Instance Template`
+    - The CF job now uses a Packer-based build flow for template creation.
+    - Script stage mapping is `1=build`, `2=ssh refresh`, `3=delete` (documented in `docs/workloads/android/environment/cf_instance_template.md`).
     - Must be rebuilt if using `CUTTLEFISH_INSTALL_WIFI` option, to ensure WiFi APK is stored with the image files.
 
 ## Environment Variables/Parameters <a name="environment-variables"></a>
@@ -106,7 +108,6 @@ From `Workloads/Android/Environment/CF Instance Template` create a Cuttlefish te
 - `ANDROID_CUTTLEFISH_REVISION`: choose the version you wish to build the template from
 - `CUTTLEFISH_INSTANCE_NAME` : provide a unique name, starting with cuttlefish-vm, e.g. `cuttlefish-vm-test-instance-v110.`
 - `MAX_RUN_DURATION` : set to 0 to avoid instance being deleted after this time.
-- `VM_INSTANCE_CREATE` : Enable this option so that the instance template will create a VM instance for user to start, connect to and work with.
 
 Connect to the instance, e.g.
 

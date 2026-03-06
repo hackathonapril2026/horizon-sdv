@@ -22,6 +22,8 @@ One-time setup requirements.
 
 - Before running this pipeline job, ensure that the following template has been created by running the corresponding job:
   - Cuttlefish Instance template: `Android Workflows/Environment/CF Instance Template`
+    - The CF job now uses a Packer-based build flow for template creation.
+    - Script stage mapping is `1=build`, `2=ssh refresh`, `3=delete` (documented in `docs/workloads/android/environment/cf_instance_template.md`).
   - VM instances used for test must exist.
 
 ## Environment Variables/Parameters <a name="environment-variables"></a>

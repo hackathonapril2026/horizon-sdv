@@ -58,6 +58,11 @@ Define `latest` if wishing to use the latest available version.
 Version of `kubectl` to install. The version is typically `1:${GCLOUD_CLI_VERSION}`.
 Define `latest` if wishing to use the latest available version.
 
+### `PACKER_VERSION`
+
+Version of `packer` to install in the builder image.
+Set this to a pinned supported release (recommended), or `latest` if you want the newest available package.
+
 ### `ENABLE_GEMINI_AI_ASSISTANT`
 
 Enable Gemini AI to support in diagnosis of build and test failures.

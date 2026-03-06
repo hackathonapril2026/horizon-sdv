@@ -90,6 +90,13 @@ pipelineJob('Android/Environment/Docker Image Template') {
       trim(true)
     }
 
+    stringParam {
+      name('PACKER_VERSION')
+      defaultValue('1.15.0')
+      description('''<p>Version of <a target="_blank" href="https://github.com/hashicorp/packer/releases">Packer</a> to install in the builder image.<br/>Use a pinned version (recommended) or <code>latest</code>.</p>''')
+      trim(true)
+    }
+
     separator {
       name('Agentic AI: Configuration (Experimental)')
       sectionHeader('Agentic AI: Configuration (Experimental)')
