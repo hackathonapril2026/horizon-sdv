@@ -158,7 +158,7 @@ resource "google_workstations_workstation_config_iam_binding" "sdv_cloud_ws_conf
   project                = var.sdv_cloud_ws_project_id
   location               = var.sdv_cloud_ws_region
   workstation_cluster_id = var.sdv_cloud_ws_cluster_name
-  workstation_config_id  = each.key
+  workstation_config_id  = google_workstations_workstation_config.sdv_cloud_ws_config[each.key].workstation_config_id
   role                   = "roles/workstations.admin"
   members                = distinct([for email in each.value.ws_admin_iam_members : "user:${email}"])
 }
