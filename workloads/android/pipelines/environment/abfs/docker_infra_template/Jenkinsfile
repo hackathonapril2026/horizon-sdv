@@ -89,7 +89,7 @@ pipeline {
                    --opt build-arg:GCLOUD_CLI_VERSION="${GCLOUD_CLI_VERSION}" \
                    --opt build-arg:KUBECTL_VERSION="${KUBECTL_VERSION}" \
                    --opt build-arg:LINUX_DISTRIBUTION=${LINUX_DISTRIBUTION} \
-                   --opt build-arg:TERRAFORM_CATEGORY="${TERRAFORM_CATEGORY}" \
+                   --opt build-arg:TERRAFORM_VERSION="${TERRAFORM_VERSION}" \
                    --opt build-arg:ENABLE_GEMINI_AI_ASSISTANT="${ENABLE_GEMINI_AI_ASSISTANT}" \
                    --opt build-arg:GEMINI_CLI_VERSION="${GEMINI_CLI_VERSION}" \
                    --opt build-arg:NODEJS_VERSION=${NODEJS_VERSION} \

@@ -32,7 +32,7 @@ simply use `latest` because all pipelines that depend on this container image ar
 
 Define the Linux Distribution to create the Docker image from. Values must be supported by the Dockerfile `FROM` instruction.
 
-### `TERRAFORM_CATEGORY`
+### `TERRAFORM_VERSION`
 
 Define the terraform version to install.
 

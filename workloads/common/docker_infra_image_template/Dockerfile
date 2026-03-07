@@ -19,7 +19,7 @@
 ARG LINUX_DISTRIBUTION=debian:12
 FROM ${LINUX_DISTRIBUTION}
 
-ARG TERRAFORM_CATEGORY=""
+ARG TERRAFORM_VERSION=""
 
 # Gcloud CLI and kubectl version.
 ARG GCLOUD_CLI_VERSION="latest"
@@ -59,9 +59,9 @@ RUN curl https://packages.cloud.google.com/apt/doc/apt-key.gpg | \
 # GCS:END
 
 # Install Terraform command tool
-RUN if [ -n "${TERRAFORM_CATEGORY}" ]; then \
+RUN if [ -n "${TERRAFORM_VERSION}" ]; then \
         curl -fsSL https://apt.releases.hashicorp.com/gpg | apt-key add - && \
-        apt-add-repository "deb [arch=amd64] https://apt.releases.hashicorp.com $(lsb_release -cs) ${TERRAFORM_CATEGORY}" && \
+        apt-add-repository "deb [arch=amd64] https://apt.releases.hashicorp.com $(lsb_release -cs) ${TERRAFORM_VERSION}" && \
         apt-get update -y && apt-get install -y terraform && \
         apt-get -y clean; \
     fi

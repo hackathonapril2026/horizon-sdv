@@ -135,7 +135,7 @@ pipeline {
 
     string(name: 'ABFS_VERSION',
            defaultValue: "0.0.33-2-ge59ffbc",
-           description: '''<p>ABFS version, e.g. 0.0.33-2-ge59ffbc</p>''',
+           description: '''<p>ABFS version, e.g. 0.0.33-2-ge59ffbc, 0.1.2-15-gfaf00af1</p>''',
            trim: true)
 
     string(name: 'ABFS_CASFS_VERSION',
@@ -144,7 +144,7 @@ pipeline {
            trim: true)
 
     string(name: 'ABFS_COS_IMAGE_REF',
-           defaultValue: "projects/cos-cloud/global/images/family/cos-113-lts",
+           defaultValue: "projects/cos-cloud/global/images/family/cos-125-lts",
            description: '''<p>ABFS Containerized OS images used on server and uploader instances.</p>''',
            trim: true)
 

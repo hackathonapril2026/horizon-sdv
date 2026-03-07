@@ -80,9 +80,18 @@ This is the Gerrit manifest file from which the uploader will seed the ABFS serv
 
 ### `UPLOADER_GIT_BRANCH`
 
-This is the Gerrit Android branch/tag the uploader will seed the ABFS server.
+This is the Gerrit Android branch/tag list the uploader will seed to the ABFS server.
 
-Note: you may use a comma separated list to define more than one branch, or apply new branches, simply change the name.
+Format: JSON array of strings.
+
+Examples:
+- Single branch: `["android-15.0.0_r36"]`
+- Multiple branches: `["android-15.0.0_r36","android-16.0.0_r3"]`
+
+Usage notes:
+- Keep branch names explicit in the JSON list.
+- Adding a branch adds it to desired seeding state.
+- Removing a branch/tag from the list removes it from desired seeding state.
 
 ### `TERRAFORM_GIT_URL`
 
@@ -90,7 +99,66 @@ The URL for Google Terraform modules for ABFS.
 
 ### `TERRAFORM_GIT_VERSION`
 
-The sha1 for Google Terraform modules for ABFS.
+The git tag or sha1 for Google Terraform modules for ABFS. Default is `v0.10.0`.
+
+### `UPLOADER_MANIFEST_SCHEME`
+
+Optional.
+
+Purpose: set the URL scheme used by uploaders when connecting to the manifest server.
+
+Format: string (for example `https` or `http`).
+
+Default: `https`.
+
+### `ABFS_EXTRA_PARAMS`
+
+Optional.
+
+Purpose: pass advanced ABFS runtime flags for uploader instances.
+
+Format: JSON array of strings, e.g. `["--flag=value","--other-flag"]`.
+
+Default: `[]`.
+
+### `ABFS_GERRIT_UPLOADER_EXTRA_PARAMS`
+
+Optional.
+
+Purpose: pass advanced flags specifically to the `gerrit upload-daemon` subcommand.
+
+Format: JSON array of strings.
+
+Default: `[]`.
+
+### `ABFS_ENABLE_GIT_LFS`
+
+Optional.
+
+Purpose: enable Git LFS support in uploader workflows when repositories use large file storage.
+
+Format: boolean (`true` or `false`).
+
+Default: `false`.
+
+### `PRE_START_HOOKS`
+
+Optional.
+
+Purpose: provide custom pre-start scripts for environment-specific setup before uploader runtime starts.
+
+Format: absolute local directory path string.
+
+Default: empty value in Jenkins, which results in Terraform module default `null` (no hooks).
+
+Behavior:
+- The directory is passed to Terraform as `pre_start_hooks`.
+- Hook scripts are copied/mounted by the uploader module and executed during pre-start.
+
+Recommended usage:
+- Keep scripts idempotent and non-interactive.
+- Keep scripts short and deterministic to avoid startup delays.
+- Use executable scripts and a predictable naming convention/order.
 
 ### `ABFS_COS_IMAGE_REF`
 Defines the ABFS Containerized OS images used on server and uploader instances.

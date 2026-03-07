@@ -44,9 +44,16 @@ function abfs_uploader_run() {
   export TF_VAR_abfs_gerrit_uploader_datadisk_type="pd-balanced"
   export TF_VAR_abfs_docker_image_uri="${DOCKER_REGISTRY_NAME}"
   export TF_VAR_abfs_gerrit_uploader_manifest_server=${UPLOADER_MANIFEST_SERVER}
+  export TF_VAR_abfs_gerrit_uploader_manifest_scheme=${UPLOADER_MANIFEST_SCHEME:-https}
   export TF_VAR_abfs_gerrit_uploader_git_branch=${UPLOADER_GIT_BRANCH}
+  export TF_VAR_abfs_extra_params="${ABFS_EXTRA_PARAMS:-[]}"
+  export TF_VAR_abfs_gerrit_uploader_extra_params="${ABFS_GERRIT_UPLOADER_EXTRA_PARAMS:-[]}"
+  export TF_VAR_abfs_enable_git_lfs="${ABFS_ENABLE_GIT_LFS:-false}"
   export TF_VAR_abfs_manifest_file=${UPLOADER_MANIFEST_FILE}
   export TF_VAR_abfs_uploader_cos_image_ref="${ABFS_COS_IMAGE_REF}"
+  if [[ -n "${PRE_START_HOOKS:-}" ]]; then
+    export TF_VAR_pre_start_hooks="${PRE_START_HOOKS}"
+  fi
   export TF_VAR_abfs_license
   TF_VAR_abfs_license="$(echo "${ABFS_LICENSE_B64}" | base64 -d)"
 
