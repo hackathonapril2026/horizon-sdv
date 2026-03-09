@@ -105,10 +105,11 @@ RUN git config --global user.email "aaosp.jenkins@dummy.com" && \
     git config --global color.ui false
 
 # Create virtualenv ready for RPi builds (include-system-site-packages=true)
-# Install the required packages.
+# Install the required packages. pyyaml required for Gemini skills conversion.
 RUN virtualenv --system-site-packages venv && \
     . ${HOME}/venv/bin/activate && pip3 install --user meson==1.3.0 mako \
-    jinja2 ply pyyaml dataclasses && deactivate
+    jinja2 ply pyyaml dataclasses && deactivate && \
+    python3 -m pip install pyyaml
 
 ENV PATH="/root/.local/bin:/usr/local/bin:/usr/bin:$PATH"
 

@@ -1,0 +1,1 @@
+workloads/openbsw/pipelines/builds/bsw_builder/prompt/sequenced/step2_rca.txtRun triage on the OpenBSW build log in the workspace. Follow your skill instructions.

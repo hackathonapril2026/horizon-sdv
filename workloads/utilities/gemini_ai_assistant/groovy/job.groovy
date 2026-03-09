@@ -53,12 +53,17 @@ pipelineJob('Utilities/Gemini AI Assistant') {
 
     base64File {
       name('GEMINI_PROMPT_FILE_2')
-      description('''<p>Optional: Step 2 prompt file (upload). For sequenced analysis; when set with step 1, analysis runs in two or three steps (order matters).</p>''')
+      description('''<p>Optional: Step 2 prompt file (upload). For sequenced analysis; when set with step 1, analysis runs in two or three steps (order matters). We do not ship single-prompt files—use step 2 (and optionally step 3) for sequenced runs.</p>''')
     }
 
     base64File {
       name('GEMINI_PROMPT_FILE_3')
       description('''<p>Optional: Step 3 prompt file (upload). For sequenced analysis; when set with step 1 (and optionally step 2), analysis runs in three steps (order matters).</p>''')
+    }
+
+    base64File {
+      name('GEMINI_SKILLS_YAML')
+      description('''<p>Optional: Upload <code>skills.yaml</code> (same format as repo). When provided, the job decodes it and converts to <code>.gemini/skills/*/SKILL.md</code>. Use when prompts are uploaded so the job cannot auto-detect the prompt dir.</p>''')
     }
 
     stringParam {
@@ -78,6 +83,7 @@ pipelineJob('Utilities/Gemini AI Assistant') {
         <p><b>Note:</b> Prompts are piped via <b>stdin</b> and output is redirected to a JSON file.</p>''')
       trim(true)
     }
+
   }
 
   logRotator {

@@ -145,7 +145,7 @@ Enable Gemini AI to support in diagnosis of build and test failures.
 
 ### Gemini prompts
 
-The job uses prompt files from the repository only; there is no Jenkins parameter to override them. When an analysis path is set, the script uses three default **sequenced** prompts (step1 → step2 → step3; order matters); when not set, a single prompt (`build_prompt_single.txt`) is used.
+The job uses prompt files from the repository only; there is no Jenkins parameter to override them. When an analysis path is set, the script uses three default **sequenced** prompts (step1 → step2 → step3; order matters). A single prompt is supported by the script but we do not ship single-prompt files.
 
 ### `GEMINI_COMMAND_LINE`
 

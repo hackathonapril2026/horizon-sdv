@@ -213,7 +213,7 @@ Enable Gemini AI to support in diagnosis of build and test failures.
 
 ### Gemini prompts
 
-The job uses prompt files from the repository only; there is no Jenkins parameter to override them. Sequenced prompts (order matters): `prompt/sequenced/build_prompt_step1_triage.txt`, `build_prompt_step2_rca.txt`, `build_prompt_step3_fixes.txt`. Outputs: `step1_output.md`, `step2_output.md`, `step3_output.md`.
+The job uses prompt files from the repository only; there is no Jenkins parameter to override them. Sequenced prompts (order matters): `prompt/sequenced/step1_triage.txt`, `step2_rca.txt`, `step3_fixes.txt`. Outputs: `step1_output.md`, `step2_output.md`, `step3_output.md`.
 
 ### `GEMINI_COMMAND_LINE`
 

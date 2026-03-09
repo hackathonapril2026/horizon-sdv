@@ -122,10 +122,10 @@ RUN git config --global user.email "bsw.jenkins@dummy.com" && \
     git config --global user.name "BSW Jenkins" && \
     git config --global color.ui false
 
-# Configure python packages together with OpenBSW pyTest and UdsTool
+# Configure python packages together with OpenBSW pyTest and UdsTool. pyyaml for Gemini skills conversion.
 RUN echo "\033[1;32mInstall python packages\033[0m" \
     && python3 -m venv /home/${USER}/venv \
-    && pip3 install coverxygen \
+    && pip3 install coverxygen pyyaml \
     && git clone "${OPENBSW_GIT_URL}" -b "${OPENBSW_GIT_BRANCH}" openbsw \
     && cd openbsw \
     && if [ ! -z "${POST_GIT_CLONE_COMMAND}" ]; then eval "${POST_GIT_CLONE_COMMAND}"; fi \

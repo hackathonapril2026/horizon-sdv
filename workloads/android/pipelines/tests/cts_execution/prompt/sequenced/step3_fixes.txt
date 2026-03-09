@@ -1,0 +1,1 @@
+Generate fix artifacts for every distinct failure from Step 2. Step 1 and Step 2 output are in step1_output.md and step2_output.md (context may be appended below). Follow your skill instructions.

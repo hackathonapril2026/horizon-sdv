@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Accenture, All Rights Reserved.
+#
+# Converts a single skills.yaml file into Gemini CLI's expected layout:
+#   <output_dir>/<skill_name>/SKILL.md
+# so the CLI can discover and load skills. Called by gemini_initialise.sh during
+# workspace setup (before analysis). Skills file is always named skills.yaml.
+#
+# Usage:
+#   gemini_skills_from_yaml.py <path/to/skills.yaml> <output_dir>
+#
+# Arguments:
+#   skills.yaml  Path to YAML with top-level "skills:" list.
+#   output_dir   Directory to write into (e.g. .gemini/skills). Created if missing.
+#
+# YAML schema (expected under "skills:"):
+#   - name: string (required, used as directory name; skip entry if empty)
+#   - description: string (optional, written into SKILL.md frontmatter)
+#   - system_instructions: string (optional, markdown body of SKILL.md)
+#
+# Output: One SKILL.md per skill with YAML frontmatter (name, description) and
+# body from system_instructions. Exits 0 on success, 1 on usage/IO/PyYAML errors.
+#
+# Dependencies: PyYAML (pip install pyyaml, or apt install python3-yaml in images).
+# Maintainer: When adding new skill fields, update this doc and any README schema.
+#
+
+import os
+import sys
+
+
+def main():
+    """Parse skills.yaml and write one SKILL.md per skill under output_dir."""
+    if len(sys.argv) != 3:
+        print("Usage: gemini_skills_from_yaml.py <path/to/skills.yaml> <output_dir>", file=sys.stderr)
+        sys.exit(1)
+    yaml_path = sys.argv[1]
+    out_dir = sys.argv[2]
+    if not os.path.isfile(yaml_path):
+        print(f"Error: not a file: {yaml_path}", file=sys.stderr)
+        sys.exit(1)
+    try:
+        import yaml
+    except ImportError:
+        print("Error: PyYAML required. pip install pyyaml", file=sys.stderr)
+        sys.exit(1)
+    with open(yaml_path) as f:
+        data = yaml.safe_load(f)
+    skills = data.get("skills") or []
+    for s in skills:
+        name = (s.get("name") or "").strip()
+        if not name:
+            continue
+        desc = s.get("description") or ""
+        body = s.get("system_instructions") or ""
+        # Escape for YAML frontmatter double-quoted string (backslash and newline)
+        desc_esc = desc.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+        skill_dir = os.path.join(out_dir, name)
+        os.makedirs(skill_dir, exist_ok=True)
+        with open(os.path.join(skill_dir, "SKILL.md"), "w") as f:
+            f.write(f'---\nname: {name}\ndescription: "{desc_esc}"\n---\n\n{body}\n')
+        print(f"  {name}/SKILL.md")
+    return 0
+
+
+if __name__ == "__main__":
+    main()

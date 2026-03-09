@@ -32,14 +32,15 @@ ARG NODEJS_VERSION
 ARG ENABLE_GEMINI_AI_ASSISTANT="false"
 ARG GEMINI_CLI_VERSION="latest"
 
-# Install common packages.
+# Install common packages. python3, python3-yaml (PyYAML) for Gemini skills conversion at runtime;
+# python3-numpy for SSH IAP tunnelling.
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends apt-utils && \
     apt-get -y upgrade && \
     apt-get install -y --no-install-recommends \
     apt-transport-https ca-certificates \
     gnupg software-properties-common curl git sudo jq openssh-client procps \
-    zip unzip && \
+    zip unzip python3 python3-yaml python3-numpy && \
     apt-get update -y &&  apt install -y npm && \
     rm -rf /var/lib/apt/lists/*
 
@@ -66,8 +67,6 @@ RUN if [ -n "${TERRAFORM_VERSION}" ]; then \
         apt-get -y clean; \
     fi
 
-# Install numpy to speed up the SSH IAP tunelling
-RUN $(gcloud info --format="value(basic.python_location)") -m pip install numpy
 
 # Add USER and provide sudo access.
 ARG USER=jenkins

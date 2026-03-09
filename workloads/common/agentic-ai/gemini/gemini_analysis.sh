@@ -15,41 +15,36 @@
 # limitations under the License.
 
 # Description:
-# Runs Gemini CLI analysis for build failure triage, RCA, and proposed fixes.
+#   Runs Gemini CLI analysis (single or sequenced). Invoke after gemini_initialise.sh.
+#   One prompt file → single run. Two or three prompt files → sequenced (context
+#   chaining; order matters). We do not ship single-prompt files; use
+#   GEMINI_PROMPT_FILE + GEMINI_PROMPT_FILE_2 (and optionally _3) for sequenced.
 #
-# Modes:
-#   Single:  One prompt file (GEMINI_PROMPT_FILE) → single Gemini run.
-#   Sequenced: Two or three prompt files → multi-step analysis with context chaining.
-#     Step 1 output is appended to step 2 prompt; step 2 output to step 3. Order matters.
-#
-# Default prompts (when GEMINI_PROMPT_FILE* are unset):
-#   Step 1: Triage – parse build log, identify first fatal error.
-#   Step 2: RCA – root cause analysis with dependency graph mapping.
-#   Step 3: Fixes – generate proposed patches in gemini-assist/.
+# Default prompts (when GEMINI_PROMPT_FILE* are unset): AAOS builder step1 → step2 → step3.
 #
 # Output:
-#   - headless_output*.json: Raw Gemini API responses.
-#   - step*_output.md: Extracted markdown from each step (sequenced mode).
-#   - gemini-assist/: Proposed fixes (step 3) and step outputs; archived by Jenkins.
+#   - headless_output*.json  Raw Gemini API responses.
+#   - step*_output.md        Extracted markdown per step (sequenced mode).
+#   - gemini-assist/         Proposed fixes and step outputs; archived by Jenkins.
 #
-# Requires: jq (for extracting text from JSON responses).
-# Environment: See gemini_environment.sh for GEMINI_* variables.
+# Requires: jq (extract text from JSON). Environment: gemini_environment.sh.
 #
 set -o pipefail
 
 SCRIPT_DIR="$(dirname "${BASH_SOURCE[0]}")"
 source "${SCRIPT_DIR}"/gemini_environment.sh "$0"
 
-# Default AAOS three-step prompts (used when GEMINI_PROMPT_FILE* are unset)
+# --- Default prompts when GEMINI_PROMPT_FILE* are unset (AAOS builder sequenced) ---
 REPO_ROOT="${REPO_ROOT:-/workspace}"
 DEFAULT_PROMPT_DIR="${REPO_ROOT}/workloads/android/pipelines/builds/aaos_builder/prompt/sequenced"
-DEFAULT_P1="${DEFAULT_PROMPT_DIR}/build_prompt_step1_triage.txt"
-DEFAULT_P2="${DEFAULT_PROMPT_DIR}/build_prompt_step2_rca.txt"
-DEFAULT_P3="${DEFAULT_PROMPT_DIR}/build_prompt_step3_fixes.txt"
+DEFAULT_P1="${DEFAULT_PROMPT_DIR}/step1_triage.txt"
+DEFAULT_P2="${DEFAULT_PROMPT_DIR}/step2_rca.txt"
+DEFAULT_P3="${DEFAULT_PROMPT_DIR}/step3_fixes.txt"
 
 RESULT=0
 
-# If GEMINI_PROMPT_FILE* contains a file path, base64-encode it (for Jenkins parameter passing).
+# Normalize prompt env: if value is a readable file path, replace with base64 content
+# (so Jenkins can pass prompt content via parameters). In-place update of the named var.
 normalize_prompt_var() {
     local var_name="$1"
     local val="${!var_name:-}"
@@ -59,9 +54,8 @@ normalize_prompt_var() {
     fi
 }
 
-# Resolve prompt spec to a readable file path.
-#   spec: File path, or base64-encoded prompt content.
-#   Returns: Path to prompt file, or empty if invalid.
+# Resolve GEMINI_PROMPT_FILE* value to a path: if spec is a path, use it; else decode
+# base64 into out_name and return that path. Empty spec → empty string.
 resolve_prompt_to_file() {
     local spec="$1"
     local out_name="$2"
@@ -74,8 +68,9 @@ resolve_prompt_to_file() {
     rm -f "${decoded}"; echo ""; return 0
 }
 
-# Extract the latest Gemini output to a markdown file.
-#   Uses the most recent headless_output*.json; tries jq to get text, falls back to raw tail.
+# Write latest Gemini response text into out_file. Finds most recent headless_output*.json
+# by mtime; uses jq to extract .candidates[0].content.parts[0].text (or streaming format),
+# else appends raw tail of JSON for debugging.
 extract_last_output_to() {
     local out_file="$1"
     local latest=""
@@ -101,9 +96,9 @@ extract_last_output_to() {
     return 0
 }
 
-# Run a single Gemini prompt: pipe prompt to CLI, capture JSON, handle artifacts.
-#   If Gemini creates gemini*.md in cwd but gemini-assist/ doesn't exist, moves them there.
-#   On failure, archives gemini-client-error.zip for debugging.
+# Run one prompt: cat prompt_file into GEMINI_COMMAND_LINE, tee to out_json. On success,
+# move any gemini*.md from cwd into GEMINI_ARTIFACT_PATH if needed. On failure, zip
+# /tmp/gemini-client-error-*.json for debugging. Returns CLI exit status.
 run_one_prompt() {
     local prompt_file="$1"
     local out_json="${2:-${GEMINI_OUTPUT_FILE_NAME}}"
@@ -135,7 +130,7 @@ run_one_prompt() {
     return "${RESULT}"
 }
 
-# Resolve prompt files: use env vars or fall back to default AAOS prompts
+# --- Resolve prompt files: env (or base64 decode) or default AAOS sequenced ---
 USE_DEFAULT_PROMPTS=0
 if [ -z "${GEMINI_PROMPT_FILE:-}" ] && [ -z "${GEMINI_PROMPT_FILE_2:-}" ] && [ -z "${GEMINI_PROMPT_FILE_3:-}" ]; then
     USE_DEFAULT_PROMPTS=1
@@ -162,13 +157,15 @@ if [ "${#prompt_steps[@]}" -eq 0 ]; then
     exit 1
 fi
 
-if [ "${#prompt_steps[@]}" -le 1 ]; then
-    # --- Single prompt mode ---
+if [ "${#prompt_steps[@]}" -eq 1 ]; then
+    # Single prompt: one run, no step chaining
     first_entry="${prompt_steps[0]}"
     first_prompt="${first_entry#*:}"
+    step_start=${SECONDS}
     run_one_prompt "${first_prompt}" || RESULT=$?
+    echo -e "${GREEN}Step 1 took $((SECONDS - step_start))s${NC}"
 else
-    # --- Sequenced mode: run however many steps are available (2 or 3) ---
+    # Sequenced: 2 or 3 steps; each step gets previous step output appended as context
     prev_output=""
     generated_outputs=()
 
@@ -190,14 +187,16 @@ else
             run_input="${composed}"
         fi
 
+        step_start=${SECONDS}
         run_one_prompt "${run_input}" "${GEMINI_OUTPUT_FILE_NAME}" || { RESULT=$?; exit "${RESULT}"; }
         step_output="step${step_num}_output.md"
         extract_last_output_to "${step_output}" || true
+        echo -e "${GREEN}Step ${step_num} took $((SECONDS - step_start))s${NC}"
         prev_output="${step_output}"
         generated_outputs+=("${step_output}")
     done
 
-    # Copy generated step outputs into gemini-assist/ so Jenkins archiveArtifacts and storage can find them
+    # Publish step outputs into gemini-assist/ for Jenkins archiveArtifacts / storage
     dest_dir="${GEMINI_ARTIFACT_PATH:-gemini-assist}"
     if [[ "$dest_dir" != /* ]]; then dest_dir="${PWD}/${dest_dir}"; fi
     mkdir -p "${dest_dir}"

@@ -1,0 +1,1 @@
+Run root cause analysis. Step 1 output is in step1_output.md (context may be appended below). Follow your skill instructions.

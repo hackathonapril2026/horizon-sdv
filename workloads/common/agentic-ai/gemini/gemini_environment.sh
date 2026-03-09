@@ -15,28 +15,30 @@
 # limitations under the License.
 
 # Description:
-# Common variables for Gemini CLI AI Assistant.
+#   Common environment variables for Gemini CLI (AI Assistant, CTS, Builder jobs).
+#   Source this file from gemini_initialise.sh and gemini_analysis.sh; do not execute.
 #
-# Parameters:
+# Mandatory (set by Jenkins/Argo):
+#   GOOGLE_CLOUD_PROJECT    Google Cloud project identifier
+#   GOOGLE_CLOUD_LOCATION   Region (or global)
+#   GEMINI_ARTIFACT_ROOT_NAME  Storage URL for artifacts (used by storage jobs)
 #
-#   Mandatory:
-#   GOOGLE_CLOUD_PROJECT: prpject identifier
-#   GOOGLE_CLOUD_LOCATION: project cloud location
-#   GEMINI_ARTIFACT_ROOT_NAME: Storage URL
-#
-#   Optional:
-#   GOOGLE_GENAI_USE_VERTEXAI: Use Vertex AI (default: true)
-#   GEMINI_PROMPT_FILE: AI prompt file for use with AI assistant. If undefined,
-#     default version in repo will be used.
-#   GEMINI_COMMAND_LINE: Gemini CLI command line. To pin the model, add --model <model name> (e.g. --model gemini-2.5-pro).
-#   GEMINI_CLI_VERSION: default version of gemini-cli to install.
-#   GEMINI_OUTPUT_FILE_NAME: File to capture gemini-cli command output.
-#   GEMINI_ARTIFACT_STORAGE_SOLUTION: Storage solution, eg GCS_BUCKET.
-#   GEMINI_ARTIFACT_PATH: Directory for Gemini to create analysis results.
-#   GEMINI_ARTIFACT_FILES_WILDCARD: Wildcard in case gemini fails to create the analysis in correct path.
-#   GEMINI_ADDITIONAL_ARTIFACTS: additional artifacts to store, eg. test-results
-#   GEMINI_PREVIEW_FEATURES: enable preview features
-#   GEMINI_LOCATION_GLOBAL: enable global
+# Optional:
+#   GOOGLE_GENAI_USE_VERTEXAI  Use Vertex AI (default: True)
+#   GEMINI_PROMPT_FILE     Step 1 prompt path or base64. Unset → use repo default.
+#   GEMINI_PROMPT_FILE_2   Step 2 prompt (required for sequenced). Path or base64.
+#   GEMINI_PROMPT_FILE_3   Step 3 prompt (optional). Path or base64.
+#   GEMINI_COMMAND_LINE    Full CLI invocation (default: gemini --yolo --output-format json).
+#                          To pin model: add --model <name> (e.g. --model gemini-2.5-pro).
+#   GEMINI_CLI_VERSION     If set, gemini_initialise.sh installs/upgrades to this version.
+#   GEMINI_OUTPUT_FILE_NAME  JSON output file (default: headless_output_<timestamp>.json).
+#   GEMINI_ARTIFACT_PATH   Dir for analysis output (default: gemini-assist).
+#   GEMINI_ARTIFACT_FILES_WILDCARD  Fallback glob if CLI writes to cwd (default: gemini*.md).
+#   GEMINI_ADDITIONAL_ARTIFACTS  Extra paths to archive (e.g. test-results).
+#   GEMINI_PREVIEW_FEATURES  Passed to .gemini/settings.json (default: false).
+#   GEMINI_LOCATION_GLOBAL  If true, GOOGLE_CLOUD_LOCATION=global.
+#   GEMINI_SKILLS_YAML      Path to skills.yaml, or base64-encoded content (file upload).
+#                          gemini_initialise.sh decodes if base64 and converts to .gemini/skills/*/SKILL.md.
 GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME:-prompt_file.txt}
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-${GEMINI_PROMPT_FILENAME}}
 GEMINI_PROMPT_FILE_2=${GEMINI_PROMPT_FILE_2:-}
@@ -51,6 +53,7 @@ GEMINI_ARTIFACT_FILES_WILDCARD=${GEMINI_ARTIFACT_FILES_WILDCARD:-"gemini*.md"}
 GEMINI_ADDITIONAL_ARTIFACTS=${GEMINI_ADDITIONAL_ARTIFACTS:-}
 GEMINI_PREVIEW_FEATURES=${GEMINI_PREVIEW_FEATURES:-false}
 GEMINI_LOCATION_GLOBAL=${GEMINI_LOCATION_GLOBAL:-false}
+GEMINI_SKILLS_YAML=${GEMINI_SKILLS_YAML:-}
 
 # Workspace and artifact storage paths
 if [ -z "${WORKSPACE:-}" ]; then
