@@ -37,6 +37,41 @@ locals {
   )
 }
 
+# TAA-1571: State migration blocks for 3.0.0 -> 3.1.0 upgrade.
+# Remove after all environments have been upgraded.
+moved {
+  from = kubernetes_namespace.argocd
+  to   = kubernetes_namespace.argocd["main"]
+}
+moved {
+  from = kubernetes_service_account.argocd_sa
+  to   = kubernetes_service_account.argocd_sa["main"]
+}
+moved {
+  from = kubernetes_secret.argocd_secret
+  to   = kubernetes_secret.argocd_secret["main"]
+}
+moved {
+  from = helm_release.argocd
+  to   = helm_release.argocd_main
+}
+moved {
+  from = kubectl_manifest.argocd_secret_store
+  to   = kubectl_manifest.argocd_secret_store["main"]
+}
+moved {
+  from = kubectl_manifest.es_argocd_secret
+  to   = kubectl_manifest.es_argocd_secret["main"]
+}
+moved {
+  from = kubectl_manifest.argocd_appproject
+  to   = kubectl_manifest.argocd_appproject["main"]
+}
+moved {
+  from = kubectl_manifest.argocd_application
+  to   = kubectl_manifest.argocd_application["main"]
+}
+
 # Create Argo CD namespace for each environment
 resource "kubernetes_namespace" "argocd" {
   for_each = local.all_environments

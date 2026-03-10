@@ -32,10 +32,17 @@ resource "google_certificate_manager_certificate" "horizon_sdv_cert" {
   }
 }
 
+# TAA-1571: State migration block for 3.0.0 -> 3.1.0 upgrade.
+# Remove after all environments have been upgraded.
+moved {
+  from = google_certificate_manager_dns_authorization.instance
+  to   = google_certificate_manager_dns_authorization.instance["main"]
+}
+
 resource "google_certificate_manager_dns_authorization" "instance" {
   for_each = var.domains
 
-  name   = "${var.name}-auth-${each.key}"
+  name   = each.key == "main" ? "${var.name}-dns-auth" : "${var.name}-dns-auth-${each.key}"
   domain = each.value
 }
 
