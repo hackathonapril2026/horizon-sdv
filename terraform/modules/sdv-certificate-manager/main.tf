@@ -14,6 +14,27 @@
 
 data "google_project" "project" {}
 
+locals {
+  # Certificate map hostname matching is entry-based, not SAN-based.
+  # Create both apex and wildcard entries per environment domain.
+  certificate_map_host_entries = merge(
+    {
+      for k, d in var.domains : "${k}-apex" => {
+        name       = "${var.name}-entry-${k}"
+        domain_key = k
+        hostname   = d
+      }
+    },
+    {
+      for k, d in var.domains : "${k}-wildcard" => {
+        name       = "${var.name}-entry-${k}-wildcard"
+        domain_key = k
+        hostname   = "*.${d}"
+      }
+    }
+  )
+}
+
 resource "google_certificate_manager_certificate" "horizon_sdv_cert" {
   for_each = var.domains
   project  = data.google_project.project.project_id
@@ -53,10 +74,10 @@ resource "google_certificate_manager_certificate_map" "horizon_sdv_map" {
 }
 
 resource "google_certificate_manager_certificate_map_entry" "horizon_sdv_map_entry" {
-  for_each = var.domains
+  for_each = local.certificate_map_host_entries
 
-  name         = "${var.name}-entry-${each.key}"
+  name         = each.value.name
   map          = google_certificate_manager_certificate_map.horizon_sdv_map.name
-  certificates = [google_certificate_manager_certificate.horizon_sdv_cert[each.key].id]
-  hostname     = each.value
+  certificates = [google_certificate_manager_certificate.horizon_sdv_cert[each.value.domain_key].id]
+  hostname     = each.value.hostname
 }
