@@ -246,7 +246,7 @@ pipeline {
                     export GERRIT_PASSWORD="${GERRIT_PASSWORD}"
                     export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
                     export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${MIRROR_DIR_NAME}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
                     if ! ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_avd_sdk.sh || \
@@ -294,7 +294,7 @@ pipeline {
                     export GERRIT_PASSWORD="${GERRIT_PASSWORD}"
                     export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
                     export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${MIRROR_DIR_NAME}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
                     if ! ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_avd_sdk.sh || \
@@ -341,7 +341,7 @@ pipeline {
                     export GERRIT_PASSWORD="${GERRIT_PASSWORD}"
                     export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
                     export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${MIRROR_DIR_NAME}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
                     if ! ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh; then
@@ -387,7 +387,7 @@ pipeline {
                     export GERRIT_PASSWORD="${GERRIT_PASSWORD}"
                     export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
                     export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${MIRROR_DIR_NAME}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
                     if ! ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh; then
@@ -443,7 +443,7 @@ pipeline {
                     export GERRIT_PASSWORD="${GERRIT_PASSWORD}"
                     export REPO_SYNC_JOBS="${GERRIT_REPO_SYNC_JOBS}"
                     export USE_LOCAL_AOSP_MIRROR="${USE_LOCAL_AOSP_MIRROR}"
-                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${MIRROR_DIR_NAME}"
+                    export MIRROR_DIR_FULL_PATH="${MIRROR_PRESET_FILESTORE_PVC_MOUNT_PATH_IN_CONTAINER}/${MIRROR_PRESET_MIRROR_ROOT_SUBDIR_NAME}/${AOSP_MIRROR_DIR_NAME}"
                     if ! ./workloads/android/pipelines/builds/aaos_builder/aaos_initialise.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_build.sh || \
                        ! ./workloads/android/pipelines/builds/aaos_builder/aaos_storage.sh; then
