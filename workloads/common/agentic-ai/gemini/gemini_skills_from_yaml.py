@@ -17,6 +17,7 @@
 #   - name: string (required, used as directory name; skip entry if empty)
 #   - description: string (optional, written into SKILL.md frontmatter)
 #   - system_instructions: string (optional, markdown body of SKILL.md)
+#   - output_schema: string (optional, markdown template for structured model output)
 #
 # Output: One SKILL.md per skill with YAML frontmatter (name, description) and
 # body from system_instructions. Exits 0 on success, 1 on usage/IO/PyYAML errors.
@@ -47,12 +48,17 @@ def main():
     with open(yaml_path) as f:
         data = yaml.safe_load(f)
     skills = data.get("skills") or []
+    global_constraints = data.get("global_constraints") or ""
     for s in skills:
         name = (s.get("name") or "").strip()
         if not name:
             continue
         desc = s.get("description") or ""
-        body = s.get("system_instructions") or ""
+
+        schema = s.get("output_schema") or ""
+        schema_block = f"\n\n## Expected Output Format\n{schema}" if schema else ""
+        body = global_constraints + "\n\n" + (s.get("system_instructions") or "") + schema_block
+
         # Escape for YAML frontmatter double-quoted string (backslash and newline)
         desc_esc = desc.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
         skill_dir = os.path.join(out_dir, name)

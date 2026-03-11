@@ -390,3 +390,9 @@ These are as follows:
 ### Build Cache Corruption
 
 - The shared build cache can significantly accelerate build jobs, but it's not without risks. If a build job crashes or is aborted during initialization, the cache can become unstable, causing subsequent jobs to encounter issues with the `repo sync` command due to lingering lock files. To mitigate this, a retry and recovery process is triggered after multiple failed attempts, which involves deleting and recreating the cache. However, this process can substantially prolong the build job duration.
+
+### Gemini AI assistant (`ENABLE_GEMINI_AI_ASSISTANT`)
+
+- **Experimental:** Gemini-assisted diagnosis in this pipeline is experimental; behavior, quality, and availability can change without notice.
+- **Examples only:** Repository prompts and skills are **illustrative examples**—tune, replace, or disable them for your environment.
+- **Upstream issues:** Problems may come from [Gemini CLI](https://github.com/google-gemini/gemini-cli) itself; see [open issues](https://github.com/google-gemini/gemini-cli/issues) for known bugs and workarounds.

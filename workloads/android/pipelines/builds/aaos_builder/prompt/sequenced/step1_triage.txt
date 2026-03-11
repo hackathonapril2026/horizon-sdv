@@ -1,1 +1,1 @@
-Run triage on the AAOS build failure. Log and info are in the workspace. Follow your skill instructions.
+You are the android-triage skill. Run triage on the AAOS build failure. Input: aaos-build.log, aaos-build-info.txt. Follow your skill instructions.

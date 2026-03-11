@@ -26,6 +26,29 @@ Skills are populated in `.gemini/skills/` before analysis from **skills.yaml** (
 
 **Prompt vs skill:** The **prompt** is the *task* (the short invocation for this run). The **skill** is the *instruction* (how to do it: role, procedure, rules, output format). In skills, use "Procedure" or "Steps" for the steps to follow—reserve "task" for the prompt. Keep the prompt minimal; put all behavior in the skill.
 
+## Prompt structure and customisation
+
+**Layout (per workload):** Put prompts under e.g. `workloads/.../prompt/sequenced/`:
+
+| File | Role |
+|------|------|
+| `step1_triage.txt` | Short task for step 1 (e.g. “Run triage… Follow your skill instructions.”). |
+| `step2_rca.txt` | Step 2 task; may mention `step1_output.md` as prior context. |
+| `step3_fixes.txt` | Step 3 task; may mention `step1_output.md` and `step2_output.md`. |
+| `skills.yaml` | Single source of truth: `skills:` list with `name`, `description`, optional `output_schema`, `system_instructions` per skill. |
+
+**Sequenced run:** For steps 2–3, `gemini_analysis.sh` builds a composed prompt: original step file + `## Context from previous step(s)` + contents of the prior `stepN_output.md`. Step outputs are written by extracting the CLI JSON (e.g. `.response`) into `step1_output.md` / `step2_output.md` / `step3_output.md`. Fix artifacts go under `GEMINI_ARTIFACT_PATH` (default `gemini-assist/`).
+
+**How to customise:**
+
+| What | How |
+|------|-----|
+| Different prompts | Set `GEMINI_PROMPT_FILE`, `GEMINI_PROMPT_FILE_2`, `GEMINI_PROMPT_FILE_3` (file path or base64). Do not reorder steps. |
+| Different skills | Place `skills.yaml` beside those prompts, or set `GEMINI_SKILLS_YAML` (path or base64). |
+| Model / CLI flags | Set `GEMINI_COMMAND_LINE` (e.g. add `--model <name>`). |
+| Artifact dir / globs | `GEMINI_ARTIFACT_PATH`, `GEMINI_ARTIFACT_FILES_WILDCARD` (see `gemini_environment.sh`). |
+| Defaults when unset | If all three prompt env vars are empty, defaults point at AAOS builder `prompt/sequenced/` (see `gemini_analysis.sh`). |
+
 ## Usage
 
 - **Single or sequenced:** One prompt file → single run. For sequenced (context chaining), set `GEMINI_PROMPT_FILE` and `GEMINI_PROMPT_FILE_2` (and optionally `GEMINI_PROMPT_FILE_3`). Order matters. We do not ship single-prompt files. When no prompt env is set, default AAOS three-step prompts are used.
@@ -40,6 +63,12 @@ Skills are populated in `.gemini/skills/` before analysis from **skills.yaml** (
 - **Recommended settings:** Enable preview and pin a model. Preview models are available only through the global endpoint, so set `GEMINI_LOCATION_GLOBAL=TRUE` with `GEMINI_PREVIEW_FEATURES=TRUE`, and pin via `GEMINI_MODEL` or `--model <name>` (e.g. `GEMINI_MODEL=gemini-2.5-pro`).
 - **Related bug:** [google-gemini/gemini-cli#13475](https://github.com/google-gemini/gemini-cli/issues/13475) (closed; fix was reverted in [PR #13483](https://github.com/google-gemini/gemini-cli/pull/13483)).
 - **Further reading:** [Sub Agents](https://geminicli.com/docs/core/subagents/), [model routing](https://github.com/google-gemini/gemini-cli/blob/3d4956aa57539977f64c9fc83de9334b0e6c8106/docs/reference/configuration.md).
+
+### Model output quality and proposed fixes
+
+- **Hallucination:** The model can occasionally invent paths, APIs, or references that do not match your tree or branch. This is  uncommon but possible.
+- **Proposed fixes:** Suggestions in `gemini-assist/` (and in step outputs) are **assistive only**. They may be incomplete, wrong for your configuration, or miss edge cases. Always **verify** against the real build log, source, and your product constraints before applying changes.
+- **Expectation:** Treat outputs as a starting point for triage and investigation—not a substitute for engineer review and further debugging when needed.
 
 ## Maintenance
 

@@ -85,8 +85,8 @@ extract_last_output_to() {
     fi
     if command -v jq >/dev/null 2>&1; then
         # Try single-object format first, then streaming array format
-        jq -r '.candidates[0].content.parts[0].text // .outputText // .text // .result // empty' "${latest}" 2>/dev/null | head -c 500000 > "${out_file}"
-        [ ! -s "${out_file}" ] && jq -rs '[.[] | .candidates[0].content.parts[0].text? // .outputText? // .text? // empty] | add // empty' "${latest}" 2>/dev/null | head -c 500000 > "${out_file}"
+        jq -r '.response // .candidates[0].content.parts[0].text // .outputText // .text // .result // empty' "${latest}" 2>/dev/null | head -c 500000 > "${out_file}"
+        [ ! -s "${out_file}" ] && jq -rs '[.[] | .response? // .candidates[0].content.parts[0].text? // .outputText? // .text? // empty] | add // empty' "${latest}" 2>/dev/null | head -c 500000 > "${out_file}"
     fi
     if [ ! -s "${out_file}" ]; then
         echo -e "${ORANGE}Could not extract text with jq; writing raw tail of ${latest}${NC}"

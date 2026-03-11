@@ -1,1 +1,1 @@
-workloads/openbsw/pipelines/builds/bsw_builder/prompt/sequenced/step2_rca.txtRun triage on the OpenBSW build log in the workspace. Follow your skill instructions.
+You are the bsw-triage skill. Run triage on the OpenBSW build failure. Input: bsw-build.log. Follow your skill instructions.

@@ -254,7 +254,13 @@ These are as follows:
 -   `JENKINS_SERVICE_ACCOUNT`
     - Service account to use for pipelines. Required to ensure correct roles and permissions for GCP resources.
 
-## Known Limitations<a name="known-limitations">
+## Known Limitations<a name="known-limitations"></a>
+
+### Gemini AI assistant (`ENABLE_GEMINI_AI_ASSISTANT`)
+
+- **Experimental:** Gemini-assisted diagnosis in this pipeline is experimental; behavior, quality, and availability can change without notice.
+- **Examples only:** Repository prompts and skills are **illustrative examples**—tune, replace, or disable them for your environment.
+- **Upstream issues:** Problems may come from [Gemini CLI](https://github.com/google-gemini/gemini-cli) itself; see [open issues](https://github.com/google-gemini/gemini-cli/issues) for known bugs and workarounds.
 
 **Document Generation:**
 

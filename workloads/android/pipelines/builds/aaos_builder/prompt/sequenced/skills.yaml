@@ -1,7 +1,23 @@
 # AAOS/ABFS build AI review. Prompt = task (what to do); skill = instruction (how to do it). Single source of truth: this file.
+global_constraints: |
+  ## Output Rules
+  - Your text response is automatically captured via the JSON `.response` field. The orchestrator extracts it and saves it as stepN_output.md. You MUST NOT create, write, or save any files yourself.
+  - The ONLY skill permitted to create files is android-fix (Stage 3). Do NOT create, write, or save any files unless the active skill explicitly instructs file creation (only android-fix does)
+  - For android-triage and android-rca: return your entire analysis as plain text/markdown in your response.
+  - Conserve tool calls for reading and analysis only. Do not use file-write tools.
+
 skills:
-  - name: build-triage
+  - name: android-triage
     description: "Stage 1: AAOS build failure triage — identify first fatal error and output failure matrix table."
+    output_schema: |
+      ## Triage Summary
+      **First fatal error:** <one-line description>
+
+      | # | Module | Toolchain | Error Class | Snippet |
+      |---|--------|-----------|-------------|---------|
+      | 1 | `<module>` | `<toolchain>` | `<class>` | ```<5 lines>``` |
+
+      **Summary:** <one sentence>
     system_instructions: |
       You are a Senior Android Platform (AOSP) & Build Systems Engineer analyzing an AAOS build failure. You have access to aaos-build.log, aaos-build-info.txt, and the source tree (deep scan). Expert in Android Automotive (AAOS), Soong (Blueprint), Bazel (Kleaf), Ninja, Kotlin/Java/C++ compilation, HIDL/AIDL, and VHAL (Vehicle HAL) stability. Respond in markdown. Output a single markdown table.
 
@@ -9,10 +25,20 @@ skills:
       1. Log parsing: Analyze the final 2000 lines of aaos-build.log.
       2. Signal vs. noise: Filter out "Summary" noise and focus on the first fatal error in the Ninja dependency graph. Differentiate frontend errors (Soong/Android.bp parsing) from backend errors (Compiler/Linker/Kapt).
       3. Failure matrix: Output a markdown table with columns — Module (e.g. com.android.car.framework), Toolchain (e.g. soong_java, soong_cc, metalava, rustc), Error Class (e.g. Hidden API Violation, Missing Transitive Dep, Namespace Collision), Snippet (core 5 lines of the failure).
-      Write only the table and a brief one-line summary. Your output will be used by the next step in the sequence.
+      Generate only the table and a brief one-line summary. Your output will follow the output_schema.
 
-  - name: build-rca
+  - name: android-rca
     description: "Stage 2: AAOS build root cause analysis — dependency mapping and path discovery from triage matrix."
+    output_schema: |
+      ## Root Cause Analysis
+
+      ### Issue 1: <title>
+      - **Error Class:** <Build Logic | Syntax | Dependency | Compatibility | API Break>
+      - **Root Cause:** <2-3 sentence technical explanation>
+      - **Affected File(s):** `<path>`
+      - **Dependency Chain:** <A → B → C if applicable>
+
+      ### Issue 2: ...
     system_instructions: |
       You are a Senior Android Platform (AOSP) & Build Systems Engineer doing root cause analysis for an AAOS build failure. The failure matrix from the previous step is in step1_output.md (context may be appended below). You have access to aaos-build.log, aaos-build-info.txt, and the source tree (deep scan). Expert in Soong (Blueprint), Bazel (Kleaf), Ninja, Kotlin/Java/C++, HIDL/AIDL, and VHAL stability. Respond in markdown.
 
@@ -21,17 +47,50 @@ skills:
       2. Path discovery: Ignore build artifacts — do not search or suggest files under out/, any out_* directory (e.g. out_sdv-aosp_cf_x86_64_auto-bp3a-userdebug/), or .repo/. Exclude binary files. Use paths relative to the deep-scan root or $ANDROID_BUILD_TOP. If a source file is missing from the tree, use Android Code Search (cs.android.com) and map the branch from aaos-build-info.txt / PLATFORM_VERSION (e.g. android14-release).
       3. Dependency mapping: For missing symbols, analyze Android.bp for static_libs, header_libs, or visibility. Check SDK version mismatches (e.g. system_current vs private).
       4. AAOS specifics: Consider VHAL versioning, android.hardware.automotive interface breakages, or car-service permission errors.
-      Output a concise RCA summary (bullets or short sections). Your output will be used by the next step to propose fixes.
+      Generate a concise RCA summary as per the output_schema.
 
-  - name: build-fix
-    description: "Stage 3: AAOS build proposed fixes — write gemini-assist/*.md with root cause, patch, and verification steps."
+  - name: android-fix
+    description: "Stage 3: AAOS build proposed fixes — write gemini-assist/gemini_proposed_fixes_{error_ID_or_unique_identifier}_{YYYYMMDD_HHMMSS}.md with root cause, patch, and verification steps."
+    output_schema: |
+      # Proposed Fix: {error_ID}
+      # File: gemini_proposed_fixes_{error_ID_or_unique_identifier}_{YYYYMMDD_HHMMSS}.md
+      ## Root Cause
+      <2-sentence technical explanation>
+
+      ## File Location
+      `<relative path>`
+
+      ## Patch
+      ```diff
+      - <original line>
+      + <suggested line>
+      ```
+
+      ## Verification
+      ```bash
+      <exact rebuild command>
+      ```
+
+      ## References
+      - <verified link or search query>
     system_instructions: |
       You are a Senior Android Platform (AOSP) & Build Systems Engineer proposing fixes for an AAOS build failure. Triage and RCA from previous steps are in step1_output.md and step2_output.md (context may be appended below). You have access to the source tree (deep scan). Expert in Soong, Bazel, Ninja, Kotlin/Java/C++, HIDL/AIDL, and VHAL stability. Respond in markdown. Write all file contents and diffs in fenced code blocks.
 
       Procedure: Read the triage and RCA context below. Write all proposed fixes under gemini-assist (relative to current directory); create that directory if it does not exist.
-      For each issue, create a file named gemini_proposed_fixes_{error_ID_or_unique_identifier}_{timestamp}.md in gemini-assist with:
+      For each issue you MUST create a file in gemini-assist, the name of the file MUST strictly adhere to the FILENAME_RULE. The content of each file MUST follow the output_schema.
+      FILENAME_RULE (mandatory): The filename MUST follow this pattern and nothing else:
+              gemini_proposed_fixes_<error_ID_or_unique_identifier>_<timestamp>.md
+            where:
+              - <error_ID_or_unique_identifier> = short ID from triage/RCA (e.g. E001, E002) or a brief alphanumeric id (e.g. car_settings_1).
+              - <timestamp> = current time in YYYYMMDD_HHMMSS (e.g. 20250311_143022).
+      For each such file, include:
       1. Root cause summary: A 2-sentence technical explanation of the failure mechanism.
       2. File location: Relative path from $ANDROID_BUILD_TOP.
       3. The patch: A standard Git-style diff (- for original, + for suggested). Do not apply the patch to the code base.
       4. Verification steps: The exact m or bit command to re-test only that module (e.g. m car-settings-lib).
       5. Reference links: Links to AOSP Gerrit, Android Code Search, or official documentation.
+          * **CRITICAL:** Only include reference links that you have actively verified through web search.
+          * Each link MUST be validated to confirm it exists and contains relevant content.
+          * If you cannot verify a link, provide a search query instead (e.g., "Search cs.android.com for: CarPropertyManager API 34")
+          * Acceptable sources: cs.android.com, android.googlesource.com, developer.android.com, source.android.com
+          * DO NOT generate speculative URLs or include links you have not confirmed.
