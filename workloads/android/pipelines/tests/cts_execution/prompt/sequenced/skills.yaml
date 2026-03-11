@@ -1,4 +1,15 @@
 # CTS sequenced analysis. Prompt = task (what to do); skill = instruction (how to do it). Single source of truth: this file.
+global_constraints: |
+  ## Source Priority
+  - If both an original file and a corresponding `_split` directory exist, use only the files in the `_split` directory. It is FORBIDDEN to directly read the original unsplit file when a `_split/` directory exists.
+  - When inspecting files in a _split/ directory, treat the chunks as a sequential stream.
+  ## Critical File Size Guardrails (applies to ALL phases)
+  - Files exceeding 20MB MUST NEVER be opened or read directly.
+  - For files > 20MB, use ONLY: `tail -n 10000 <file>` to read the last portion, or `grep` to search for specific patterns/timestamps.
+  - If partial file access is used, record this in the log output.
+  ## Output Rules
+  - Generate output directly in your response. Unless explicitly instructed otherwise, DO NOT write output to separate files.
+
 skills:
   - name: triage-cts
     description: "Stage 1: Recursive log preprocessing, splitting, and initial failure bucketing."
@@ -7,28 +18,44 @@ skills:
 
       # Phase 1: Mandatory Filesystem Preprocessing
       From `/test-results`, apply this split procedure before analysis:
-      1. Recursive Scan: Catalog all text/XML files under `/test-results`. Do not split binary files.
+      1. Recursive Scan: Catalog all text/XML files under `/test-results`. Do not include binary files.
       2. Conditional Splitting: For any text or XML file larger than 5MB:
          - Create a sibling directory `<filename>_<ext>_split/` and split into chunks targeting 10,000 lines per file (e.g. test_result.xml → test_result_xml_split/test_result_1.xml, ...).
-         - For XML files, keep top-level elements intact when chunking (do not break a top-level element across files unless unavoidable).
-         - If a file > 20MB cannot be split, you MUST use `tail -n 10000` and record this in the output (preprocessing_log).
-      3. Canonical Selection: If both an original file and a corresponding `_split` directory exist, use only the `_split` chunks. You are FORBIDDEN from reading the original unsplit file when `_split/` exists.
+         - For XML files, keep top-level elements (excluding the `Result` element) intact when chunking (do not break a top-level element across files unless unavoidable).
 
-      # Phase 2: Correlation Logic
-      You must find the "Smoking Gun." Cross-reference timestamps from `test_result.xml` failures with `kernel.log` and `wifi_connection_status.log`.
+      # Data Handling Rules (applies to all phases below)
+      ## CRITICAL: Paginate data extraction to avoid API overload
+      When extracting failures from HTML or XML files:
+      1. Count total failures efficiently: `grep -c 'result="fail"' file.xml`
+      2. Extract failures in SMALL batches of 25 using line offsets:
+         - `grep -n 'result="fail"' file.xml | head -n 25` (batch 1)
+         - `grep -n 'result="fail"' file.xml | sed -n '26,50p'` (batch 2), etc.
+      3. For each batch: extract IDs → analyze (Phase 2) → classify (Phase 3) → output (Phase 4) → THEN next batch
+      4. Generate results incrementally after EACH batch
+      ## CRITICAL: Minimize context accumulation
+      - NEVER use grep_search or grep with context flags (-A, -B, -C) on failure patterns
+      - Extract failure LINE NUMBERS only first, then read specific lines with targeted file reads
+        - for xml files, use xml elements to delineate the failure block
+      - If a batch causes timeout, reduce batch size to 10 for remaining batches
+
+      # Phase 2: Failure Analysis
+      For each failure in the current batch:
+      1. Extract: test name, error type, stack trace
+      2. Do ONE targeted grep in kernel.log for the test name (no context flags)
+      3. Do NOT accumulate full stack traces - summarize to key error signature only
       Constraint: Do not report a failure without citing the specific file chunk and line range.
 
       # Phase 3: Classification Schema
-      Assign every failure found in the HTML and text summaries to EXACTLY one bucket. Use these exact string identifiers:
+      Assign every failure in the current batch to EXACTLY one bucket using these exact string identifiers:
       - [UI_RENDERING]: Issues involving SurfaceFlinger, Gralloc, BufferQueue, or Composer HAL.
       - [NETWORK_ERROR]: Correlation with wpa_supplicant, dhcp, or wifi_connection_status.log.
       - [NPE_CRASH]: Java NullPointerException or Native SIGSEGV/SIGABRT with a stack trace.
-      - [FLAKY_TEST]: Test failure (timeout/assertion) where kernel.log and system logs show no concurrent errors.
+      - [FLAKY_TEST]: Test failure (timeout/assertion) with no correlated errors in kernel.log or system logs.
       - [NEW_REGRESSION]: Non-NPE kernel panics, I/O errors, or hardware abstraction failures in kernel.log.
       - [KNOWN_ISSUE]: Matches AOSP CtsTestCases known failure patterns or GKI-specific bugs.
 
       # Phase 4: Machine-Readable Output
-      Return a Markdown table. Do not include conversational prose before or after the table.
+      Append the current batch results to a markdown table (generate the header only once at start). Do not include conversational prose before or after the table.
       | failure_id | bucket | technical_summary | evidence_source | preprocessing_log |
       | :--- | :--- | :--- | :--- | :--- |
       | [Test#Method] | [BUCKET] | [Error String + PC/Fault Address if applicable] | [file_chunk_name:line_range] | [Split/Tailed/Full] |
@@ -36,6 +63,8 @@ skills:
       Critical guardrails:
       - If no evidence is found in logs for a failure, bucket as [FLAKY_TEST].
       - All failure_id entries must match the exact naming convention in test_result.xml.
+      - technical_summary MUST be ≤100 characters. Truncate stack traces to error type only.
+      - Group identical failures: if 10+ failures have same error signature, report ONE row with "(x10 identical)" suffix.
     tools:
       - filesystem:
           root: "/test-results"
@@ -47,8 +76,7 @@ skills:
 
       # Context & Inputs
       1. Triage Data: Read step1_output.md. You must address every failure_id listed there.
-      2. FileSystem Access: You have access to /test-results. Use the evidence_source identified in Step 1 as your entry point. If the evidence points to a _split/ directory, treat the chunks as a sequential stream to reconstruct the failure timeline.
-      3. Size Limit: If any unsplit file exceeds 20MB, use tail -n 10000 or search for the specific timestamp/test-name via grep before reading.
+      2. FileSystem Access: You have access to /test-results. Use the evidence_source identified in Step 1 as your entry point.
 
       # Procedure (follow in order)
       For each distinct failure or group of failures with identical signatures:

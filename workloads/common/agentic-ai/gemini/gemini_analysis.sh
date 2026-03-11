@@ -68,9 +68,10 @@ resolve_prompt_to_file() {
     rm -f "${decoded}"; echo ""; return 0
 }
 
-# Write latest Gemini response text into out_file. Finds most recent headless_output*.json
-# by mtime; uses jq to extract .candidates[0].content.parts[0].text (or streaming format),
-# else appends raw tail of JSON for debugging.
+# Write latest Gemini response text into out_file. Picks the newest headless_output*.json
+# by mtime. If jq is available, extract text via .response, then .candidates[0].content.parts[0].text,
+# then .outputText / .text / .result; if the file looks like NDJSON/streaming, merge with jq -rs.
+# If extraction is empty, overwrite out_file with the last 100000 bytes of the JSON for debugging.
 extract_last_output_to() {
     local out_file="$1"
     local latest=""
