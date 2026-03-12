@@ -15,7 +15,7 @@ This guide provides instructions for setting up MCP servers in MCP Gateway Regis
 - [Known Issues and Workarounds](#known-issues-and-workarounds)
   - [Server registration](#server-registration)
   - [Server enablement](#server-enablement)
-  - [MCP configuration caching in Android Studio and ASfP](#mcp-configuration-caching-in-android-studio-and-asfp)
+  - [MCP configuration caching across Gemini clients](#mcp-configuration-caching-across-gemini-clients)
 - [`gemini-mcp-agent` Documentation](#gemini-mcp-agent-documentation)
 
 ## Prerequisites
@@ -80,6 +80,7 @@ Steps:
 
 ### Step 4: Use MCP Servers with Gemini-CLI and Gemini Code Assist
 Once the `gemini-mcp-agent` is running, your tools are configured to connect to the MCP servers.
+For registry-managed MCP servers, the agent writes command-based MCP entries that launch `mcp-client-bridge`, so each request uses fresh runtime authentication instead of cached config tokens.
 
 ##### Gemini-CLI in Terminal
 1. Open a terminal
@@ -119,14 +120,18 @@ Once the `gemini-mcp-agent` is running, your tools are configured to connect to 
 2. #### Server enablement
    Server is disabled by default on new registration, including the pre-registered gerrit-mcp-server. Make sure to ENABLE it before use.
 
-3. #### MCP configuration caching in Android Studio and ASfP
-   The Android Studio and Android Studio for Platform IDEs cache the MCP configuration (`mcp.json`) for their current session.
-   - This means, if we store auth tokens in `mcp.json` and later update them, the IDE will still use the old tokens from its cache.
-   - To fix this, a standard workaround has been implemented in `gemini-mcp-agent` using the `mcp-client-bridge` mode where each MCP server configured in `mcp.json` spawns its own MCP-client bridge.
-   - It transparently forwards requests from the IDE to the MCP server (and vice-versa), injecting a fresh authentication token each time from `.gemini/settings.json`. This ensures seamless access without needing to restart your IDE.
-   > Note:
-   > - If your SSO session expires, after you re-authenticate with `gemini-mcp-agent`, you must also **restart the IDE** or **disable and re-enable the MCP feature in IDE settings**. This step is necessary to force the IDE to use the new authentication tokens.
-   > - This caching issue does not occur in Horizon Code OSS, which correctly reads the updated tokens from `.gemini/settings.json` on each request.
+3. #### MCP configuration caching across Gemini clients
+   Gemini clients may cache MCP configuration for the active session (`settings.json` for Gemini-CLI/Code OSS, `mcp.json` for Android Studio/ASfP).
+   - To avoid stale-token failures, `gemini-mcp-agent` configures registry-managed MCP servers to use `mcp-client-bridge` across supported Gemini clients.
+   - The bridge reads fresh auth from `~/.gemini/mcp-gateway-registry-token.json` for every forwarded request.
+   - This keeps authentication current even if the client keeps an older cached config in memory.
+   > Client refresh notes:
+   > - Gemini-CLI / Code OSS: If the client was already running before `gemini-mcp-agent` setup/sync, restart the client session to load the latest MCP server entries.
+   > - Android Studio / ASfP (mandatory for latest `mcp.json` in active IDE session):
+   >   1. Open Android Studio Settings > MCP Servers (`Tools > AI > MCP Servers`)
+   >   2. Disable MCP servers and click **Apply**
+   >   3. Re-enable MCP servers and click **Apply**
+   > - Perform the above after `gemini-mcp-agent` start/restart, or when remote MCP servers are changed in MCP Gateway Registry.
 
 ## `gemini-mcp-agent` Documentation
 The `gemini-mcp-agent` is a command-line tool that simplifies using MCP (Model Context Protocol) servers by handling authentication and configuration for Gemini CLI and Gemini Code Assist.
@@ -139,7 +144,7 @@ You can find the python source code for `gemini-mcp-agent` [here](/workloads/clo
 3.  **Updates Tools**: Configures Gemini CLI and Gemini Code Assist (for VS Code, Android Studio, and ASfP) by updating their respective settings files (`~/.gemini/settings.json` for Gemini-CLI and VS Code; `mcp.json` for Gemini Code Assist in Android Studio and ASfP).
 4. **Manages MCP Servers**: Provides options to prune or force-update the list of MCP servers in your configuration.
 5.  **Keeps You Logged In**: Can run continuously in the background (and foreground) to automatically refresh tokens, so you don't have to log in repeatedly. This lasts until you manually stop it or your SSO session expires.
-6. **Works Around IDE Caching**: Acts as a **MCP-client bridge** for IDEs like Android Studio (and ASfP) that cache configurations, ensuring they always use a fresh authentication token. The bridge uses `stdio` to communicate with the IDE, injects updated tokens from `.gemini/settings.json`, and forwards `JSON-RPC` requests to the MCP server over HTTPS.
+6. **Works Around Client Caching**: Uses a **MCP-client bridge** for registry-managed servers so clients get fresh runtime authentication from `~/.gemini/mcp-gateway-registry-token.json` instead of relying on cached config tokens. The bridge uses `stdio` on the client side and forwards `JSON-RPC` requests to the MCP server over HTTPS.
 
 ### Command-Line Options
 
@@ -152,5 +157,5 @@ You can find the python source code for `gemini-mcp-agent` [here](/workloads/clo
 | `--daemon-status`   | Checks if the background sync process is running.
 | `--prune`           | During sync, removes any servers from the config that are managed by this tool but no longer exist in the MCP Gateway Registry.
 | `--force`           | During sync, completely replaces all configured MCP servers with the list from the MCP Gateway Registry. **Warning**: This will remove any manually added servers.
-| `--mcp-client-bridge` | (Internal Use) This option is used by Android Studio to create a proxy that injects fresh authentication tokens into requests. See [Known Issue](#mcp-configuration-caching-in-android-studio-and-asfp).
+| `--mcp-client-bridge` | (Internal Use) Used by Gemini clients for registry-managed servers to proxy MCP traffic and inject fresh authentication tokens at runtime. See [Known Issue](#mcp-configuration-caching-across-gemini-clients).
 | `--mcp-server`      | (Internal Use) Specifies which MCP server to connect to when using `--mcp-client-bridge`.

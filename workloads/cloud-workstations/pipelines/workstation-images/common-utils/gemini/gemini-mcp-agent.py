@@ -177,18 +177,21 @@ def device_login():
           else:
               raise RuntimeError(f"Device flow failed: {err}")
     except HTTPError as e:
-        if e.response is not None and e.response.status_code == 401:
+        status = e.response.status_code if e.response is not None else None
+        if status == 401:
             raise RuntimeError(
                 "Device authorization failed. This may indicate an issue with the Keycloak server. "
                 "Please try again or contact your administrator."
             )
-        elif e.response is not None and e.response.status_code == 403:
+        elif status == 403:
             raise RuntimeError(
                 "Access forbidden. Your account may not have permission to use this service. "
                 "Please contact your administrator."
             )
+        elif status is not None:
+            raise RuntimeError(f"Server error ({status}): {e.response.text}")
         else:
-            raise RuntimeError(f"Server error ({e.response.status_code}): {e.response.text}")
+            raise RuntimeError(f"HTTP error during device authorization: {e}")
     except requests.exceptions.ConnectionError as e:
         raise RuntimeError(f"Cannot connect to {DEVICE_AUTH_URL}. Check network/DNS.")
     except requests.exceptions.Timeout:
@@ -198,6 +201,7 @@ def device_login():
 
 
 def refresh_access_token(refresh_token):
+    """Exchange a refresh token for a new access token pair."""
     try:
       resp = requests.post(TOKEN_URL, data={
           "grant_type": "refresh_token",
@@ -207,18 +211,24 @@ def refresh_access_token(refresh_token):
       resp.raise_for_status()
       return resp.json()
     except HTTPError as e:
-        if e.response is not None and e.response.status_code == 401:
+        status = e.response.status_code if e.response is not None else None
+        if status == 401:
             raise RuntimeError(
                 f"Refresh token expired or revoked. Please run --login to re-authenticate."
             )
-        elif e.response is not None and e.response.status_code == 403:
+        elif status == 403:
             raise RuntimeError(
                 "Access forbidden. Your account may not have permission to access this service. "
                 "Please contact your administrator."
             )
+        elif status is not None:
+            raise RuntimeError(
+                f"Token refresh failed. Server error ({status}): {e.response.text}. "
+                "Please run --login to re-authenticate."
+            )
         else:
             raise RuntimeError(
-                f"Token refresh failed. Server error ({e.response.status_code}): {e.response.text}. "
+                f"Token refresh failed due to HTTP error: {e}. "
                 "Please run --login to re-authenticate."
             )
     except requests.exceptions.ConnectionError as e:
@@ -230,6 +240,7 @@ def refresh_access_token(refresh_token):
 
 
 def fetch_mcp_servers(access_token):
+    """Fetch the registry server catalog using the current access token."""
     headers = {"Authorization": f"Bearer {access_token}"}
     resp = requests.get(f"{MCP_REGISTRY_URL}/api/servers", headers=headers, timeout=REQUEST_TIMEOUT_SECONDS)
     resp.raise_for_status()
@@ -266,12 +277,13 @@ def save_token_file(token_data):
         # Clean up the temp file
         try:
             os.unlink(temp_path)
-        except:
+        except OSError:
             pass
         raise  # Re-raise the original exception
 
 
 def load_token_file():
+    """Read token JSON from disk and return it as a dict."""
     with open(TOKEN_FILE, 'r') as f:
         return json.load(f)
 
@@ -328,7 +340,59 @@ def get_access_token_interactive_fallback():
     return token_data["access_token"]
 
 
-def update_gemini_cli_settings_file(access_token, servers, *, prune=False, force=False):
+def build_bridge_env_payload():
+    """Shared environment payload for bridge-based MCP server entries."""
+    return {
+        "HORIZON_DOMAIN": HORIZON_DOMAIN,
+        "KEYCLOAK_URL": KEYCLOAK_URL,
+        "REALM": REALM,
+        "CLIENT_ID": CLIENT_ID,
+        "MCP_REGISTRY_URL": MCP_REGISTRY_URL,
+        "GEMINI_CONFIG_HOME": str(GEMINI_CONFIG_HOME),
+        "ANDROID_STUDIO_MCP_FILE_PATH": str(ANDROID_STUDIO_MCP_FILE_PATH) if ANDROID_STUDIO_MCP_FILE_PATH else "",
+        # Marker to safely identify and prune only registry-managed entries.
+        "MCP_GATEWAY_REGISTRY_MANAGED": "1",
+    }
+
+
+def build_bridge_server_entry(server_name, server_http_url):
+    """
+    Build a command-mode MCP entry.
+    This avoids storing short-lived access tokens in cached config files.
+    """
+    server_env = build_bridge_env_payload()
+    server_env["httpUrl"] = server_http_url
+
+    return {
+        "command": sys.executable,
+        "args": [str(Path(__file__).resolve()), "--mcp-client-bridge", "--mcp-server", server_name],
+        "env": server_env,
+    }
+
+
+def get_entry_http_url(entry):
+    """Return MCP URL from either direct httpUrl or env.httpUrl entry formats."""
+    if not isinstance(entry, dict):
+        return ""
+
+    direct_url = entry.get("httpUrl")
+    if isinstance(direct_url, str) and direct_url.strip():
+        return direct_url.strip()
+
+    env_payload = entry.get("env")
+    if isinstance(env_payload, dict):
+        env_url = env_payload.get("httpUrl")
+        if isinstance(env_url, str) and env_url.strip():
+            return env_url.strip()
+
+    return ""
+
+
+def update_gemini_cli_settings_file(servers, *, prune=False, force=False):
+    """
+    Sync registry-managed MCP entries into Gemini CLI `settings.json`.
+    Uses command-mode bridge entries so tokens are not persisted in this file.
+    """
     try:
         with open(GEMINI_CLI_SETTINGS_FILE, 'r') as f:
             config = json.load(f)
@@ -361,19 +425,15 @@ def update_gemini_cli_settings_file(access_token, servers, *, prune=False, force
         s_path = "/" + s_path.strip("/")
         s_url = f"{base}{s_path}/mcp"
 
-        existing[s_name] = {
-            "httpUrl": s_url,
-            "headers": {"Authorization": f"Bearer {access_token}"}
-        }
+        existing[s_name] = build_bridge_server_entry(s_name, s_url)
         print(f"[+] Upserted MCP server (registry): {s_name}")
 
     # Prune previously managed servers that are no longer in the desired list if prune is set
     if prune:
         to_delete = []
         for name, entry in existing.items():
-            server_http_url = entry.get("httpUrl", "")
-            # Check if server is managed (points to our registry)
-            if is_managed_server(server_http_url, base):
+            # Check if server is managed by our registry tooling.
+            if is_registry_managed_entry(entry, base):
                 # If managed but not in current desired list, mark for deletion
                 if name not in desired_names:
                     to_delete.append(name)
@@ -390,6 +450,10 @@ def update_gemini_cli_settings_file(access_token, servers, *, prune=False, force
 
 
 def update_android_studio_mcp_file(servers, *, prune=False, force=False):
+    """
+    Sync registry-managed MCP entries into Android Studio `mcp.json`.
+    Uses the same command-mode bridge pattern as Gemini CLI for token freshness.
+    """
     try:
         with open(ANDROID_STUDIO_MCP_FILE_PATH, 'r') as f:
             config = json.load(f)
@@ -410,19 +474,6 @@ def update_android_studio_mcp_file(servers, *, prune=False, force=False):
     existing = config["mcpServers"]
     base = MCP_REGISTRY_URL.rstrip("/") # base URL without trailing slash
 
-    # Load current env variables for this script to use in command args
-    env_payload = {
-        "HORIZON_DOMAIN": HORIZON_DOMAIN,
-        "KEYCLOAK_URL": KEYCLOAK_URL,
-        "REALM": REALM,
-        "CLIENT_ID": CLIENT_ID,
-        "MCP_REGISTRY_URL": MCP_REGISTRY_URL,
-        "GEMINI_CONFIG_HOME": str(GEMINI_CONFIG_HOME),
-        "ANDROID_STUDIO_MCP_FILE_PATH": str(ANDROID_STUDIO_MCP_FILE_PATH) if ANDROID_STUDIO_MCP_FILE_PATH else ""
-    }
-    # Get the absolute path of THIS current script
-    this_script = str(Path(__file__).resolve())
-
     desired_names = set()
     for server in servers:
         s_name = server.get("display_name")
@@ -435,24 +486,14 @@ def update_android_studio_mcp_file(servers, *, prune=False, force=False):
         s_path = "/" + s_path.strip("/")
         s_url = f"{base}{s_path}/mcp"
 
-        # Create a unique copy for each server
-        server_env = env_payload.copy()
-        server_env["httpUrl"] = s_url # include httpUrl in env for this server entry
-
-        existing[s_name] = {
-            "command": sys.executable, # Points to python3
-            "args": [this_script, "--mcp-client-bridge", "--mcp-server", s_name],
-            "env": server_env
-        }
+        existing[s_name] = build_bridge_server_entry(s_name, s_url)
         print(f"[+] Upserted MCP server (registry): {s_name}")
 
     # Prune previously managed servers that are no longer in the desired list if prune is set
     if prune:
         to_delete = []
         for name, entry in existing.items():
-            server_http_url = entry.get("env", {}).get("httpUrl", "")
-            # Check if server is managed (points to our registry)
-            if is_managed_server(server_http_url, base):
+            if is_registry_managed_entry(entry, base):
                 # If managed but not in current desired list, mark for deletion
                 if name not in desired_names:
                     to_delete.append(name)
@@ -473,6 +514,9 @@ def is_managed_server(server_http_url, registry_base_url):
     Check if a server entry is managed by MCP Gateway Registry.
     Managed servers are identified by their URL pointing to the registry.
     """
+    if not isinstance(server_http_url, str) or not server_http_url.strip():
+        return False
+
     # Normalize URLs for comparison
     normalized_url = server_http_url.rstrip("/")
     normalized_base = registry_base_url.rstrip("/")
@@ -481,12 +525,30 @@ def is_managed_server(server_http_url, registry_base_url):
     return normalized_url.startswith(normalized_base)
 
 
+def is_registry_managed_entry(entry, registry_base_url):
+    """
+    Detect registry-managed entries across old and new entry shapes.
+    """
+    if not isinstance(entry, dict):
+        return False
+
+    env_payload = entry.get("env", {})
+    if isinstance(env_payload, dict):
+        managed_flag = str(env_payload.get("MCP_GATEWAY_REGISTRY_MANAGED", "")).strip().lower()
+        if managed_flag in {"1", "true", "yes"}:
+            return True
+
+    # Backward compatibility: older entries may not have the marker flag.
+    return is_managed_server(get_entry_http_url(entry), registry_base_url)
+
+
 def fetch_servers_with_auto_retry(access_token):
     """Fetch servers, retrying once on 401 Unauthorized after refreshing token."""
     try:
         return fetch_mcp_servers(access_token)
     except HTTPError as e:
-        if e.response is not None and e.response.status_code == 401:
+        status = e.response.status_code if e.response is not None else None
+        if status == 401:
             print("[*] Token expired, attempting refresh...")
             new_access = try_get_access_token_noninteractive()
             if new_access and new_access != access_token:
@@ -504,13 +566,15 @@ def fetch_servers_with_auto_retry(access_token):
                     "Token expired and refresh failed. "
                     "Please run --login to re-authenticate."
                 )
-        elif e.response is not None and e.response.status_code == 403:
+        elif status == 403:
             raise RuntimeError(
                 "Access forbidden (403). Ensure your user has appropriate MCP Registry access permissions. "
                 "If you recently changed permissions, please wait a few minutes and try again."
             )
+        elif status is not None:
+            raise RuntimeError(f"Server error ({status}): {e.response.text}")
         else:
-            raise RuntimeError(f"Server error ({e.response.status_code}): {e.response.text}")
+            raise RuntimeError(f"HTTP error while fetching servers: {e}")
     except requests.exceptions.ConnectionError as e:
         raise RuntimeError(f"Cannot connect to {MCP_REGISTRY_URL}. Check network/DNS.")
     except requests.exceptions.Timeout:
@@ -526,6 +590,7 @@ def fetch_servers_with_auto_retry(access_token):
 
 # ---Cross platform (Win + Linux) Daemon helpers for managing both foreground and daemon (background) sync loops---
 def _pid_is_running(pid: int) -> bool:
+    """Return True when a process with this PID appears active on the current OS."""
     if pid <= 0:
         return False
 
@@ -552,6 +617,7 @@ def _pid_is_running(pid: int) -> bool:
 
 
 def _read_daemon_state():
+    """Load daemon state JSON; return None when missing or unreadable."""
     if not DAEMON_STATE_FILE.exists():
         return None
     try:
@@ -580,12 +646,13 @@ def _write_daemon_state(pid: int, mode: str):
     except Exception:
         try:
             os.unlink(temp_path)
-        except:
+        except OSError:
             pass
         raise
 
 
 def _clear_daemon_state():
+    """Best-effort removal of daemon state file."""
     try:
         DAEMON_STATE_FILE.unlink(missing_ok=True)
     except Exception:
@@ -616,6 +683,7 @@ def daemon_status():
 
 
 def daemon_stop():
+    """Stop an active sync loop process (foreground/daemon) and clear state."""
     running, pid, mode = daemon_status()
     if not pid:
         print("[*] Sync is not running.")
@@ -629,7 +697,7 @@ def daemon_stop():
     print(f"[*] Stopping sync (mode={mode}, PID {pid})...")
     try:
         if sys.platform.startswith("win"):
-            subprocess.run(["taskkill", "/PID", str(pid), "/F"], check=False, timeout=5)  # ← ADDED: timeout
+            subprocess.run(["taskkill", "/PID", str(pid), "/F"], check=False, timeout=5)
         else:
             os.kill(pid, signal.SIGTERM)
             time.sleep(0.5)
@@ -684,6 +752,7 @@ def _start_detached_sync_process():
 
 
 def ensure_no_parallel_sync():
+    """Guard against running multiple sync loops at the same time."""
     running, pid, mode = daemon_status()
     if running:
         raise SystemExit(
@@ -772,10 +841,10 @@ def sync_loop(*, prune=False, force=False):
                 print(f"[!] No servers in registry at {time.strftime('%H:%M:%S')}")
                 # Skip config update this cycle
             else:
-                update_gemini_cli_settings_file(token_data["access_token"], servers, prune=prune, force=force)
+                update_gemini_cli_settings_file(servers, prune=prune, force=force)
                 # Also update Android Studio MCP file if detected
                 if ANDROID_STUDIO_MCP_FILE_PATH:
-                  update_android_studio_mcp_file(servers, prune=prune, force=force)
+                    update_android_studio_mcp_file(servers, prune=prune, force=force)
     except KeyboardInterrupt:
         # Graceful shutdown
         if mode == "foreground":
@@ -794,95 +863,302 @@ def sync_loop(*, prune=False, force=False):
                 log_handle.close()
                 sys.stdout = sys.__stdout__
                 sys.stderr = sys.__stderr__
-            except:
+            except Exception:
                 pass
 
-# Bridge service for Gemini Code Assist in IDE; uses mcp.json file which is cached by IDE
+def _load_server_entry_from_settings(server_name):
+    """Load server entry from settings.json by name (legacy fallback path)."""
+    try:
+        with open(GEMINI_CLI_SETTINGS_FILE, 'r') as f:
+            config = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return None
+
+    if not isinstance(config, dict):
+        return None
+
+    mcp_servers = config.get("mcpServers", {})
+    if not isinstance(mcp_servers, dict):
+        return None
+
+    entry = mcp_servers.get(server_name)
+    return entry if isinstance(entry, dict) else None
+
+
+def _resolve_bridge_server_entry(server_name):
+    """
+    Resolve target server entry for bridge mode.
+    Prefer entry data passed in process env (works with cached client configs),
+    then fall back to settings.json for backward compatibility with older entries.
+    """
+    env_http_url = os.environ.get("httpUrl")
+    if isinstance(env_http_url, str) and env_http_url.strip():
+        return {"httpUrl": env_http_url.strip()}
+
+    server_entry = _load_server_entry_from_settings(server_name)
+    if server_entry:
+        return server_entry
+
+    raise RuntimeError(
+        f"Could not resolve MCP server '{server_name}'. "
+        f"Expected env.httpUrl or settings entry in {GEMINI_CLI_SETTINGS_FILE}."
+    )
+
+
+def _get_bridge_access_token():
+    """
+    Get a fresh access token from local token cache, refreshing non-interactively when needed.
+    """
+    access_token = try_get_access_token_noninteractive()
+    if access_token:
+        return access_token
+
+    raise RuntimeError(
+        f"No valid access token available in {TOKEN_FILE}. "
+        "Run --login to re-authenticate."
+    )
+
+
+def _bridge_read_message(stdin_buffer):
+    """
+    Read a single JSON-RPC message from stdin.
+    Supports:
+    - MCP stdio framed mode: Content-Length headers + payload bytes (Gemini CLI)
+    - NDJSON mode: one JSON object per line (legacy IDE behavior)
+    Returns (message_obj, io_mode) where io_mode is "framed" or "ndjson".
+    Returns (None, None) on EOF.
+    """
+    while True:
+        first_line = stdin_buffer.readline()
+        if not first_line:
+            return None, None
+
+        if not first_line.strip():
+            continue
+
+        stripped = first_line.lstrip()
+        if stripped.startswith(b"{") or stripped.startswith(b"["):
+            try:
+                return json.loads(first_line.decode("utf-8").strip()), "ndjson"
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
+                raise RuntimeError(f"Invalid NDJSON message: {e}")
+
+        if b":" in first_line:
+            headers = {}
+            line = first_line
+            while line and line.strip():
+                try:
+                    header_text = line.decode("ascii", errors="strict").strip()
+                except UnicodeDecodeError:
+                    raise RuntimeError("Invalid non-ASCII header in framed MCP message.")
+
+                if ":" not in header_text:
+                    raise RuntimeError(f"Malformed MCP header line: {header_text}")
+
+                k, v = header_text.split(":", 1)
+                headers[k.strip().lower()] = v.strip()
+                line = stdin_buffer.readline()
+
+            if "content-length" not in headers:
+                raise RuntimeError("Missing Content-Length header in framed MCP message.")
+
+            try:
+                payload_len = int(headers["content-length"])
+            except ValueError:
+                raise RuntimeError(f"Invalid Content-Length value: {headers['content-length']}")
+
+            if payload_len < 0:
+                raise RuntimeError(f"Negative Content-Length is invalid: {payload_len}")
+
+            payload = stdin_buffer.read(payload_len)
+            if payload is None or len(payload) < payload_len:
+                raise RuntimeError("Unexpected EOF while reading framed MCP payload.")
+
+            try:
+                return json.loads(payload.decode("utf-8")), "framed"
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
+                raise RuntimeError(f"Invalid JSON payload in framed MCP message: {e}")
+
+        try:
+            return json.loads(first_line.decode("utf-8").strip()), "ndjson"
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            raise RuntimeError("Could not parse MCP stdin as framed or NDJSON message.")
+
+
+def _bridge_write_message(message, io_mode):
+    """Write one MCP message to stdout in framed or NDJSON format."""
+    # Reply in the same transport mode we detected from stdin.
+    payload = json.dumps(message)
+    if io_mode == "framed":
+        payload_bytes = payload.encode("utf-8")
+        sys.stdout.buffer.write(f"Content-Length: {len(payload_bytes)}\r\n\r\n".encode("ascii"))
+        sys.stdout.buffer.write(payload_bytes)
+        sys.stdout.buffer.flush()
+        return
+
+    sys.stdout.write(payload + "\n")
+    sys.stdout.flush()
+
+
+def _is_valid_jsonrpc_id(value):
+    """Validate reply id shape accepted by Gemini CLI's MCP parser."""
+    # Gemini CLI's MCP parser rejects id=null; only string/number ids are safe here.
+    return isinstance(value, (str, int, float)) and not isinstance(value, bool)
+
+
+def _write_bridge_error(req_id, message, io_mode):
+    """Emit a JSON-RPC error response when the request has a valid id."""
+    # Do not emit replies for notifications (no id); JSON-RPC notifications expect no response.
+    if not _is_valid_jsonrpc_id(req_id):
+        print(f"[bridge] Non-request error (no valid id): {message}", file=sys.stderr)
+        return
+
+    err = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": message}}
+    _bridge_write_message(err, io_mode)
+
+
+# Bridge service for Gemini clients that cache MCP config files
 def run_mcp_client_bridge(server_name):
-    """Hidden bridge mode called by IDE. Reads JSON-RPC requests from stdin sent by IDE's mcp-client, forwards to MCP server with latest auth headers fetched from .gemini/settings.json, writes responses received from mcp server to stdout."""
+    """
+    Hidden bridge mode called by Gemini clients.
+    Reads JSON-RPC requests from stdin and forwards them to the remote MCP server.
+    Authentication is injected per request from TOKEN_FILE, not from settings.json.
+    """
     session = requests.Session()
     server_issued_session_id = None
-    
-    while True:
-        # Read request sent by gemini-code-assist in IDE from stdin; each line is a separate JSON-RPC request
-        line = sys.stdin.readline()
-        if not line: break
-        try:
-            gemini_request_data = json.loads(line)
-            # Re-read config for 'hot' token updates
-            with open(GEMINI_CLI_SETTINGS_FILE, 'r') as f:
-                server_entry = json.load(f).get("mcpServers", {}).get(server_name)
-            
-            base_url = server_entry["httpUrl"]
-            connector = "&" if "?" in base_url else "?"
-            headers = server_entry.get("headers", {}).copy()
-            current_session_id = server_issued_session_id if server_issued_session_id else str(uuid.uuid4()) # new session ID if none yet
-            
-            # Handshake Logic
-            if server_issued_session_id:
-                # We are logged in already. current_session_id has server issued session ID.
-                target_url = f"{base_url}{connector}mcpSessionId={current_session_id}"
-                headers.update({"mcp-session-id": current_session_id, "X-Session-Id": current_session_id})
-            else:
-                # Not logged in yet. current_session_id is a client generated session ID.
-                target_url = f"{base_url}{connector}sessionId={current_session_id}"
-                headers.update({"X-Session-Id": current_session_id})
+    io_mode = None
 
-            headers.update({
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream"
-            })
+    try:
+        while True:
+            # Read request from Gemini MCP client via stdin transport.
+            gemini_request_data = None
+            try:
+                gemini_request_data, detected_mode = _bridge_read_message(sys.stdin.buffer)
+                if gemini_request_data is None:
+                    break
+                if not isinstance(gemini_request_data, dict):
+                    raise RuntimeError("Invalid JSON-RPC message: expected a JSON object.")
 
-            # Forward request to MCP server
-            response = session.post(target_url, json=gemini_request_data, headers=headers, timeout=REQUEST_TIMEOUT_SECONDS, stream=True)
-            
-            # Capture server-issued session ID for future requests
-            if response.headers.get("mcp-session-id"):
-                server_issued_session_id = response.headers.get("mcp-session-id")
+                if not io_mode:
+                    io_mode = detected_mode or "ndjson"
 
-            if response.status_code == 200:
-                for chunk in response.iter_lines():
-                    if not chunk: continue
-                    
-                    try:
-                        line_text = chunk.decode('utf-8').strip()
+                server_entry = _resolve_bridge_server_entry(server_name)
+                base_url = get_entry_http_url(server_entry)
+                if not base_url:
+                    raise RuntimeError(
+                        f"Server '{server_name}' has no httpUrl configured "
+                        "in either entry.httpUrl or entry.env.httpUrl."
+                    )
+                # Security guard: inject registry token only for registry-managed server URLs.
+                if not is_managed_server(base_url, MCP_REGISTRY_URL.rstrip("/")):
+                    raise RuntimeError(
+                        "Refusing token injection for non-registry MCP server URL. "
+                        "This bridge mode is only for MCP Gateway Registry managed servers."
+                    )
 
-                        # Ignore SSE metadata and heartbeats; these are protocol-level noise, not JSON-RPC.
-                        if not line_text or line_text.startswith(':') or line_text.startswith('event:'):
-                            continue
+                connector = "&" if "?" in base_url else "?"
+                headers = {}
+                raw_headers = server_entry.get("headers", {})
+                if isinstance(raw_headers, dict):
+                    headers.update(raw_headers)
+                headers.pop("Authorization", None)
 
-                        # Extract the payload
-                        payload = None
-                        if line_text.startswith("data:"):
-                            payload = line_text[5:].strip()
-                        elif line_text.startswith("{"):
-                            payload = line_text
+                access_token = _get_bridge_access_token()
+                headers["Authorization"] = f"Bearer {access_token}"
+                current_session_id = server_issued_session_id if server_issued_session_id else str(uuid.uuid4())
 
-                        # 4. Validate and forward to IDE
-                        if payload:
-                            json.loads(payload) 
-                            sys.stdout.write(payload + "\n")
-                            sys.stdout.flush()
+                # Keep server-issued MCP session once available; send client seed session for first call.
+                if server_issued_session_id:
+                    target_url = f"{base_url}{connector}mcpSessionId={current_session_id}"
+                    headers.update({"mcp-session-id": current_session_id, "X-Session-Id": current_session_id})
+                else:
+                    target_url = f"{base_url}{connector}sessionId={current_session_id}"
+                    headers.update({"X-Session-Id": current_session_id})
 
-                    except (json.JSONDecodeError, UnicodeDecodeError):
-                        # If a chunk is partial or corrupt, don't kill the bridge.
-                        continue
-                        
-            else:
-                if response.status_code in [400, 401]: server_issued_session_id = None # reset session on auth errors
-                err = {"jsonrpc":"2.0","id":gemini_request_data.get("id"),"error":{"code":-32603,"message":f"MCP Client Bridge Error {response.status_code}"}}
-                sys.stdout.write(json.dumps(err) + "\n")
-                sys.stdout.flush()
+                headers.update({
+                    "Content-Type": "application/json",
+                    "Accept": "application/json, text/event-stream"
+                })
 
-        except Exception as e:
-            # Use a fallback ID so the IDE doesn't throw a "Missing Field" error
-            req_id = gemini_request_data.get("id") if 'gemini_request_data' in locals() else None
-            err = {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32603, "message": str(e)}}
-            sys.stdout.write(json.dumps(err) + "\n")
-            sys.stdout.flush()
+                # Forward request to MCP server
+                response = session.post(
+                    target_url,
+                    json=gemini_request_data,
+                    headers=headers,
+                    timeout=REQUEST_TIMEOUT_SECONDS,
+                    stream=True
+                )
+                try:
+                    # If auth raced token expiry, retry once with a freshly refreshed token.
+                    if response.status_code == 401:
+                        response.close()
+                        retry_token = try_get_access_token_noninteractive()
+                        if retry_token and retry_token != access_token:
+                            headers["Authorization"] = f"Bearer {retry_token}"
+                            response = session.post(
+                                target_url,
+                                json=gemini_request_data,
+                                headers=headers,
+                                timeout=REQUEST_TIMEOUT_SECONDS,
+                                stream=True
+                            )
+
+                    # Capture server-issued session ID for future requests.
+                    if response.headers.get("mcp-session-id"):
+                        server_issued_session_id = response.headers.get("mcp-session-id")
+
+                    if response.status_code == 200:
+                        for chunk in response.iter_lines():
+                            if not chunk:
+                                continue
+
+                            try:
+                                line_text = chunk.decode('utf-8').strip()
+
+                                # Ignore SSE metadata and heartbeats; these are protocol-level noise, not JSON-RPC.
+                                if not line_text or line_text.startswith(':') or line_text.startswith('event:'):
+                                    continue
+
+                                payload = None
+                                if line_text.startswith("data:"):
+                                    payload = line_text[5:].strip()
+                                elif line_text.startswith("{") or line_text.startswith("["):
+                                    payload = line_text
+
+                                if payload:
+                                    parsed_payload = json.loads(payload)
+                                    if not isinstance(parsed_payload, dict):
+                                        # MCP messages must be JSON objects.
+                                        continue
+                                    _bridge_write_message(parsed_payload, io_mode)
+
+                            except (json.JSONDecodeError, UnicodeDecodeError):
+                                # If a chunk is partial or corrupt, don't kill the bridge.
+                                continue
+
+                    else:
+                        if response.status_code in [400, 401, 403]:
+                            server_issued_session_id = None  # reset session on auth/session errors
+
+                        response_text = response.text.strip() if response.text else ""
+                        if response_text:
+                            response_text = response_text[:300]
+                            message = f"MCP Client Bridge Error {response.status_code}: {response_text}"
+                        else:
+                            message = f"MCP Client Bridge Error {response.status_code}"
+                        _write_bridge_error(gemini_request_data.get("id"), message, io_mode)
+                finally:
+                    response.close()
+
+            except Exception as e:
+                req_id = gemini_request_data.get("id") if isinstance(gemini_request_data, dict) else None
+                _write_bridge_error(req_id, str(e), io_mode or "ndjson")
+    finally:
+        session.close()
 
 
 def main():
+    """CLI entrypoint: parse args and dispatch to login/sync/daemon/bridge modes."""
     parser = argparse.ArgumentParser(
         description="""
             Configures and synchronizes MCP servers for Gemini CLI and Gemini Code Assist.
@@ -897,8 +1173,8 @@ def main():
                 * Configures Gemini Code Assist in VS Code, Android Studio, and Android Studio for Platform (ASfP).
               4. Keeps you logged in: Can run continuously in the background to automatically refresh your token and server list.
 
-            Special Note for Android Studio / ASfP:
-            These IDEs cache their configuration. To work around this and prevent stale token issues, this script acts as a MCP-client bridge. It transparently forwards requests from the IDE to the MCP server (and vice-versa), injecting a fresh authentication token each time. This ensures seamless access without needing to restart your IDE.
+            Special Note for Gemini clients:
+            Some clients cache MCP config files. To avoid stale-token failures, registry-managed servers are configured through an MCP-client bridge command. The bridge transparently forwards requests and injects a fresh authentication token from the local token file on every request.
         """, formatter_class=argparse.RawDescriptionHelpFormatter
     )
 
@@ -953,7 +1229,12 @@ def main():
         help="Sync replaces entire mcpServers block with only registry servers (more destructive, removes all non-managed servers)."
     )
 
-    args = parser.parse_args()
+    # Some MCP clients may append extra launcher args in command mode.
+    # In bridge mode we tolerate unknown extras to avoid startup disconnects.
+    if "--mcp-client-bridge" in sys.argv:
+        args, _ = parser.parse_known_args()
+    else:
+        args = parser.parse_args()
 
     ensure_configs_exist()
 
@@ -971,7 +1252,8 @@ def main():
         if not is_valid_pair or other_active_args:
             parser.error("--mcp-client-bridge and --mcp-server must be used together and without any other options.")
 
-    if not HORIZON_DOMAIN or HORIZON_DOMAIN == "##DOMAIN##":
+    # Bridge mode can run from cached command entries even when this env var is not exported in shell.
+    if (not args.mcp_client_bridge) and (not HORIZON_DOMAIN or HORIZON_DOMAIN == "##DOMAIN##"):
         raise SystemExit(
             "ERROR: HORIZON_DOMAIN environment variable not set.\n"
             "Example: export HORIZON_DOMAIN=myenv.horizon-sdv.com"
@@ -1015,10 +1297,10 @@ def main():
     if args.force:
         print("[!] --force is set: this will replace the entire mcpServers block in settings.json.")
 
-    update_gemini_cli_settings_file(access_token, servers, prune=args.prune, force=args.force)
+    update_gemini_cli_settings_file(servers, prune=args.prune, force=args.force)
     # Also update Android Studio MCP file if detected
     if ANDROID_STUDIO_MCP_FILE_PATH:
-      update_android_studio_mcp_file(servers, prune=args.prune, force=args.force)
+        update_android_studio_mcp_file(servers, prune=args.prune, force=args.force)
 
     if args.daemon_start:
         daemon_start()
