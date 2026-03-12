@@ -48,6 +48,11 @@ spec:
             iam.gke.io/gcp-service-account: "{{ .Values.config.namespacePrefix }}external-dns-sa@{{ .Values.config.projectID }}.iam.gserviceaccount.com"
         
         policy: sync
+
+        # Apex TXT prefix so ExternalDNS can own and update the apex A record
+        # (e.g. <env_name>.horizon-sdv.com). Without this, the apex gets no valid
+        # ownership TXT and is not updated when the LB IP changes.
+        txtPrefix: "%{record_type}-."
   destination:
     server: https://kubernetes.default.svc
     namespace: {{ .Values.config.namespacePrefix }}external-dns
