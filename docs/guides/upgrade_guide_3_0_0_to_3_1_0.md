@@ -75,6 +75,9 @@ Run the standard deployment script from `tools/scripts/deployment`.
 
 **Containerized deployment:**
 
+> [!NOTE]
+> If you already have the deployer container image from a previous deployment, remove it first so that a new image is built with the latest `deploy.sh` and repository code. For example: `docker rmi horizon-sdv-deployer:latest`. Then run the following from `tools/scripts/deployment`:
+
 ```bash
 ./container-deploy.sh
 ```
