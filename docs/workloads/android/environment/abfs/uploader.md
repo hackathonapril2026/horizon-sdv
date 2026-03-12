@@ -93,11 +93,11 @@ Usage notes:
 - Adding a branch adds it to desired seeding state.
 - Removing a branch/tag from the list removes it from desired seeding state.
 
-### `TERRAFORM_GIT_URL`
+### `GOOGLE_ABFS_TERRAFORM_GIT_URL`
 
 The URL for Google Terraform modules for ABFS.
 
-### `TERRAFORM_GIT_VERSION`
+### `GOOGLE_ABFS_TERRAFORM_VERSION`
 
 The git tag or sha1 for Google Terraform modules for ABFS. Default is `v0.10.0`.
 

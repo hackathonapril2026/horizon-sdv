@@ -60,11 +60,11 @@ Note: this can change, so the `Seed Workloads` job supports this parameter to al
 
 This is the Docker registry the ABDS docker image/containers for server will be pulled from.
 
-### `TERRAFORM_GIT_URL`
+### `GOOGLE_ABFS_TERRAFORM_GIT_URL`
 
 The URL for Google Terraform modules for ABFS.
 
-### `TERRAFORM_GIT_VERSION`
+### `GOOGLE_ABFS_TERRAFORM_VERSION`
 
 The git tag or sha1 for Google Terraform modules for ABFS. Default is `v0.10.0`.
 

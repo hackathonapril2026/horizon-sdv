@@ -18,7 +18,7 @@ set -euo pipefail
 function abfs_override_tf() {
   cat >main_override.tf <<EOL
 module "abfs-server" {
-  source = "git::${TERRAFORM_GIT_URL}//modules/server?ref=${TERRAFORM_GIT_VERSION}"
+  source = "git::${GOOGLE_ABFS_TERRAFORM_GIT_URL}//modules/server?ref=${GOOGLE_ABFS_TERRAFORM_VERSION}"
 }
 EOL
 }

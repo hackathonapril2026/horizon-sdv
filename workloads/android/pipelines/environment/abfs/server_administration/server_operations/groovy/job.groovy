@@ -112,14 +112,14 @@ pipelineJob('Android/Environment/ABFS/Server Administration/Server Operations') 
     }
 
     stringParam {
-      name('TERRAFORM_GIT_URL')
+      name('GOOGLE_ABFS_TERRAFORM_GIT_URL')
       defaultValue('https://github.com/terraform-google-modules/terraform-google-abfs.git')
       description('''<p>ABFS Terraform Git repo.</p>''')
       trim(true)
     }
 
     stringParam {
-      name('TERRAFORM_GIT_VERSION')
+      name('GOOGLE_ABFS_TERRAFORM_VERSION')
       defaultValue('v0.10.0')
       description('''<p>ABFS Terraform Git repo tag or sha1 version.</p>''')
       trim(true)

@@ -27,9 +27,11 @@ pipelineJob('Android/Environment/ABFS/Uploader Administration/Uploader Operation
     <ol>
       <li>Run server <code>APPLY</code> and verify with <i>Get Server Details</i>.</li>
       <li>Run uploader <code>APPLY</code> with required branch/manifest inputs.</li>
-      <li>Use <i>Get Uploader Details</i> to verify process liveness and branch coverage.</li>
+      <li>Run <i>Get Uploader Details</i> to verify process liveness and branch coverage. If any uploader reports ABFS not alive, run this job with <code>DESTROY</code> then <code>APPLY</code> again (same parameters and license), then run <i>Get Uploader Details</i> again. Repeat until all uploaders return liveness.</li>
       <li>Use <code>STOP</code>/<code>START</code>/<code>RESTART</code> for runtime operations; <code>DESTROY</code> for teardown.</li>
     </ol>
+    <h4 style="margin-bottom: 10px;">Upgrading ABFS version</h4>
+    <p>Upgrade the server first (Server Operations with new <code>ABFS_VERSION</code>). For uploaders, run this job with <code>DESTROY</code>, then with <code>APPLY</code> and the same new <code>ABFS_VERSION</code> and license. Apply alone does not update all uploader instances (only index 0); DESTROY then APPLY ensures every uploader is recreated with the new image. Re-seeding will run again. See <i>docs/workloads/android/abfs.md</i>, section Upgrading ABFS version.</p>
     <p>Tip: keep uploader branch changes explicit (for example JSON branch lists), because branch list changes drive seeding updates.</p>""")
 
   parameters {
@@ -50,6 +52,13 @@ pipelineJob('Android/Environment/ABFS/Uploader Administration/Uploader Operation
     nonStoredPassword {
       name('ABFS_LICENSE_B64')
       description('''<p><b>Mandatory:</b> Base64-encoded ABFS license file (required for <code>APPLY</code> actions).</p>''')
+    }
+
+    stringParam {
+      name('UPLOADER_POST_APPLY_DELAY_SECONDS')
+      defaultValue('300')
+      description('''<p>After <code>APPLY</code>, wait this many seconds before the job completes. Gives instances time to boot and start ABFS before you run <i>Get Uploader Details</i>. Set to <code>0</code> to skip. Only used when <code>ABFS_TERRAFORM_ACTION=APPLY</code>.</p>''')
+      trim(true)
     }
 
     separator {
@@ -81,14 +90,14 @@ pipelineJob('Android/Environment/ABFS/Uploader Administration/Uploader Operation
     }
 
     stringParam {
-      name('TERRAFORM_GIT_URL')
+      name('GOOGLE_ABFS_TERRAFORM_GIT_URL')
       defaultValue('https://github.com/terraform-google-modules/terraform-google-abfs.git')
       description('''<p>ABFS Terraform Git repo.</p>''')
       trim(true)
     }
 
     stringParam {
-      name('TERRAFORM_GIT_VERSION')
+      name('GOOGLE_ABFS_TERRAFORM_VERSION')
       defaultValue('v0.10.0')
       description('''<p>ABFS Terraform Git repo tag or sha1 version.</p>''')
       trim(true)

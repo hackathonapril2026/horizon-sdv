@@ -17,7 +17,7 @@
 function abfs_override_tf() {
   cat > main_override.tf <<EOL
 module "abfs-uploaders" {
-  source = "git::${TERRAFORM_GIT_URL}//modules/uploaders?ref=${TERRAFORM_GIT_VERSION}"
+  source = "git::${GOOGLE_ABFS_TERRAFORM_GIT_URL}//modules/uploaders?ref=${GOOGLE_ABFS_TERRAFORM_VERSION}"
 }
 EOL
 }
@@ -62,6 +62,12 @@ function abfs_uploader_run() {
   if [ "${ABFS_TERRAFORM_ACTION}" = "APPLY" ]; then
     terraform plan
     terraform apply -auto-approve
+
+    delay_sec="${UPLOADER_POST_APPLY_DELAY_SECONDS:-0}"
+    if [[ "${delay_sec}" =~ ^[0-9]+$ ]] && [[ "${delay_sec}" -gt 0 ]]; then
+      echo "Waiting ${delay_sec} seconds for uploader instances to boot and start ABFS (set UPLOADER_POST_APPLY_DELAY_SECONDS=0 to skip)..."
+      sleep "${delay_sec}"
+    fi
 
     VM_LIST=$(terraform show -json | jq -r '.values.root_module | recurse(.child_modules[]?)  | .resources[]? | select(.type == "google_compute_instance") | "\(.values.name)"' | xargs)
     for vm in $VM_LIST; do

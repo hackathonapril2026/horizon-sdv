@@ -61,6 +61,8 @@ pipeline {
                   sh '''
                     cd ./workloads/android/pipelines/environment/abfs/server_administration/server_operations/
                     ABFS_TERRAFORM_ACTION="${ABFS_TERRAFORM_ACTION}" \
+                    GOOGLE_ABFS_TERRAFORM_GIT_URL="${GOOGLE_ABFS_TERRAFORM_GIT_URL}" \
+                    GOOGLE_ABFS_TERRAFORM_VERSION="${GOOGLE_ABFS_TERRAFORM_VERSION}" \
                     SERVER_MACHINE_TYPE="${SERVER_MACHINE_TYPE}" \
                     ABFS_LICENSE_B64=${ABFS_LICENSE_B64} \
                     ABFS_EXTRA_PARAMS="${ABFS_EXTRA_PARAMS}" \

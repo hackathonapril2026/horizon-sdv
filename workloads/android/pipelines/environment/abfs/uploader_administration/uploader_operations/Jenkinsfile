@@ -73,6 +73,7 @@ pipeline {
                     ABFS_ENABLE_GIT_LFS="${ABFS_ENABLE_GIT_LFS}" \
                     PRE_START_HOOKS="${PRE_START_HOOKS}" \
                     ABFS_COS_IMAGE_REF="${ABFS_COS_IMAGE_REF}" \
+                    UPLOADER_POST_APPLY_DELAY_SECONDS="${UPLOADER_POST_APPLY_DELAY_SECONDS}" \
                     ABFS_LICENSE_B64=${ABFS_LICENSE_B64} \
                     ./abfs_uploader_run.sh
                     '''
