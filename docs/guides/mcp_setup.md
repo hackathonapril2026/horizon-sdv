@@ -1,6 +1,6 @@
-# MCP Setup and Usage Guide
+﻿# MCP Setup and Usage Guide
 
-This guide provides instructions for setting up MCP servers in MCP Gateway Registry and how to use them with Gemini-CLI and Gemini Code Assist in IDE.
+This guide provides instructions for setting up MCP servers in MCP Gateway Registry and using them with Gemini-CLI and Gemini Code Assist in IDEs.
 
 ## Table of Contents
 - [Prerequisites](#prerequisites)
@@ -16,6 +16,7 @@ This guide provides instructions for setting up MCP servers in MCP Gateway Regis
   - [Server registration](#server-registration)
   - [Server enablement](#server-enablement)
   - [MCP configuration caching across Gemini clients](#mcp-configuration-caching-across-gemini-clients)
+  - [Android Studio / ASfP: mcp.json deleted after applying empty config](#android-studio--asfp-mcpjson-deleted-after-applying-empty-config)
 - [`gemini-mcp-agent` Documentation](#gemini-mcp-agent-documentation)
 
 ## Prerequisites
@@ -42,13 +43,13 @@ Steps:
 5. Make sure to ENABLE it before use (bottom right toggle button in server card). See [Known Issue](#server-enablement).
 
 ### Step 3: Configure Your Local Environment
-Open your Cloud Workstation with Gemini-CLI and/or Gemini Code Assist installed. And follow the steps below in order.
+Open your Cloud Workstation with Gemini-CLI and/or Gemini Code Assist installed, then follow the steps below in order.
 
 This step uses the `gemini-mcp-agent` command-line tool to handle authentication and configuration for you. For detailed usage and all available options, see the `gemini-mcp-agent` Documentation section [below](#gemini-mcp-agent-documentation).
 
 Steps:
 1. Open a terminal
-2. (Optional) If you need to override default settings, create a .env file in your current directory (or set ENV_FILE_PATH to point to an existing one):
+2. (Optional) If you need to override default settings, create a `.env` file in your current directory (or set `ENV_FILE_PATH` to point to an existing one):
    ```
    HORIZON_DOMAIN=your-horizon-domain
    KEYCLOAK_URL=your-keycloak-url
@@ -76,42 +77,51 @@ Steps:
    gemini-mcp-agent --daemon-start
    ```
 
-> **Note**: If your SSO session expires (500 Internal Server Error), you will need to run `gemini-mcp-agent` again to re-authenticate.
+> **Note**: If your SSO session expires (500 Internal Server Error), or `gemini-mcp-agent` is restarted, run `gemini-mcp-agent` again to re-authenticate.  
+> For Android Studio/ASfP, refresh IDE MCP settings: disable MCP servers (**Apply**), re-enable MCP servers (**Apply**), then click **OK**.
 
 ### Step 4: Use MCP Servers with Gemini-CLI and Gemini Code Assist
 Once the `gemini-mcp-agent` is running, your tools are configured to connect to the MCP servers.
-For registry-managed MCP servers, the agent writes command-based MCP entries that launch `mcp-client-bridge`, so each request uses fresh runtime authentication instead of cached config tokens.
+For registry-managed MCP servers, the agent writes command-based MCP entries that launch `mcp-client-bridge` for all supported Gemini clients (Gemini CLI, Code OSS, Android Studio, and ASfP). This ensures each request uses fresh runtime authentication instead of cached config tokens.
 
 ##### Gemini-CLI in Terminal
 1. Open a terminal
-2. Run `gemini`
-3. Login to Gemini
-4. Run `/mcp`
-5. You should see the registered MCP servers along with the pre-registered `gerrit-mcp-server` with status Connected.
-6. Now you can run any Gerrit related query and Gemini will query the MCP server for answers.
+2. Before running Gemini CLI in this terminal session, set your GCP project:
+   ```bash
+   export GOOGLE_CLOUD_PROJECT="<GCP-PROJECT-NUMBER>"
+   ```
+   You can get this project number from your admin. It is also available in Jenkins pipeline description: `Cloud Workstations > Cluster Admin Operations > Create New Cluster` as `PROJECT`.
+3. Run `gemini`
+4. Log in to Gemini
+5. Run `/mcp`
+6. You should see the registered MCP servers along with the pre-registered `gerrit-mcp-server` with status Connected.
+7. Now you can run any Gerrit-related query and Gemini will query the MCP server for answers.
 
 ##### Gemini Code Assist in Horizon Code OSS (VS Code)
 1. Open Horizon Code OSS cloud workstation.
 2. From the left sidebar, click on the Gemini icon to open Gemini Code Assist.
-3. Complete initial setup > Select “Gemini for Businesses”
-4. Select “Google Cloud Project” and complete further setup
+3. Complete initial setup > Select `Gemini for Businesses`.
+4. Select `Google Cloud Project` and complete further setup
 5. In chat window, enable "Agent" mode by clicking on the "Agent" button at the bottom right of the chat window.
 6. Run `/mcp`
-7. You should see the pre-registered gerrit-mcp-server with status Connected.
-8. Now you can run any Gerrit related query and Gemini will query the MCP server for answers.
+7. You should see the pre-registered `gerrit-mcp-server` with status Connected.
+8. Now you can run any Gerrit-related query and Gemini will query the MCP server for answers.
 
 ##### Gemini Code Assist in Android Studio and Android Studio for Platform
 1. Open Android Studio or Android Studio for Platform cloud workstation.
 2. Open IDE.
-3. Go to Settings and search "MCP" or go to "Tools > AI > MCP Servers" ![MCP Servers settings in Android Studio](../images/cloud-ws-android-studio-ide-enable-mcp-servers.png).
-4. In Settings > Google Accounts > Add an account > Login
-5. Open Gemini Code Assist from sidebar
-6. Complete initial setup > Select “Gemini for Businesses”
-7. Select “Google Cloud Project” and complete further setup
-8. In chat window, enable "Agent" mode by clicking on the "Agent" button at the bottom right of the chat window.
-9. Run `/mcp`
-10. You should see the pre-registered gerrit-mcp-server with status Connected.
-11. Now you can run any Gerrit related query and Gemini will query the MCP server for answers.
+3. In Settings > Google Accounts, add and log in with your enterprise account.
+4. Open Gemini Code Assist from sidebar.
+5. Complete initial setup:
+   - Select `Gemini for Businesses`
+   - Select the correct `Google Cloud Project`
+6. If `gemini-mcp-agent` is not already running, run it from terminal and complete authentication.
+7. In IDE settings, open MCP Servers (`Tools > AI > MCP Servers`) and enable MCP servers. Click **Apply** and then **OK**.
+   ![MCP Servers settings in Android Studio](../images/cloud-ws-android-studio-ide-enable-mcp-servers.png)
+8. In chat window, enable "Agent" mode by clicking the "Agent" button at the bottom right.
+9. Run `/mcp`.
+10. You should see the pre-registered `gerrit-mcp-server` with status Connected.
+11. Now you can run any Gerrit-related query and Gemini will query the MCP server for answers.
 
 ## Known Issues and Workarounds
 1. #### Server registration
@@ -122,40 +132,66 @@ For registry-managed MCP servers, the agent writes command-based MCP entries tha
 
 3. #### MCP configuration caching across Gemini clients
    Gemini clients may cache MCP configuration for the active session (`settings.json` for Gemini-CLI/Code OSS, `mcp.json` for Android Studio/ASfP).
-   - To avoid stale-token failures, `gemini-mcp-agent` configures registry-managed MCP servers to use `mcp-client-bridge` across supported Gemini clients.
+   - To avoid stale-token failures, `gemini-mcp-agent` configures registry-managed MCP servers to use `mcp-client-bridge` across all supported Gemini clients.
    - The bridge reads fresh auth from `~/.gemini/mcp-gateway-registry-token.json` for every forwarded request.
    - This keeps authentication current even if the client keeps an older cached config in memory.
+   - For Gemini-CLI terminal sessions, set `GOOGLE_CLOUD_PROJECT` before running `gemini`:
+     ```bash
+     export GOOGLE_CLOUD_PROJECT="<GCP-PROJECT-NUMBER>"
+     ```
    > Client refresh notes:
    > - Gemini-CLI / Code OSS: If the client was already running before `gemini-mcp-agent` setup/sync, restart the client session to load the latest MCP server entries.
-   > - Android Studio / ASfP (mandatory for latest `mcp.json` in active IDE session):
+   > - Android Studio / ASfP (mandatory when SSO expires, `gemini-mcp-agent` restarts, or remote MCP servers are changed):
    >   1. Open Android Studio Settings > MCP Servers (`Tools > AI > MCP Servers`)
    >   2. Disable MCP servers and click **Apply**
    >   3. Re-enable MCP servers and click **Apply**
-   > - Perform the above after `gemini-mcp-agent` start/restart, or when remote MCP servers are changed in MCP Gateway Registry.
+   >   4. Click **OK**
+
+4. #### Android Studio / ASfP: mcp.json deleted after applying empty config
+   If MCP servers are enabled and you clear the MCP config text box, then click **Apply**, IDE can remove `mcp.json` from filesystem.
+   Use these recovery steps:
+   1. Open Settings > MCP Servers and disable MCP servers.
+   2. Close the Settings window completely. Do not keep it open.
+   3. In terminal, stop background sync:
+      ```bash
+      gemini-mcp-agent --daemon-stop
+      ```
+   4. Run setup again:
+      ```bash
+      gemini-mcp-agent
+      ```
+   5. Go back to Settings > MCP Servers, enable MCP servers, then click **Apply** and **OK**.
 
 ## `gemini-mcp-agent` Documentation
-The `gemini-mcp-agent` is a command-line tool that simplifies using MCP (Model Context Protocol) servers by handling authentication and configuration for Gemini CLI and Gemini Code Assist.
+The `gemini-mcp-agent` is a command-line tool that simplifies using MCP (Model Context Protocol) servers by handling authentication and configuration for Gemini CLI and Gemini Code Assist in IDEs.
 
 You can find the python source code for `gemini-mcp-agent` [here](/workloads/cloud-workstations/pipelines/workstation-images/common-utils/gemini/gemini-mcp-agent.py).
 
 ### What it Does
-1.  **Authenticates**: Connects to the MCP Gateway Registry using browser-based login (Keycloak Device Flow).
-2.  **Fetches Config**: Retrieves your authentication token (JWT) and the list of available MCP servers.
-3.  **Updates Tools**: Configures Gemini CLI and Gemini Code Assist (for VS Code, Android Studio, and ASfP) by updating their respective settings files (`~/.gemini/settings.json` for Gemini-CLI and VS Code; `mcp.json` for Gemini Code Assist in Android Studio and ASfP).
-4. **Manages MCP Servers**: Provides options to prune or force-update the list of MCP servers in your configuration.
-5.  **Keeps You Logged In**: Can run continuously in the background (and foreground) to automatically refresh tokens, so you don't have to log in repeatedly. This lasts until you manually stop it or your SSO session expires.
-6. **Works Around Client Caching**: Uses a **MCP-client bridge** for registry-managed servers so clients get fresh runtime authentication from `~/.gemini/mcp-gateway-registry-token.json` instead of relying on cached config tokens. The bridge uses `stdio` on the client side and forwards `JSON-RPC` requests to the MCP server over HTTPS.
+1. **Authenticates**: Connects to MCP Gateway Registry using browser-based login (Keycloak Device Flow).
+2. **Fetches Config**: Retrieves the latest list of available MCP servers and stores the latest auth token in `~/.gemini/mcp-gateway-registry-token.json`.
+3. **Updates Client Config Files**: Updates MCP configuration for all supported Gemini clients:
+   - `~/.gemini/settings.json` for Gemini CLI and Horizon Code OSS
+   - `mcp.json` for Android Studio and ASfP
+4. **Uses Bridge Mode for Registry Servers**: For registry-managed servers, writes command-based entries that run `mcp-client-bridge` instead of storing short-lived tokens directly in client config files.
+5. **Injects Fresh Token at Runtime**: In bridge mode, forwards `JSON-RPC` requests over HTTPS and injects the latest token from `~/.gemini/mcp-gateway-registry-token.json` for each request.
+6. **Keeps Sessions Active**: Supports foreground and background sync to refresh sessions automatically until you stop it or SSO expires.
+7. **Manages Registry Server Entries**: Provides `--prune` and `--force` options to clean up or replace tool-managed server entries.
+8. **Gemini CLI Environment Note**: The agent does not set shell environment variables. For Gemini CLI terminal sessions, you still need:
+   ```bash
+   export GOOGLE_CLOUD_PROJECT="<GCP-PROJECT-NUMBER>"
+   ```
 
 ### Command-Line Options
 
 | Option            | Description
 |-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------
-| `gemini-mcp-agent`  | Default command. Runs a one-time sync. Attempts to use a saved session first; if that fails, it starts an interactive login.
-| `--watch`           | Runs a continuous sync in the foreground. Occupies the current terminal session until you press `Ctrl+C`.
-| `--daemon-start`    | Starts the continuous sync as a background process (daemon).
+| `gemini-mcp-agent`  | Default command. Runs a one-time sync. Uses saved session if available; otherwise starts interactive login.
+| `--watch`           | Runs continuous sync in the foreground. Keeps the current terminal occupied until `Ctrl+C`.
+| `--daemon-start`    | Starts continuous sync as a background process.
 | `--daemon-stop`     | Stops the background sync process.
 | `--daemon-status`   | Checks if the background sync process is running.
-| `--prune`           | During sync, removes any servers from the config that are managed by this tool but no longer exist in the MCP Gateway Registry.
-| `--force`           | During sync, completely replaces all configured MCP servers with the list from the MCP Gateway Registry. **Warning**: This will remove any manually added servers.
-| `--mcp-client-bridge` | (Internal Use) Used by Gemini clients for registry-managed servers to proxy MCP traffic and inject fresh authentication tokens at runtime. See [Known Issue](#mcp-configuration-caching-across-gemini-clients).
-| `--mcp-server`      | (Internal Use) Specifies which MCP server to connect to when using `--mcp-client-bridge`.
+| `--prune`           | During sync, removes server entries managed by this tool that no longer exist in MCP Gateway Registry.
+| `--force`           | During sync, replaces configured MCP servers with the MCP Gateway Registry list. **Warning**: This removes manually added servers.
+| `--mcp-client-bridge` | (Internal use) Used by generated config entries for registry-managed servers to proxy MCP traffic and inject fresh auth at runtime. See [MCP configuration caching across Gemini clients](#mcp-configuration-caching-across-gemini-clients).
+| `--mcp-server`      | (Internal use) Specifies the target MCP server for `--mcp-client-bridge`.
