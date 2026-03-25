@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -106,19 +106,14 @@ function cuttlefish_start() {
     # Remove log file.
     rm -f "${logfile}"
 
-    # Start the CF devices (must be run as sudo)
-    # Options:
-    # resume: do not resume using the disk from the last session.
-    # config: default to auto
-    # report_anonymous_usage_stats: default to no, avoids user input.
-    # num_instances: number of guest instances to launch.
-    # cpus: virtual CPU count.
-    # memory_mb: total memory available to guest.
-    # console: enable serial console
-    CVD_CMD="sudo HOME=\"${PWD}\" /usr/bin/cvd create --noresume -config=auto \
-        -report_anonymous_usage_stats=no --num_instances=\"${NUM_INSTANCES}\" \
-        --cpus=\"${VM_CPUS}\" --memory_mb=\"${VM_MEMORY_MB}\" --console=true \
-        ${CVD_ADDITIONAL_FLAGS} >> \"${logfile}\" 2>&1 &"
+    # Start the CF devices (must be run as sudo).
+    # CVD_COMMAND_LINE: full command after HOME=… (default set in cvd_environment.sh).
+    CVD_COMMAND_LINE=$(echo "${CVD_COMMAND_LINE}" | xargs)
+    if [[ -z "${CVD_COMMAND_LINE}" ]]; then
+        echo "ERROR: CVD_COMMAND_LINE is empty after cvd_environment.sh" >&2
+        exit 1
+    fi
+    CVD_CMD="sudo HOME=\"${PWD}\" ${CVD_COMMAND_LINE} >> \"${logfile}\" 2>&1 &"
     echo "Running ${CVD_CMD} in background."
     if ! eval "${CVD_CMD}"
     then

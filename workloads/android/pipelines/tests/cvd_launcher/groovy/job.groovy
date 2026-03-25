@@ -104,12 +104,9 @@ pipelineJob('Android/Tests/CVD Launcher') {
     }
 
     stringParam {
-      name('CVD_ADDITIONAL_FLAGS')
-      defaultValue('')
-      description('''<p>Optional: Append additional optional flags to <code>cvd</code> command, e.g.
-        <ul><li><code>--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader</code></li>
-            <li><code>--display0=width=1920,height=1080,dpi=160</code></li>
-            <li><code>--verbosity=DEBUG</code></li></ul></p>''')
+      name('CVD_COMMAND_LINE')
+      defaultValue('/usr/bin/cvd create --noresume -config=auto -report_anonymous_usage_stats=no --num_instances="${NUM_INSTANCES}" --cpus="${VM_CPUS}" --memory_mb="${VM_MEMORY_MB}" --console=true')
+      description('''<p>Full <code>/usr/bin/cvd</code> command line. The default matches the previous built-in launch; edit it to change arguments and add extra flags where necessary. <code>NUM_INSTANCES</code>, <code>VM_CPUS</code>, and <code>VM_MEMORY_MB</code> in the default derive from the respective parameters in the job automatically.</p>''')
       trim(true)
     }
   }

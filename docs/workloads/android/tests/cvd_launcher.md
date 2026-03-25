@@ -4,6 +4,7 @@
 - [Introduction](#introduction)
 - [Prerequisites](#prerequisites)
 - [Environment Variables/Parameters](#environment-variables)
+  * [`CVD_COMMAND_LINE`](#cvd_command_line)
 - [Example Usage](#examples)
 - [System Variables](#system-variables)
 - [Known Issues](#known-issues)
@@ -92,12 +93,19 @@ This applies to CVD `memory_mb` parameter.
 When checked, the MTK Connect testbench is visible to everyone and can be shared.
 By default, testbenches are private and only visible to their creator and MTK Connect administrators.
 
-### `CVD_ADDITIONAL_FLAGS`
+### `CVD_COMMAND_LINE` <a name="cvd_command_line"></a>
 
-Append additional flags to `cvd` command, e.g.
+Full Cuttlefish launch command: the binary plus all arguments. The start script runs it with `sudo HOME=<working directory>` and log redirection.
 
-- `--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader`
-- `--display0=width=1920,height=1080,dpi=160`
+- **Default (Jenkins and `cvd_environment.sh`):**
+
+  `/usr/bin/cvd create --noresume -config=auto -report_anonymous_usage_stats=no --num_instances="${NUM_INSTANCES}" --cpus="${VM_CPUS}" --memory_mb="${VM_MEMORY_MB}" --console=true`
+
+  The `${NUM_INSTANCES}`, `${VM_CPUS}`, and `${VM_MEMORY_MB}` fragments are **shell** placeholders: they are expanded when the start script runs `eval` on the launch command, using values that **derive from the job parameters** of the same names. They are **not** Groovy interpolations—the job DSL stores that string literally in the parameter default.
+
+- **Empty:** if you clear the parameter so it is empty after trim, `cvd_environment.sh` sets the same default as above.
+
+- **Override:** set a different full command line to change any `cvd create` arguments (for example extra flags such as `--setupwizard_mode DISABLED` or `--gpu_mode guest_swiftshader` that were previously appended via the old parameter).
 
 ## Example Usage <a name="examples"></a>
 

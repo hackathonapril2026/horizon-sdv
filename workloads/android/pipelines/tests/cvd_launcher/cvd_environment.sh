@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Copyright (c) 2024-2025 Accenture, All Rights Reserved.
+# Copyright (c) 2024-2026 Accenture, All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -55,8 +55,13 @@ VM_CPUS=${VM_CPUS:-3}
 VM_MEMORY_MB=$(echo "${VM_MEMORY_MB}" | xargs)
 VM_MEMORY_MB=${VM_MEMORY_MB:-8192}
 
-# Resolutions
-CVD_ADDITIONAL_FLAGS=${CVD_ADDITIONAL_FLAGS:-}
+# Full cvd invocation after HOME=... (same default as cuttlefish_start() previously inlined).
+# Placeholders ${NUM_INSTANCES}, ${VM_CPUS}, ${VM_MEMORY_MB} expand when cvd_start_stop.sh evals CVD_CMD.
+CVD_COMMAND_LINE=$(echo "${CVD_COMMAND_LINE}" | xargs)
+if [[ -z "${CVD_COMMAND_LINE}" ]]; then
+    # shellcheck disable=SC2016
+    CVD_COMMAND_LINE='/usr/bin/cvd create --noresume -config=auto -report_anonymous_usage_stats=no --num_instances="${NUM_INSTANCES}" --cpus="${VM_CPUS}" --memory_mb="${VM_MEMORY_MB}" --console=true'
+fi
 
 WORKSPACE=${WORKSPACE:-$(pwd)}
 
@@ -79,7 +84,7 @@ case "$0" in
         VM_CPUS=${VM_CPUS} (--cpu ${VM_CPUS})
         VM_MEMORY_MB=${VM_MEMORY_MB} (--memory_mb ${VM_MEMORY_MB})
 
-        CVD_ADDITIONAL_FLAGS=${CVD_ADDITIONAL_FLAGS}
+        CVD_COMMAND_LINE=${CVD_COMMAND_LINE}
 
         ARCHITECTURE=${ARCHITECTURE}
 

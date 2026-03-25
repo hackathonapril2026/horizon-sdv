@@ -158,12 +158,9 @@ minutes, gives the tester time to keep the instance alive so they may work with 
 
 It is only applicable when `MTK_CONNECT_ENABLE` is enabled.
 
-### `CVD_ADDITIONAL_FLAGS`
+### `CVD_COMMAND_LINE`
 
-Append additional flags to `cvd` command, e.g.
-
-- `--setupwizard_mode DISABLED --enable_host_bluetooth false --gpu_mode guest_swiftshader`
-- `--display0=width=1920,height=1080,dpi=160`
+Same semantics as in [CVD Launcher](cvd_launcher.md#cvd_command_line): default is the full `/usr/bin/cvd create …` line with shell placeholders `${NUM_INSTANCES}`, `${VM_CPUS}`, `${VM_MEMORY_MB}` (those values derive from the respective job parameters automatically); an empty value clears to the script default. Edit the parameter to change launch arguments.
 
 ### `ENABLE_GEMINI_AI_ASSISTANT`
 
