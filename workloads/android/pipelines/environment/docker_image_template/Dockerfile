@@ -34,6 +34,7 @@ ARG ENABLE_GEMINI_AI_ASSISTANT="false"
 ARG GEMINI_CLI_VERSION="latest"
 
 # Install packages required for building AAOSP targets.
+# libsecret-1-0: Secret Service API (libsecret-1.so.0) for gemini-cli / credential helpers in-container.
 RUN apt-get update -y && \
     apt-get install -y --no-install-recommends apt-utils && \
     apt-get -y upgrade && \
@@ -41,7 +42,7 @@ RUN apt-get update -y && \
     apt-transport-https ca-certificates \
     git git-core gnupg flex bison build-essential zip unzip zlib1g-dev \
     libc6-dev libxml2-utils xsltproc unzip fontconfig gcc-multilib \
-    gettext gettext-base g++-multilib libncurses5 libssl-dev python3 python3-setuptools \
+    gettext gettext-base g++-multilib libncurses5 libsecret-1-0 libssl-dev python3 python3-setuptools \
     python3-pip python3-requests python3-venv python3-virtualenv procps \
     meson bc coreutils dosfstools e2fsprogs fdisk kpartx mtools ninja-build \
     pkg-config rsync less curl sudo vim ssh findutils gawk jq htop wget \
