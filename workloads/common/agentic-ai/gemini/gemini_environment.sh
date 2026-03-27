@@ -39,6 +39,7 @@
 #   GEMINI_LOCATION_GLOBAL  If true, GOOGLE_CLOUD_LOCATION=global.
 #   GEMINI_SKILLS_YAML      Path to skills.yaml, or base64-encoded content (file upload).
 #                          gemini_initialise.sh decodes if base64 and converts to .gemini/skills/*/SKILL.md.
+#   GEMINI_FORCE_FILE_STORAGE  Default true: skip OS keychain (required in headless containers without D-Bus).
 GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME:-prompt_file.txt}
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-${GEMINI_PROMPT_FILENAME}}
 GEMINI_PROMPT_FILE_2=${GEMINI_PROMPT_FILE_2:-}
@@ -72,6 +73,9 @@ NC='\033[0m'
 export GOOGLE_GENAI_USE_VERTEXAI=${GOOGLE_GENAI_USE_VERTEXAI:-True}
 export GOOGLE_CLOUD_PROJECT=${GOOGLE_CLOUD_PROJECT:-}
 export GOOGLE_CLOUD_LOCATION=${GOOGLE_CLOUD_LOCATION:-}
+# Headless pods (Argo/Jenkins): do not use libsecret/keytar → D-Bus/gnome-keyring (needs DISPLAY).
+# Upstream: GEMINI_FORCE_FILE_STORAGE=true uses file storage instead of KeychainTokenStorage.
+export GEMINI_FORCE_FILE_STORAGE=${GEMINI_FORCE_FILE_STORAGE:-true}
 
 # Store BUILD_NUMBER and JOB_NAME for path in storage.
 # shellcheck disable=SC2034
