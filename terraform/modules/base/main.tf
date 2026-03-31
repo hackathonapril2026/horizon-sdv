@@ -162,6 +162,11 @@ module "sdv_gke_cluster" {
   abfs_build_node_pool_max_node_count = var.sdv_abfs_build_node_pool_max_node_count
   abfs_build_node_pool_version        = var.sdv_abfs_build_node_pool_version
 
+  maintenance_recurring_window_start_time   = var.sdv_cluster_maintenance_recurring_window_start_time
+  maintenance_recurring_window_end_time     = var.sdv_cluster_maintenance_recurring_window_end_time
+  maintenance_recurring_window_recurrence   = var.sdv_cluster_maintenance_recurring_window_recurrence
+  maintenance_exclusions                    = var.sdv_cluster_maintenance_exclusions
+
   # OpenBSW node pool configuration
   openbsw_build_node_pool_name           = var.sdv_openbsw_build_node_pool_name
   openbsw_build_node_pool_node_count     = var.sdv_openbsw_build_node_pool_node_count

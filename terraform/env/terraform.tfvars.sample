@@ -70,10 +70,27 @@ sdv_keycloak_horizon_admin_password = "Change_Me_123"
 # Optional Overrides
 enable_arm64 = true
 
-# GKE cluster: explicit version (replaces release_channel; set to current master version when migrating)
+# GKE: EXTENDED release channel (module default). min_master_version / control plane floor:
 sdv_cluster_version = "1.33.5-gke.2172001"
 
-# ABFS build node pool: pin GKE version for CASFS kernel compatibility (auto_upgrade = false on this pool only)
+# GKE maintenance: recurring window — end_time − start_time = duration of each slot (e.g. 48h), NOT a far-future year
+# sdv_cluster_maintenance_recurring_window_start_time   = "2025-01-04T00:00:00Z"
+# sdv_cluster_maintenance_recurring_window_end_time     = "2025-01-06T00:00:00Z"
+# sdv_cluster_maintenance_recurring_window_recurrence   = "FREQ=WEEKLY;BYDAY=SA"
+
+# GKE maintenance exclusions — NO_UPGRADES for many weeks can fail API validation (32-day rolling maintenance availability).
+# For long deferrals of node work, try NO_MINOR_OR_NODE_UPGRADES (channel-dependent) or shorter / split exclusions.
+# Example (narrower scope):
+# sdv_cluster_maintenance_exclusions = [
+#   {
+#     exclusion_name = "example-defer-node-upgrades"
+#     start_time     = "2026-04-01T00:00:00Z"
+#     end_time       = "2026-07-29T00:00:00Z"
+#     scope          = "NO_MINOR_OR_NODE_UPGRADES"
+#   }
+# ]
+
+# ABFS build node pool: pin node version for CASFS; node auto-upgrade stays on (EXTENDED). Bump here after validation or use sdv_cluster_maintenance_exclusions to defer.
 sdv_abfs_build_node_pool_version = "1.32.7-gke.1079000"
 
 # ========================================

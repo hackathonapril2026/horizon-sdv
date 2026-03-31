@@ -227,13 +227,42 @@ variable "sdv_sub_env_configs" {
   }
 }
 variable "sdv_abfs_build_node_pool_version" {
-  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the node pool to this GKE version."
+  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the pool; auto_upgrade is enabled (EXTENDED). Update after CASFS checks or defer with maintenance exclusions."
   type        = string
 }
 
 variable "sdv_cluster_version" {
-  description = "GKE cluster control plane version (e.g. 1.33.5-gke.2172001). Replaces release_channel so ABFS node pool can set auto_upgrade = false for CASFS kernel. Set to current master version when migrating."
+  description = "Minimum GKE control plane version (e.g. 1.33.5-gke.2172001) for min_master_version. Cluster uses EXTENDED release channel."
   type        = string
+}
+
+variable "sdv_cluster_maintenance_recurring_window_start_time" {
+  description = "GKE recurring window start (RFC3339 Zulu). Paired with end_time to define each window's duration."
+  type        = string
+  default     = "2025-01-04T00:00:00Z"
+}
+
+variable "sdv_cluster_maintenance_recurring_window_end_time" {
+  description = "With start_time, defines duration (end − start), e.g. 48h. Do not use a far-future year."
+  type        = string
+  default     = "2025-01-06T00:00:00Z"
+}
+
+variable "sdv_cluster_maintenance_recurring_window_recurrence" {
+  description = "RFC 5545 RRULE (default: weekly Saturday 48h window)."
+  type        = string
+  default     = "FREQ=WEEKLY;BYDAY=SA"
+}
+
+variable "sdv_cluster_maintenance_exclusions" {
+  description = "GKE maintenance exclusions. Scopes: NO_UPGRADES, NO_MINOR_UPGRADES, NO_MINOR_OR_NODE_UPGRADES. Long NO_UPGRADES ranges can violate GKE's 32-day maintenance-availability rule—prefer NO_MINOR_OR_NODE_UPGRADES for long CASFS deferrals or split exclusions."
+  type = list(object({
+    exclusion_name = string
+    start_time     = string
+    end_time       = string
+    scope          = string
+  }))
+  default = []
 }
 
 variable "sdv_enable_network_policies" {

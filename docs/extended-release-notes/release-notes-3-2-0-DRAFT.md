@@ -104,7 +104,7 @@ Tickets below are derived from commit subjects on **`int/3.1.0..int/3.2.0`** (on
 ### GKE / SDV cluster
 
 - Cluster **`release_channel`** set to **`EXTENDED`** for Google extended support lifecycle.
-- Variable descriptions and sample comments aligned to **`min_master_version`** + **EXTENDED**; CASFS-related **pinned** node pools and **`auto_upgrade = false`** intent unchanged.
+- Node pools keep **`auto_upgrade = true`** (required with EXTENDED). CASFS / ABFS validation after upgrades remains via pinned pool **`version`** and operational checks; **deferring** disruptive node upgrades uses **maintenance windows** and **maintenance exclusions** (cluster-level), not pool-level `auto_upgrade = false`. See [docs/guides/gke_extended_channel_node_upgrades.md](../guides/gke_extended_channel_node_upgrades.md).
 
 ### Jenkins
 

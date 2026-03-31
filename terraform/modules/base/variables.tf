@@ -103,7 +103,7 @@ variable "sdv_cluster_name" {
 }
 
 variable "sdv_cluster_version" {
-  description = "GKE cluster control plane version (e.g. 1.33.5-gke.2172001). Replaces release_channel so node pools can set auto_upgrade = false (e.g. ABFS for CASFS kernel)."
+  description = "Minimum GKE control plane version (e.g. 1.33.5-gke.2172001) for min_master_version with EXTENDED release channel."
   type        = string
 }
 
@@ -245,8 +245,37 @@ variable "sdv_abfs_build_node_pool_max_node_count" {
 }
 
 variable "sdv_abfs_build_node_pool_version" {
-  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the node pool to this GKE version."
+  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the pool; auto_upgrade is enabled (EXTENDED). Update after CASFS checks or defer with maintenance exclusions."
   type        = string
+}
+
+variable "sdv_cluster_maintenance_recurring_window_start_time" {
+  description = "GKE recurring window start (RFC3339 Zulu). With end_time, defines duration of each occurrence—not an end year."
+  type        = string
+  default     = "2025-01-04T00:00:00Z"
+}
+
+variable "sdv_cluster_maintenance_recurring_window_end_time" {
+  description = "With start_time, sets window duration (end − start), typically 48h. Must not be decades after start."
+  type        = string
+  default     = "2025-01-06T00:00:00Z"
+}
+
+variable "sdv_cluster_maintenance_recurring_window_recurrence" {
+  description = "RFC 5545 RRULE for recurring maintenance (default: weekly Saturday 48h)."
+  type        = string
+  default     = "FREQ=WEEKLY;BYDAY=SA"
+}
+
+variable "sdv_cluster_maintenance_exclusions" {
+  description = "GKE cluster maintenance exclusions (see google_container_cluster maintenance_exclusion). Scopes: NO_UPGRADES, NO_MINOR_UPGRADES, NO_MINOR_OR_NODE_UPGRADES."
+  type = list(object({
+    exclusion_name = string
+    start_time     = string
+    end_time       = string
+    scope          = string
+  }))
+  default = []
 }
 
 variable "sdv_openbsw_build_node_pool_name" {

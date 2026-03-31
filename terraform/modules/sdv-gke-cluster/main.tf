@@ -54,20 +54,33 @@ resource "google_container_cluster" "sdv_cluster" {
     enabled = true
   }
 
-  # Explicitly opt out of any release channel so Terraform can pin min_master_version
-  # and node pools can set auto_upgrade = false for CASFS kernel module compatibility.
+  # EXTENDED channel: Google extended support lifecycle. Node pools must use auto_upgrade = true;
+  # defer disruptive work with maintenance windows and maintenance_exclusions (see env tfvars).
+  # See docs/guides/gke_extended_channel_node_upgrades.md
   release_channel {
-    channel = "UNSPECIFIED"
+    channel = "EXTENDED"
   }
 
   min_master_version = var.cluster_version
 
-  # The maintenance policy to use for the cluster - when updates can occur
+  # Maintenance windows + exclusions (cluster-level) for "not right now"
   maintenance_policy {
     recurring_window {
-      start_time = "2025-01-01T00:00:00Z"
-      end_time   = "2050-01-01T00:00:00Z"
-      recurrence = "FREQ=WEEKLY;BYDAY=SA,SU"
+      start_time = var.maintenance_recurring_window_start_time
+      end_time   = var.maintenance_recurring_window_end_time
+      recurrence = var.maintenance_recurring_window_recurrence
+    }
+
+    dynamic "maintenance_exclusion" {
+      for_each = var.maintenance_exclusions
+      content {
+        exclusion_name = maintenance_exclusion.value.exclusion_name
+        start_time     = maintenance_exclusion.value.start_time
+        end_time       = maintenance_exclusion.value.end_time
+        exclusion_options {
+          scope = maintenance_exclusion.value.scope
+        }
+      }
     }
   }
 
@@ -213,6 +226,10 @@ resource "google_container_node_pool" "sdv_main_node_pool" {
     max_node_count = var.node_pool_max_node_count
   }
 
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
 }
 
 resource "google_container_node_pool" "sdv_build_node_pool" {
@@ -258,6 +275,10 @@ resource "google_container_node_pool" "sdv_build_node_pool" {
     max_node_count = var.build_node_pool_max_node_count
   }
 
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
 }
 
 resource "google_container_node_pool" "sdv_abfs_build_node_pool" {
@@ -304,10 +325,10 @@ resource "google_container_node_pool" "sdv_abfs_build_node_pool" {
     max_node_count = var.abfs_build_node_pool_max_node_count
   }
 
-  # Block auto-upgrade so pool stays on pinned version (CASFS kernel module compatibility).
+  # Pinned version (CASFS); auto_upgrade required on EXTENDED channel. Use maintenance exclusions to defer.
   management {
     auto_repair  = true
-    auto_upgrade = false
+    auto_upgrade = true
   }
 }
 
@@ -354,5 +375,9 @@ resource "google_container_node_pool" "sdv_openbsw_build_node_pool" {
     max_node_count = var.openbsw_build_node_pool_max_node_count
   }
 
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
 }
 

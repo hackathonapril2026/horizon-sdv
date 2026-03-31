@@ -23,7 +23,7 @@ variable "cluster_name" {
 }
 
 variable "cluster_version" {
-  description = "GKE cluster control plane version (e.g. 1.33.5-gke.2172001). Used when not using release_channel; pins the cluster and allows node pools to set auto_upgrade = false."
+  description = "Minimum GKE control plane version (e.g. 1.33.5-gke.2172001). Used as min_master_version with EXTENDED release channel."
   type        = string
 }
 
@@ -87,7 +87,7 @@ variable "abfs_build_node_pool_max_node_count" {
 }
 
 variable "abfs_build_node_pool_version" {
-  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the node pool to this GKE version."
+  description = "Kubernetes version for the ABFS build node pool (e.g. 1.32.7-gke.1079000). Pins the pool; with EXTENDED, node auto-upgrade stays enabled—bump after CASFS validation or use maintenance exclusions to defer."
   type        = string
 }
 
@@ -178,5 +178,42 @@ variable "kms_crypto_key_id" {
   description = "KMS crypto key ID for GKE secrets encryption"
   type        = string
   default     = ""
+}
+
+variable "maintenance_recurring_window_start_time" {
+  description = "GKE recurring window anchor start (RFC3339 Zulu). With end_time, the difference end−start is the duration of each occurrence (must be short, e.g. 48h)—not a far-future calendar end date."
+  type        = string
+  default     = "2025-01-04T00:00:00Z"
+}
+
+variable "maintenance_recurring_window_end_time" {
+  description = "Used with start_time only to set each window's duration (end − start), e.g. 48h for a weekend slot. Do not use a year decades ahead—that breaks GKE validation."
+  type        = string
+  default     = "2025-01-06T00:00:00Z"
+}
+
+variable "maintenance_recurring_window_recurrence" {
+  description = "RFC 5545 RRULE. Default: weekly Saturday 48h window (weekend maintenance availability)."
+  type        = string
+  default     = "FREQ=WEEKLY;BYDAY=SA"
+}
+
+variable "maintenance_exclusions" {
+  description = "Cluster-level maintenance exclusions. Scopes: NO_UPGRADES, NO_MINOR_UPGRADES, NO_MINOR_OR_NODE_UPGRADES. Long NO_UPGRADES windows can fail GKE's 32-day rolling maintenance-availability rule—use a narrower scope or shorter/split exclusions."
+  type = list(object({
+    exclusion_name = string
+    start_time     = string
+    end_time       = string
+    scope          = string
+  }))
+  default = []
+
+  validation {
+    condition = alltrue([
+      for e in var.maintenance_exclusions :
+      contains(["NO_UPGRADES", "NO_MINOR_UPGRADES", "NO_MINOR_OR_NODE_UPGRADES"], e.scope)
+    ])
+    error_message = "Each maintenance exclusion scope must be NO_UPGRADES, NO_MINOR_UPGRADES, or NO_MINOR_OR_NODE_UPGRADES."
+  }
 }
 

@@ -197,6 +197,11 @@ module "base" {
   sdv_abfs_build_node_pool_version = var.sdv_abfs_build_node_pool_version
   sdv_cluster_version              = var.sdv_cluster_version
 
+  sdv_cluster_maintenance_recurring_window_start_time   = var.sdv_cluster_maintenance_recurring_window_start_time
+  sdv_cluster_maintenance_recurring_window_end_time     = var.sdv_cluster_maintenance_recurring_window_end_time
+  sdv_cluster_maintenance_recurring_window_recurrence   = var.sdv_cluster_maintenance_recurring_window_recurrence
+  sdv_cluster_maintenance_exclusions                    = var.sdv_cluster_maintenance_exclusions
+
   env_name                = var.sdv_env_name
   domain_name             = var.sdv_root_domain
   git_repo_branch         = var.sdv_git_repo_branch
