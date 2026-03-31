@@ -73,8 +73,8 @@ controller:
     - command-launcher:123.v37cfdc92ef67
     - commons-lang3-api:3.20.0-109.ve43756e2d2b_4
     - commons-text-api:1.15.0-218.va_61573470393
-    - configuration-as-code:2056.v6a_e126e16620
-    - credentials:1498.vd852f8831d79
+    - configuration-as-code:2061.vc08919f7fc37
+    - credentials:1499.va_f0e811253a_6
     - credentials-binding:719.v80e905ef14eb_
     - display-url-api:2.217.va_6b_de84cc74b_
     - durable-task:664.v2b_e7a_dfff66c
@@ -89,7 +89,7 @@ controller:
     - gson-api:2.13.2-173.va_a_092315913c
     - instance-identity:203.v15e81a_1b_7a_38
     - ionicons-api:94.vcc3065403257
-    - jackson2-api:2.21.1-428.vf8dd988fa_d8d
+    - jackson2-api:2.21.1-431.v30a_74465f776
     - jakarta-activation-api:2.1.4-1
     - jakarta-mail-api:2.1.5-1
     - jakarta-xml-bind-api:4.0.6-12.vb_1833c1231d3
@@ -139,7 +139,7 @@ controller:
     - workflow-aggregator:608.v67378e9d3db_1
     - workflow-api:1398.v67030756d3fb_
     - workflow-basic-steps:1098.v808b_fd7f8cf4
-    - workflow-cps:4262.va_74628df1ff2
+    - workflow-cps:4263.vd2edf31c1db_0
     - workflow-durable-task-step:1464.v2d3f5c68f84c
     - workflow-job:1571.vb_423c255d6d9
     - workflow-multibranch:821.vc3b_4ea_780798
@@ -157,9 +157,9 @@ controller:
     - envinject:2.934.vc674e76cf954
     - file-parameters:425.v3fa_801681b_5e
     - gerrit-code-review:0.5.0
-    - gerrit-trigger:3.1969.v65d614ec771a_
+    - gerrit-trigger:3.1971.v217d381e3a_5a_
     - github-branch-source:1967.vdea_d580c1a_b_a_
-    - google-compute-engine:4.683.v0ce26579a_ee7
+    - google-compute-engine:4.703.v43c3a_b_d0e284
     - google-kubernetes-engine:0.446.v6a_dd8b_0f678b_
     - htmlpublisher:427
     - job-dsl:3654.vdf58f53e2d15
