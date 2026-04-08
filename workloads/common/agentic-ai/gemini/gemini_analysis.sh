@@ -177,13 +177,20 @@ else
 
         if [ -n "${prev_output}" ] && [ -f "${prev_output}" ]; then
             composed="step${step_num}_composed.txt"
+            # Step 2: optional cap on appended step1 text (GEMINI_STEP2_PRIOR_CONTEXT_BYTES). Unset = no cap (CTS/BSW default).
+            # AAOS Builder sets 131072 in Argo ai-review CWT and Jenkinsfile.
+            step2_prior_max="${GEMINI_STEP2_PRIOR_CONTEXT_BYTES:-}"
             {
                 cat "${prompt_path}"
                 echo ""
                 echo "---"
                 echo "## Context from previous step(s)"
                 echo ""
-                cat "${prev_output}" 2>/dev/null || true
+                if [ "${step_num}" = "2" ] && [ -n "${step2_prior_max}" ] && [ "${step2_prior_max}" != "0" ] 2>/dev/null; then
+                    head -c "${step2_prior_max}" "${prev_output}" 2>/dev/null || true
+                else
+                    cat "${prev_output}" 2>/dev/null || true
+                fi
             } > "${composed}"
             run_input="${composed}"
         fi
