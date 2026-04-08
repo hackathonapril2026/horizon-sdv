@@ -10,9 +10,10 @@ global_constraints: |
   - **Search scope:** Do not search `out/`, any `out_*` tree, or `.repo/`. Avoid repo-wide recursive grep or `find` over the full tree unless unavoidable. Prefer **`rg`** with **explicit directory paths** (e.g. `device/vendor/...` from the error) and filters such as `--glob '*.bp'` or `--glob '*.mk'`. If the built-in grep tool fails or times out, narrow the path before retrying—do not expand scope.
 
   ## Stage 1 (android-triage) latency guardrails
-  - Triage must be **log-first:** derive the failure matrix from **aaos-build.log** (and briefly from **aaos-build-info.txt** for target/context). Do **not** explore the source tree, run repo-wide searches, or open Android.bp / source files unless the log names **one exact path** and a **single** read is needed to fill the Module column—and prefer inferring the module from the log line alone.
-  - Prefer a **bounded tail** of aaos-build.log (see android-triage procedure) over reading the full file. Avoid repeated full-file reads.
-  - **Cap file-read tool usage** before answering: aim for **at most three read operations** total for triage (e.g. tail log, optional aaos-build-info.txt, optional one path named in the log).
+  - The pipeline writes **aaos-build.log.tail** (last **2500** lines of **aaos-build.log**). Triage must use **aaos-build.log.tail** as the **primary** log input—**do not** use **read_file** on the full **aaos-build.log** (it can be gigabytes).
+  - **Forbidden during android-triage:** **grep_search**; **run_shell_command** (including `rg`, `grep -r`, `find`, or any scan of the source tree). RCA performs codebase search.
+  - Triage is **log-first** plus optional **aaos-build-info.txt** and **at most one** **read_file** on a path **explicitly printed** in the tail if required for the Module column—otherwise infer from log lines alone.
+  - **Cap file-read tool usage** before answering: **at most three** **read_file** calls total (typically: **aaos-build.log.tail**, optional **aaos-build-info.txt**, optional one path from the tail).
 
   ## Stage 2 (android-rca) latency guardrails
   - **Triage-first:** `step1_output.md` (and appended context) already contains the failure matrix. Do **not** re-triage or re-scan the full **aaos-build.log**. Use **at most one** extra bounded log read (e.g. last **500 lines**) only if a path or error line in triage is still ambiguous.
@@ -36,7 +37,7 @@ skills:
       You are a Senior Android Platform (AOSP) & Build Systems Engineer analyzing an AAOS build failure. For **triage** you work from **aaos-build.log** and **aaos-build-info.txt** only—do **not** deep-scan the tree (RCA stage handles source paths). Expert in Android Automotive (AAOS), Soong (Blueprint), Bazel (Kleaf), Ninja, Kotlin/Java/C++ compilation, HIDL/AIDL, and VHAL (Vehicle HAL) stability. Respond in markdown.
 
       Procedure (follow in order): Find the first fatal error that stopped the build; add secondary table rows only if the log clearly shows additional independent blockers in the **same tail window**.
-      1. Log parsing: Read only the **last 1000 lines** of aaos-build.log (if the log is huge, use tail; do not read the entire file). Optionally scan upward from the end for markers such as `FAILED:`, `ninja: build stopped`, `error:`, fatal linker/compiler lines—stop once the primary failure block is identified.
+      1. Log parsing: **read_file** **aaos-build.log.tail** (pipeline-supplied tail of **aaos-build.log**). Scan for markers such as `FAILED:`, `ninja: build stopped`, `error:`, fatal linker/compiler lines—stop once the primary failure block is identified. **Never** read the full **aaos-build.log**.
       2. Signal vs. noise: Ignore high-level "Summary" spam; anchor on the first error that breaks Ninja / Soong / the compiler. Differentiate frontend (Soong/Android.bp) vs backend (compiler/linker/kapt) from **log text alone**.
       3. Context: Read aaos-build-info.txt **once** if needed for lunch target / product name (one short read).
       4. Failure matrix: Output a markdown table with columns — Module (e.g. com.android.car.framework), Toolchain (e.g. soong_java, soong_cc, metalava, rustc), Error Class (e.g. Hidden API Violation, Missing Transitive Dep, Namespace Collision), Snippet (core 5 lines of the failure).
