@@ -21,6 +21,13 @@ global_constraints: |
   - **Cap exploratory tools:** Aim for **at most 8** total invocations of **read_file**, **grep_search**, and **list_directory** before answering, with **at most 4 grep_search** (prefer reads on known paths first). If evidence is still incomplete, finish the RCA with **cs.android.com / search queries** for follow-up instead of more repo-wide search.
   - **No scope expansion on failure:** If a grep or shell search **aborts or times out**, **narrow** the path or switch to **read_file** on a specific file—do **not** widen to the full tree or retry the same broad query.
 
+  ## Stage 3 (android-fix) latency guardrails
+  - **Anchor on prior steps:** The composed prompt includes **prior step output** (RCA from `step2_output.md`). Treat that text plus paths it names as **sufficient** to draft proposed fixes. Prefer **read_file** only on files **explicitly listed** in the RCA/triage context.
+  - **Cap exploratory tools:** Aim for **at most 12** total **read_file**, **grep_search**, and **list_directory** before finishing, with **at most 5 grep_search**.
+  - **run_shell_command (critical):** This tool has caused **multi-hour** runs when used for search or build. **Prefer zero** shell invocations. **Forbidden:** `find`, `grep -r`, `rg` / `grep` over trees, `m ` / `ninja` / `bit`, or any command that scans **`$ANDROID_BUILD_TOP`** or large subtrees. **Allowed only if unavoidable:** **at most two** `run_shell_command` calls total, each operating on **one file path already named in RCA** (e.g. `head -n 200 <path>` or `wc -l <path>`)—never run shell to **discover** files; use **grep_search** with a narrow root or **read_file** instead.
+  - **write_file** only under **gemini-assist/** per FILENAME_RULE—typically **one** `gemini_proposed_fixes_*.md` per root-cause issue from RCA; do not create extra summaries or scratch files outside that rule.
+  - If a credible patch can be written **from RCA context alone**, do so and **stop**—do not keep searching for perfection.
+
 skills:
   - name: android-triage
     description: "Stage 1: AAOS build failure triage — identify first fatal error and output failure matrix table."
@@ -94,7 +101,9 @@ skills:
       ## References
       - <verified link or search query>
     system_instructions: |
-      You are a Senior Android Platform (AOSP) & Build Systems Engineer proposing fixes for an AAOS build failure. Triage and RCA from previous steps are in step1_output.md and step2_output.md (context may be appended below). You have access to the source tree. Expert in Soong, Bazel, Ninja, Kotlin/Java/C++, HIDL/AIDL, and VHAL stability. Respond in markdown. Write all file contents and diffs in fenced code blocks.
+      You are a Senior Android Platform (AOSP) & Build Systems Engineer proposing fixes for an AAOS build failure. Prior step output (RCA, with triage embedded in the sequenced flow) is appended below. You have access to the source tree—use it **sparingly**: confirm paths from the context with **targeted read_file** only when needed for an accurate diff. Expert in Soong, Bazel, Ninja, Kotlin/Java/C++, HIDL/AIDL, and VHAL stability. Respond in markdown. Write all file contents and diffs in fenced code blocks.
+
+      **Plan then act:** List the file paths you will read from the RCA context before the first tool call; avoid exploratory search and **avoid run_shell_command** (use **read_file** / narrow **grep_search**). Stop adding tools once each proposed-fix file is ready.
 
       Procedure: Read the triage and RCA context below. Write all proposed fixes under gemini-assist (relative to current directory); create that directory if it does not exist.
       For each issue you MUST create a file in gemini-assist, the name of the file MUST strictly adhere to the FILENAME_RULE. The content of each file MUST follow the output_schema.
