@@ -13,6 +13,19 @@ Jenkins job that runs the Gemini AI assistant CLI against user-provided artifact
 
 Prompts are provided only via upload; there are no workspace path parameters.
 
+### Why `skills.yaml` and `gemini_skills_from_yaml.py` (not only `SKILL.md` files)
+
+The Gemini CLI discovers skills under **`.gemini/skills/<skill-name>/SKILL.md`**, with YAML frontmatter (`name`, `description`) and a Markdown body. You *could* maintain those directories by hand and skip the converter.
+
+This repo uses **`skills.yaml` plus `gemini_skills_from_yaml.py`** because:
+
+- **Single source of truth** – One file holds **global_constraints** (prepended to every skill) and all step skills. Shared rules are not duplicated or edited in three separate Markdown files.
+- **Structured fields** – Per-skill `output_schema`, `system_instructions`, and descriptions stay explicit; the script appends **Expected Output Format** from `output_schema` consistently.
+- **Automation** – `gemini_initialise.sh` runs the converter when `skills.yaml` is present (or when `GEMINI_SKILLS_YAML` is set), so `.gemini/skills/` is regenerated before each run with no manual copy step.
+- **Upload-friendly jobs** – For this utility, **`GEMINI_SKILLS_YAML`** can be supplied as base64 or a path; generating the CLI layout from YAML is simpler than uploading three separate `SKILL.md` trees.
+
+The CLI expects **one directory per skill**, not one monolithic `skills.md`. A single mega-file would still need splitting to match that layout; YAML keeps editing in one place while matching the expected on-disk shape.
+
 ## Artifacts
 
 - `gemini-assist/*` – Analysis output (e.g. proposed fixes).
