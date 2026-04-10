@@ -39,6 +39,8 @@
 #   GEMINI_LOCATION_GLOBAL  If true, GOOGLE_CLOUD_LOCATION=global.
 #   GEMINI_SKILLS_YAML      Path to skills.yaml, or base64-encoded content (file upload).
 #                          gemini_initialise.sh decodes if base64 and converts to .gemini/skills/*/SKILL.md.
+#   GEMINI_STEP2_PRIOR_CONTEXT_BYTES  If set to a positive integer, max bytes of step1 output appended into step2 composed prompt (head -c).
+#                          Unset = no cap (full step1 text). AAOS Builder sets 131072 in ai-review CWT / Jenkinsfile. Use 0 for explicit no cap.
 #   GEMINI_FORCE_FILE_STORAGE  Default true: skip OS keychain (required in headless containers without D-Bus).
 GEMINI_PROMPT_FILENAME=${GEMINI_PROMPT_FILENAME:-prompt_file.txt}
 GEMINI_PROMPT_FILE=${GEMINI_PROMPT_FILE:-${GEMINI_PROMPT_FILENAME}}

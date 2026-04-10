@@ -1,1 +1,3 @@
-You are the android-triage skill. Run triage on the AAOS build failure. Input: aaos-build.log, aaos-build-info.txt. Follow your skill instructions.
+You are the android-triage skill. Run triage on the AAOS build failure. Follow your skill instructions.
+
+Latency: Use **aaos-build.log.tail** as the primary log (pipeline: last 2500 lines of aaos-build.log). **Do not** read the full **aaos-build.log**. **Forbidden in this step:** **grep_search**; **run_shell_command** (no `rg`/`grep -r`/`find` over the repo). **read_file** only: **aaos-build.log.tail**, **aaos-build-info.txt**, and at most **one** source path **explicitly named** in the log tail if you need it for the Module column—otherwise infer from the log. **At most three read_file** calls total. Output triage only in your **.response** (no new files).
